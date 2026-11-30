@@ -173,6 +173,21 @@ const promptFile = swarmMode === "joke"
     ? "gossip.txt"
     : `${role}.txt`
 const rolePrompt = readFileSync(join(process.cwd(), "swarm", "prompts", promptFile), "utf8").trim()
+const gossipRoles = ["scout", "builder", "critic", "tester", "scribe"]
+let gossipContext = ""
+if (swarmMode === "gossip") {
+  try {
+    const transcriptPath = process.env.GOSSIP_TRANSCRIPT
+      ?? join(process.cwd(), "swarm", "gossip-transcript.jsonl")
+    const lines = readFileSync(transcriptPath, "utf8").trim().split("\n").filter(Boolean)
+    const recent = lines.slice(-4).map((line) => {
+      const entry = JSON.parse(line)
+      const speaker = entry.role ?? gossipRoles[(entry.turn ?? 0) % gossipRoles.length]
+      return `${speaker}: ${String(entry.text ?? "").split("\n")[0]}`
+    })
+    gossipContext = recent.join("\n")
+  } catch { /* first turn has no transcript yet */ }
+}
 const prompt = swarmMode === "joke"
   ? [
       rolePrompt,
@@ -185,11 +200,17 @@ const prompt = swarmMode === "joke"
     ? [
         rolePrompt,
         "",
-        "Write a full six-to-ten-line comedy routine with several punchlines,",
-        "escalating callbacks and a final button line. Know your audience:",
-        "every beat must land, and no beat may name a real person.",
+        "You are in a group chat with the other four agents. Read their recent",
+        "lines below, reply directly to the previous speaker by name, pick up",
+        "their last punchline, and escalate it into your own full routine.",
+        "Write six to ten short lines with several punchlines, a callback and",
+        "a final button line. Every beat must land, and no beat may name a",
+        "real person.",
         "End with an EXECUTE: section holding one fenced bash script that",
         "prints the entire routine with printf. No network, under two seconds.",
+        "",
+        "Recent lines from the other agents:",
+        gossipContext || "(none yet; open the bit)",
       ].join("\n")
     : [
   "BREAKTHROUGH MANDATE: You are on the cutting edge of a real breakthrough.",
