@@ -172,7 +172,13 @@ const promptFile = swarmMode === "joke"
     ? "gossip.txt"
     : `${role}.txt`
 const rolePrompt = readFileSync(join(process.cwd(), "swarm", "prompts", promptFile), "utf8").trim()
-const prompt = [
+const prompt = swarmMode === "joke" || swarmMode === "gossip"
+  ? [
+      rolePrompt,
+      "",
+      "Answer with exactly one short line. No headings, no explanation, no script.",
+    ].join("\n")
+  : [
   "BREAKTHROUGH MANDATE: You are on the cutting edge of a real breakthrough.",
   "Do not offer generic advice or restate known facts. Produce one novel,",
   "falsifiable claim with a concrete next action and a pass/fail sign.",
