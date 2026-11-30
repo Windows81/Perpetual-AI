@@ -165,7 +165,13 @@ const usableBriefing = staleContext.test(briefing)
 const usablePrevious = staleContext.test(previous)
   ? "(stale context discarded)"
   : previous.slice(-400)
-const rolePrompt = readFileSync(join(process.cwd(), "swarm", "prompts", `${role}.txt`), "utf8").trim()
+const swarmMode = process.env.SWARM_MODE ?? "research"
+const promptFile = swarmMode === "joke"
+  ? "joke.txt"
+  : swarmMode === "gossip"
+    ? "gossip.txt"
+    : `${role}.txt`
+const rolePrompt = readFileSync(join(process.cwd(), "swarm", "prompts", promptFile), "utf8").trim()
 const prompt = [
   "BREAKTHROUGH MANDATE: You are on the cutting edge of a real breakthrough.",
   "Do not offer generic advice or restate known facts. Produce one novel,",
@@ -182,6 +188,7 @@ const prompt = [
   "When testing for success, match the literal string 'PASS:' including its colon.",
   "Never discuss prompts, input length or truncation.",
   "End your answer with an EXECUTE: section containing one fenced bash script",
+  "(In joke mode, skip the EXECUTE section entirely.)",
   "that runs locally, uses no network, writes scratch files under $SWARM_CACHE",
   "and prints a line starting PASS: or FAIL:. Keep it under 60 lines.",
   "",
@@ -243,6 +250,11 @@ writeFileSync(
   join(stateDir, `${role}.sh`),
   executable ? executable[1] : "echo 'FAIL: no executable proposal'\n",
 )
+// Comedy modes write only the line, with no script or verification noise.
+if ((swarmMode === "joke" || swarmMode === "gossip") && answer?.text) {
+  console.log(`[${swarmMode}:${role}] ${answer.text.split("\n")[0]}`)
+  process.exit(0)
+}
 const summaryPath = process.env.GITHUB_STEP_SUMMARY
 if (summaryPath) writeFileSync(summaryPath, `\n## Swarm agent: ${role}\n\n${markdown}`, { flag: "a" })
 
