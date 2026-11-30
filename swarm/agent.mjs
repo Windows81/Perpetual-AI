@@ -4,6 +4,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs"
 import { join } from "node:path"
+import { execFileSync } from "node:child_process"
 
 const role = process.argv[2]
 if (!role) {
@@ -172,13 +173,25 @@ const promptFile = swarmMode === "joke"
     ? "gossip.txt"
     : `${role}.txt`
 const rolePrompt = readFileSync(join(process.cwd(), "swarm", "prompts", promptFile), "utf8").trim()
-const prompt = swarmMode === "joke" || swarmMode === "gossip"
+const prompt = swarmMode === "joke"
   ? [
       rolePrompt,
       "",
-      "Answer with exactly one short line. No headings, no explanation, no script.",
+      "Answer with exactly one short line, then end with an EXECUTE: section",
+      "holding one fenced bash script that prints that same line with echo.",
+      "The script must use no network and finish in under two seconds.",
     ].join("\n")
-  : [
+  : swarmMode === "gossip"
+    ? [
+        rolePrompt,
+        "",
+        "Write a full six-to-ten-line comedy routine with several punchlines,",
+        "escalating callbacks and a final button line. Know your audience:",
+        "every beat must land, and no beat may name a real person.",
+        "End with an EXECUTE: section holding one fenced bash script that",
+        "prints the entire routine with printf. No network, under two seconds.",
+      ].join("\n")
+    : [
   "BREAKTHROUGH MANDATE: You are on the cutting edge of a real breakthrough.",
   "Do not offer generic advice or restate known facts. Produce one novel,",
   "falsifiable claim with a concrete next action and a pass/fail sign.",
@@ -256,9 +269,25 @@ writeFileSync(
   join(stateDir, `${role}.sh`),
   executable ? executable[1] : "echo 'FAIL: no executable proposal'\n",
 )
-// Comedy modes write only the line, with no script or verification noise.
+// Comedy modes print the line and actually run the generated one-liner.
 if ((swarmMode === "joke" || swarmMode === "gossip") && answer?.text) {
-  console.log(`[${swarmMode}:${role}] ${answer.text.split("\n")[0]}`)
+  const routine = answer.text.split(/EXECUTE:/i)[0].trim()
+  console.log(`===BEGIN=== ${swarmMode}:${role}`)
+  console.log(routine)
+  if (executable) {
+    try {
+      const output = execFileSync("bash", [join(stateDir, `${role}.sh`)], {
+        encoding: "utf8",
+        timeout: 5000,
+        env: { ...process.env, SWARM_CACHE: join(stateDir, "cache") },
+      })
+      console.log("--- executed output ---")
+      console.log(output.trim())
+    } catch (error) {
+      console.warn(`exec failed: ${error.message}`)
+    }
+  }
+  console.log("===END===")
   process.exit(0)
 }
 const summaryPath = process.env.GITHUB_STEP_SUMMARY
