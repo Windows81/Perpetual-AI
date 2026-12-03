@@ -23,16 +23,13 @@ const OVH = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
 const ONEAI = "https://api.oneaiapikey.com/v1"
 const VIREONIX = "https://vireonix.ai/v1"
 const ROUTES = [
-  { label: "nous", base: NOUS, model: "tencent/hy4-flash", apiKey: NOUS_KEY, extraBody: { tags: ["user=opencode"] } },
   { label: "ovh", base: OVH, model: "DeepSeek-V4.1-Flash-1017" },
-  { label: "nous", base: NOUS, model: "stepfun/step-3.7-flash:free", apiKey: NOUS_KEY, extraBody: { tags: ["user=opencode"] } },
   { label: "blockrun", base: BLOCK, model: "nvidia/minimax-m3.1-flash" },
   { label: "kilo", base: KILO, model: "baidu/ernie-5.5-flash-preview:free" },
   { label: "blockrun", base: BLOCK, model: "nvidia/nemotron-3-ultra-550b" },
   { label: "oneai", base: ONEAI, model: "nvidia-nemotron-3-ultra-550b-a55b:free", apiKey: ONEAI_KEY },
   { label: "kilo", base: KILO, model: "nvidia/nemotron-3-ultra-550b-a55b:free" },
   { label: "kilo", base: KILO, model: "nvidia/nemotron-3.5-super-vl:free" },
-  { label: "nous", base: NOUS, model: "upstage/solar-mini4:free", apiKey: NOUS_KEY, extraBody: { tags: ["user=opencode"] } },
   { label: "blockrun", base: BLOCK, model: "nvidia/nemotron-3.5-lightning" },
   { label: "kilo", base: KILO, model: "nvidia/nemotron-3.5-lightning:free" },
   { label: "blockrun", base: BLOCK, model: "nvidia/nemotron-3.5-bolt" },
