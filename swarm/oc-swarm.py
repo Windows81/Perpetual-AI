@@ -114,6 +114,8 @@ def build_role_prompt(role_name, briefing_text):
             "Do not hand off a script for someone else to run; do the work.",
             "You may run git commit and git push on the files you create, so the work",
             "persists between cycles and the other four agents can read it.",
+            "The measured bench in swarm/crypto/bench.py is the starting point: extend",
+            "it with a new attack row or a sharper measurement, and keep every row real.",
         ]
     )
 
