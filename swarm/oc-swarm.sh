@@ -50,10 +50,9 @@ run_role() {
     echo
     echo "You are one of five agents running in parallel sessions against the same"
     echo "OpenCode instance. Do not repeat another agent's work; build on the briefing."
-    echo "Produce ONE novel, falsifiable claim with a concrete next action and a"
-    echo "pass/fail sign. End with an EXECUTE: section containing one fenced bash"
-    echo "script that runs locally, uses no network, writes scratch files under"
-    echo "\$SWARM_CACHE, and prints a line starting PASS: or FAIL:. Keep it under 60 lines."
+    echo "Work directly in the repository: read the files you need, run commands and"
+    echo "tests yourself, and report what you found, what you ran, and the result."
+    echo "Do not hand off a script for someone else to run; do the work."
   } > "$prompt_file"
 
   # The session id is fixed per role, so each agent keeps the same session
@@ -63,9 +62,9 @@ run_role() {
     --format json --thinking --auto --archived \
     --model "$MODEL" "$(cat "$prompt_file")" > "$trace" 2>"$STATE/$role.err"
 
-  python3 - "$trace" "$STATE/$role.md" "$STATE/$role.sh" <<'PY'
-import json, re, sys
-trace_path, text_path, script_path = sys.argv[1:4]
+  python3 - "$trace" "$STATE/$role.md" <<'PY'
+import json, sys
+trace_path, text_path = sys.argv[1:3]
 texts = []
 for line in open(trace_path, encoding="utf-8", errors="replace"):
     line = line.strip()
@@ -80,10 +79,7 @@ for line in open(trace_path, encoding="utf-8", errors="replace"):
         texts.append(part["text"])
 answer = "\n".join(texts).strip()
 open(text_path, "w").write(answer + "\n")
-m = re.search(r"EXECUTE:\s*```(?:bash|sh)?\n(.*?)```", answer, re.S) \
-    or re.search(r"```(?:bash|sh)\n(.*?)```", answer, re.S)
-open(script_path, "w").write(m.group(1) if m else "echo 'FAIL: no executable proposal'\n")
-print(f"{trace_path}: text_bytes={len(answer)} script={'yes' if m else 'no'}")
+print(f"{trace_path}: text_bytes={len(answer)}")
 PY
 
   local value

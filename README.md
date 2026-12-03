@@ -10,10 +10,10 @@ switch have been removed; `control/pause` now parks the swarm itself.
 
 ## The five roles
 
-- `scout` — picks one high-leverage idea for the developer.
-- `builder` — turns the idea into a small executable implementation sketch.
+- `scout` — picks one high-leverage idea and checks the prior art.
+- `builder` — implements and runs a small experiment.
 - `critic` — finds the likeliest failure and the smallest fix.
-- `tester` — gives one command with a clear pass and fail sign.
+- `tester` — runs the experiment and reports the measured result.
 - `scribe` — compresses the cycle into the next shared briefing.
 
 Each role runs as a real OpenCode session inside one OpenCode instance.
