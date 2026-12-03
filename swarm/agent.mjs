@@ -367,7 +367,7 @@ if (answer?.text) {
 
 if (role === "scribe" && answer?.text) {
   const outputs = await Promise.all(ROLES.map((name) => getVariable(`SWARM_OUT_${name.toUpperCase()}`)))
-  const digest = ROLES.map((name, index) => `${name}: ${outputs[index] || "(none)"}`).join("\n")
+  const digest = ROLES.map((name, index) => `${name}: ${(outputs[index] || "(none)").slice(0, 700)}`).join("\n")
   await setVariable("SWARM_BRIEFING", `Latest cycle:\n${digest}`.slice(0, 4000))
 }
 
