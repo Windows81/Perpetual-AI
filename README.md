@@ -17,7 +17,7 @@ switch have been removed; `control/pause` now parks the swarm itself.
 - `scribe` — compresses the cycle into the next shared briefing.
 
 Each role runs as a real OpenCode session inside one OpenCode instance.
-`swarm/oc-swarm.sh` starts `opencode serve`, runs the five roles as parallel
+`swarm/oc-swarm.py` starts `opencode serve`, runs the five roles as parallel
 sessions against that server, and keeps a fixed session id per role
 (`ses_swarm_<role>`) so the cached database carries each agent's history from
 one Actions run to the next. The model is `kilo/kilo-auto/free`, configured in
@@ -28,11 +28,11 @@ into a comment on the public Discussion by `swarm/post-trace.sh`.
 
 ## Shared memory without commits
 
-`swarm/oc-swarm.sh` reads `SWARM_BRIEFING` and writes each answer to
+`swarm/oc-swarm.py` reads `SWARM_BRIEFING` and writes each answer to
 `SWARM_OUT_<ROLE>`. After the five sessions finish, the script rebuilds
 `SWARM_BRIEFING` from all five outputs. Variables are plain API storage, so the
 commit history stays clean. The legacy `swarm/agent.mjs` path remains as the
-single-call fallback and for the local `gossip-hour` loop.
+single-call fallback and for the local `gossip-hour.py` loop.
 
 Read the current briefing with:
 
@@ -89,6 +89,6 @@ documented quotas and spreads work across the routes already in `swarm/agent.mjs
 
 ## Always-on VM option
 
-For a continuous process instead of nine-minute cycles, run `swarm/oc-swarm.sh`
+For a continuous process instead of nine-minute cycles, run `swarm/oc-swarm.py`
 under `systemd` with `Restart=always`. The unit, Dockerfile and Kubernetes
 manifest live in `/root/usbproj/perpetual/`.

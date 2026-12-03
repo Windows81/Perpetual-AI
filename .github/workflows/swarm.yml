@@ -30,6 +30,11 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Configure the committer
+        run: |
+          git config user.name "Beam Contributor"
+          git config user.email "opencode-agent@users.noreply.github.com"
+
       - name: Cache npm
         uses: actions/cache@v4
         with:
@@ -53,7 +58,7 @@ jobs:
           restore-keys: opencode-db-
 
       - name: Run five parallel OpenCode sessions
-        run: bash swarm/oc-swarm.sh
+        run: python3 swarm/oc-swarm.py
 
       - name: Collect experiments and traces
         uses: actions/upload-artifact@v4
