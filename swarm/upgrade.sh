@@ -49,10 +49,16 @@ import re, sys
 raw = open(sys.argv[1], encoding="utf-8", errors="replace").read()
 parts = raw.split("===BEGIN===")
 body = parts[1].split("===END===")[0].strip() if len(parts) > 1 else raw
+# TARGET may be on its own line or inferred from the diff header.
 m = re.search(r"TARGET:\s*(\S+)", body)
 t = m.group(1) if m else ""
-dm = re.search(r"DIFF:\s*```diff\s*\n(.*?)```", body, re.S)
-diff = dm.group(1) if dm else ""
+dm = re.search(r"```diff\s*\n(.*?)```", body, re.S)
+if not dm:
+    dm = re.search(r"```\s*\n(--- a/.*)```", body, re.S)
+diff = dm.group(1).strip() + "\n" if dm else ""
+if not t and diff:
+    hm = re.search(r"\+\+\+ b/(\S+)", diff)
+    t = hm.group(1) if hm else ""
 open(sys.argv[2], "w").write(diff)
 open(sys.argv[3], "w").write(t)
 print("target=", t, "diff_bytes=", len(diff))

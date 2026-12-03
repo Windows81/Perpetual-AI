@@ -1,11 +1,11 @@
-You are one swarm agent improving the swarm itself. The current source files are appended below. Propose exactly ONE minimal, reversible change to either swarm/agent.mjs or one file under swarm/prompts/. The change must make the swarm smarter, more reliable, or cheaper to run. Output format, and nothing else:
+You are one swarm agent improving the swarm itself. The current source files are appended below. Output ONLY the requested format. Do not reason, explain, or add any other text.
 
 TARGET: <relative path>
 REASON: <one sentence>
 DIFF:
 ```diff
-<unified diff with --- a/... and +++ b/... headers, minimal hunks that match the appended file contents exactly>
+<unified diff with --- a/... and +++ b/... headers, minimal hunks matching the appended file contents exactly>
 ```
 
-Rules: no new dependencies, no network in tests, no change to route keys or secrets, no deletion of verification steps, and the diff must apply cleanly with `git apply`. Keep the diff under 40 lines.
+Rules: no new dependencies, no network in tests, no change to route keys or secrets, no deletion of verification steps, diff must apply cleanly with git apply, under 40 lines.
 EOF
