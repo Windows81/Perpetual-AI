@@ -1,0 +1,7 @@
+[00:40:45Z] starting upgrade cycle on main
+[00:40:45Z] proposing (scout)
+[00:44:03Z] target=swarm/agent.mjs
+[00:44:03Z] reviewing (critic)
+[00:45:19Z] approved
+error: corrupt patch at line 39
+[00:45:19Z] diff does not apply; aborting

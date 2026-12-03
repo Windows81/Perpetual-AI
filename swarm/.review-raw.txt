@@ -1,0 +1,179 @@
+===BEGIN=== upgrade:critic
+Let me carefully analyze this diff.
+
+The target is `swarm/agent.mjs`, function `streamFrom`. The diff changes SSE frame parsing.
+
+Original code:
+```js
+buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n")
+const frames = buffer.split("\n\n")
+buffer = frames.pop() ?? ""
+for (const frame of frames) {
+  const payload = frame.split("\n")
+    .filter((part) => part.startsWith("data:"))
+    .map((part) => part.slice(5).trim())
+    .join("\n")
+  if (!payload || payload === "[DONE]") continue
+  let data
+  try {
+    data = JSON.parse(payload.split("\n")[0])
+  } catch {
+    continue
+  }
+  ...
+}
+```
+
+New code:
+```js
+buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n")
+let idx
+while ((idx = buffer.indexOf("\n\n")) !== -1) {
+  const frame = buffer.slice(0, idx)
+  buffer = buffer.slice(idx + 2)
+  const lines = frame.split("\n").filter((l) => l.startsWith("data:"))
+  if (!lines.length) continue
+  const payload = lines.map((l) => l.slice(5).trim()).join("\n")
+  if (!payload || payload === "[DONE]") continue
+  let data
+  try {
+    data = JSON.parse(payload)
+  } catch {
+    continue
+  }
+  ...
+}
+```
+
+Key change: previously `JSON.parse(payload.split("\n")[0])` — only the first line of the joined payload was parsed. Now `JSON.parse(payload)` — the whole joined payload is parsed.
+
+Hmm. This is a behavior change. In SSE, multiple `data:` lines within a single frame are joined with newlines to form the event data. Per the SSE spec, the event data is the concatenation of the data lines with "\n" between them, and the trailing newline is removed. So per spec, `JSON.parse(payload)` on the joined payload is correct — a JSON payload split across multiple data lines would be rejoined with "\n" and parsed.
+
+But wait — the original code parsed only the first line. That was arguably a bug for multi-line data. But actually, for OpenAI-style streaming, each SSE event has a single `data:` line with a JSON object. So multi-line data frames are rare. However, some providers (e.g., Anthropic) send multi-line data? Actually Anthropic sends `data: {...}` single-line JSON too.
+
+Hmm, but there's a subtlety: the original code's `payload.split("\n")[0]` was a defensive measure to handle the case where a frame contains multiple data lines (e.g., a JSON object followed by something else). The new code parses the whole joined payload, which would fail JSON.parse if there are multiple data lines with separate JSON objects, and then `continue` — dropping the data entirely.
+
+Wait, but actually the more important issue: the new code's while loop processes frames correctly. Let me check the frame boundary handling.
+
+Original: `buffer.split("\n\n")` — splits on all occurrences, pops the last as remainder. This handles multiple frames in one chunk. New code: while loop with indexOf, slices. Equivalent behavior for frame extraction. Actually, one difference: the original split on "\n\n" would also split on "\n\n\n\n" producing empty frames — both handle that (empty frame → no lines → continue).
+
+Hmm, but there's a subtle difference: the original `buffer.split("\n\n")` splits on non-overlapping occurrences. The new indexOf loop also finds non-overlapping occurrences sequentially. Equivalent.
+
+Now the tail handling at the end:
+```js
+const tail = buffer.split("\n").filter((part) => part.startsWith("data:"))
+if (tail.length) {
+  try {
+    const data = JSON.parse(tail.map((part) => part.slice(5).trim()).join("\n").split("\n")[0])
+```
+This is unchanged — still parses only the first line of the tail. So there's an inconsistency: the main loop now parses the full joined payload, but the tail still parses only the first line. That's an inconsistency but arguably not a bug per se — the tail is a truncated final frame.
+
+Now, the key question: is the change to `JSON.parse(payload)` a regression? Consider a provider that sends a frame with multiple data lines. Per SSE spec, the data is joined with "\n". If the provider sends a JSON object split across multiple data lines, the original code would fail (parse only first line → invalid JSON → continue, dropping data), while the new code would succeed. So the new code is an improvement in that case.
+
+But if a provider sends multiple data lines each containing a complete JSON object (non-spec but possible), the original would parse the first one and the new would fail to parse and drop the whole frame. Hmm.
+
+Actually wait. Let me think about the more likely intent of the patch. The patch appears to be fixing a bug where... hmm, what bug? Let me think about what the original bug was.
+
+Actually, let me reconsider. The original code:
+```js
+const frames = buffer.split("\n\n")
+buffer = frames.pop() ?? ""
+```
+This is fine. Hmm, so what's the bug being fixed?
+
+Maybe the bug is about the `payload.split("\n")[0]` — parsing only the first line. Actually, hmm, maybe the real bug is different: consider a chunk boundary that splits a frame's data across... no.
+
+Wait — actually there might be a subtle bug in the original: `buffer.split("\n\n")` — if the buffer contains "\r\n\r\n" it's normalized to "\n\n" by the replace. OK.
+
+Hmm, what about the case where the SSE stream uses "\n\n" but the frame content itself contains "\n\n"? Not possible in SSE.
+
+Let me think about the actual difference in behavior more carefully:
+
+Original: for each frame, payload = all data lines joined with "\n"; parse payload.split("\n")[0] = first data line's content trimmed.
+New: parse payload = all data lines joined with "\n".
+
+For standard OpenAI-compatible SSE (single data line per frame), both behave identically.
+
+For multi-line data frames where the JSON is split across lines (valid per SSE spec), the new code works, the old fails.
+
+For frames with multiple data lines each with separate JSON (invalid per spec), the new code fails and drops, the old parses the first.
+
+So the new code is arguably more spec-correct.
+
+Now, is there any other issue? Let's check the `if (!lines.length) continue` — this is inside the while loop, after `buffer = buffer.slice(idx + 2)`, so buffer is properly advanced. Good.
+
+The `continue` statements inside the while loop: `if (!lines.length) continue` — continues the while loop, fine. `if (!payload || payload === "[DONE]") continue` — fine. `catch { continue }` — fine, continues the while loop.
+
+Wait — careful! In the original code, the `for (const frame of frames)` loop had `continue` statements. In the new code, the `continue` statements are inside a `while` loop, so they continue the while loop. That's correct behavior.
+
+But hold on — is there any `continue` that was intended to skip to the next frame but now... no, all continues are within the while loop body. Good.
+
+Now, the `await setVariable(...)` inside the while loop — fine.
+
+Another consideration: the `while ((idx = buffer.indexOf("\n\n")) !== -1)` — assignment in condition; `let idx` declared. Fine.
+
+Now the tail: unchanged, still uses `.split("\n")[0]`. Inconsistency but the tail is a truncated frame anyway.
+
+Hmm, but wait. There's a potential issue: the tail handling. After the while loop, `buffer` holds the remaining incomplete frame. The tail code parses the first data line. If the final frame was complete but lacked a trailing "\n\n"... that's the truncated case. Fine.
+
+Now, is there a bug where the new code drops data? Consider a provider that sends SSE with `data:` lines containing JSON that itself contains a newline? JSON strings can't contain literal newlines (they'd be escaped as \n). So a single data line contains a full JSON object typically.
+
+Hmm, but what about providers that send multi-line JSON pretty-printed across multiple `data:` lines? Rare.
+
+Let me think about whether the patch is actually fixing a real bug or introducing one. The task says "critic reviewing a proposed patch to the swarm." I need to decide APPROVE or REJECT.
+
+Let me look for a subtle bug in the new code.
+
+One thing: in the original, `const payload = frame.split("\n").filter(...).map(...).join("\n")` then `JSON.parse(payload.split("\n")[0])`. Note that `payload.split("\n")[0]` is the first data line trimmed. But note: if a data line is empty (`data:` with nothing), the trimmed value is "" and payload would be "" → `!payload` → continue. Fine.
+
+New code: `JSON.parse(payload)` where payload is the joined lines. If a frame has one data line, payload = that line. Same as before.
+
+Potential issue: SSE spec says data lines should be joined with "\n" and the trailing newline removed — the new code does that. But then JSON.parse of a multi-line JSON works if the JSON was split at valid points (whitespace between tokens). Actually, JSON split across data lines joined with "\n" — e.g.:
+```
+data: {"choices":
+data: [{"delta": {"content": "hi"}}]}
+```
+Joined: `{"choices":\n[{"delta": {"content": "hi"}}]}` → valid JSON. New code parses it. Old code fails. So new is better.
+
+Now, is there any risk that the new code breaks the common case? No.
+
+Hmm, but wait. Let me reconsider the tail. There's an asymmetry: the main loop now parses the full payload, but the tail still parses only the first line. If the final frame is complete JSON but the stream ended without "\n\n"... Actually, if the stream ends with a complete frame but no trailing blank line, the tail would contain the frame's data lines and only the first would be parsed. That's pre-existing behavior, unchanged.
+
+Hmm, so what's the actual bug this patch fixes? Let me think about the original code once more...
+
+Oh wait! I think I see it. The original code:
+
+```js
+const frames = buffer.split("\n\n")
+buffer = frames.pop() ?? ""
+```
+
+Hmm, that's fine.
+
+Hmm, what about `decoder.decode(value, { stream: true })` — fine.
+
+Let me consider: maybe the patch is intended to fix a bug where a chunk contains multiple frames and the original... no, the original handled that.
+
+Actually, maybe the patch's purpose is to handle the case where the SSE stream uses "\r\n\r\n" — already handled by replace.
+
+Hmm, maybe the patch is a refactor with no functional change except the JSON.parse change. Let me consider whether the JSON.parse change is a regression in a realistic scenario.
+
+Realistic scenario: OpenAI-compatible providers. Some send:
+```
+data: {"id":"...","choices":[...]}
+
+data: {"id":"...","choices":[...]}
+
+```
+Each frame separate. Fine.
+
+Some providers (e.g., certain proxies) send a single frame with multiple data lines? Uncommon.
+
+Another realistic scenario: Ollama's OpenAI-compatible endpoint — single data lines.
+
+Hmm, what about the case where the frame contains a `data:` line and the JSON contains a literal newline? Not possible.
+
+OK so the change seems safe and arguably more correct.
+
+But wait — there
+===END===

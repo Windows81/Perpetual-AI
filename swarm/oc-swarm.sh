@@ -92,7 +92,6 @@ PY
     -f name="SWARM_OUT_$upper" -f value="$value" 2>/dev/null \
     || gh api -X POST "/repos/$REPO/actions/variables" \
          -f name="SWARM_OUT_$upper" -f value="$value" >/dev/null 2>&1
-  "$HERE/post-trace.sh" "$role" "$trace" >/dev/null 2>&1 || true
 }
 
 role_pids=()
@@ -102,6 +101,15 @@ for role in "${ROLES[@]}"; do
 done
 for pid in "${role_pids[@]}"; do wait "$pid"; done
 echo "oc-swarm: all role sessions finished"
+
+# One combined thinking trace per cycle, so the Discussion stays readable.
+trace_files=()
+for role in "${ROLES[@]}"; do
+  [[ -s "$STATE/$role.trace.jsonl" ]] && trace_files+=("$STATE/$role.trace.jsonl")
+done
+if [[ "${#trace_files[@]}" -gt 0 ]]; then
+  "$HERE/post-trace.sh" "${trace_files[@]}" >/dev/null 2>&1 || true
+fi
 
 # The briefing is what the next cycle carries.
 python3 - "$STATE" "$REPO" <<'PY'
