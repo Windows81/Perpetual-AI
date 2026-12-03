@@ -17,11 +17,10 @@ permissions:
 jobs:
   agents:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        role: [scout, builder, critic, tester, scribe]
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.PERPETUAL_TOKEN }}
+      SWARM_API_TOKEN: ${{ secrets.PERPETUAL_TOKEN }}
     steps:
       - name: Check out the swarm
         uses: actions/checkout@v4
@@ -31,13 +30,32 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Think as ${{ matrix.role }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SWARM_API_TOKEN: ${{ secrets.PERPETUAL_TOKEN }}
-        run: node swarm/agent.mjs "${{ matrix.role }}"
+      - name: Cache npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-opencode-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: npm-opencode-
 
-      - name: Collect proposed experiments
+      - name: Install OpenCode
+        run: npm install -g @opencode/cli@2.3.2
+
+      - name: Configure OpenCode
+        run: |
+          mkdir -p ~/.config/opencode
+          cp swarm/opencode-runner.json ~/.config/opencode/opencode.json
+
+      - name: Restore the OpenCode session database
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/opencode
+          key: opencode-db-${{ github.run_id }}
+          restore-keys: opencode-db-
+
+      - name: Run five parallel OpenCode sessions
+        run: bash swarm/oc-swarm.sh
+
+      - name: Collect experiments and traces
         uses: actions/upload-artifact@v4
         with:
           name: swarm-experiments
@@ -114,67 +132,6 @@ jobs:
           path: |
             swarm-results/
             .swarm-cache/
-          if-no-files-found: ignore
-
-  opencode-swarm:
-    needs: agents
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      GH_TOKEN: ${{ secrets.PERPETUAL_TOKEN }}
-      SWARM_API_TOKEN: ${{ secrets.PERPETUAL_TOKEN }}
-    steps:
-      - name: Check out the swarm
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Cache npm
-        uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: npm-opencode-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: npm-opencode-
-
-      - name: Install OpenCode
-        run: npm install -g @opencode/cli@2.3.2
-
-      - name: Configure OpenCode
-        run: |
-          mkdir -p ~/.config/opencode
-          cp swarm/opencode-runner.json ~/.config/opencode/opencode.json
-
-      - name: Carry the swarm context into OpenCode
-        run: |
-          set -euo pipefail
-          briefing="$(gh api "/repos/${GITHUB_REPOSITORY}/actions/variables/SWARM_BRIEFING" --jq '.value' 2>/dev/null || true)"
-          printf '%s' "$briefing" > /tmp/swarm-briefing.txt
-          prompt="You are the scout agent in a cryptographic breakthrough swarm. Shared briefing from the latest cycle: $(cat /tmp/swarm-briefing.txt). Produce ONE novel, falsifiable claim with a concrete next action and a pass/fail sign. End with an EXECUTE: section containing one fenced bash script that runs locally, uses no network, writes scratch files under \$SWARM_CACHE, and prints a line starting PASS: or FAIL:. Keep the script under 40 lines."
-          printf '%s' "$prompt" > /tmp/oc-prompt.txt
-          opencode run --standalone --model kilo/kilo-auto/free "$(cat /tmp/oc-prompt.txt)" > /tmp/oc-output.txt 2>&1 || true
-          echo "--- output ---"
-          head -c 1500 /tmp/oc-output.txt
-
-      - name: Publish OpenCode output
-        env:
-          GH_TOKEN: ${{ secrets.PERPETUAL_TOKEN }}
-        run: |
-          set -euo pipefail
-          value="$(head -c 4000 /tmp/oc-output.txt)"
-          name="SWARM_OUT_SCOUT_OC"
-          gh api -X PATCH "/repos/${GITHUB_REPOSITORY}/actions/variables/$name" \
-            -f name="$name" -f value="$value" 2>/dev/null \
-            || gh api -X POST "/repos/${GITHUB_REPOSITORY}/actions/variables" \
-                 -f name="$name" -f value="$value"
-
-      - name: Keep execution evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: opencode-swarm
-          path: /tmp/oc-output.txt
           if-no-files-found: ignore
 
   tick:
