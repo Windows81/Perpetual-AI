@@ -115,7 +115,10 @@ def build_role_prompt(role_name, briefing_text):
             "You may run git commit and git push on the files you create, so the work",
             "persists between cycles and the other four agents can read it.",
             "Read swarm/crypto/README.md first: it names the live frontier and the rules",
-            "for a new bench row. Extend swarm/crypto/bench.py with a real measurement,",
+            "for a new bench row. You have network access, so fetch papers and search for",
+            "prior art before claiming novelty, and cite the closest known result in one",
+            "line. Keep the bench rows themselves deterministic and offline.",
+            "Extend swarm/crypto/bench.py with a real measurement,",
         ]
     )
 
