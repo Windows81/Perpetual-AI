@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "kilo": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Kilo",
+      "options": { "baseURL": "https://api.kilo.ai/api/gateway/v1" },
+      "models": { "kilo-auto/free": { "name": "Kilo Auto Free" } }
+    }
+  }
+}
