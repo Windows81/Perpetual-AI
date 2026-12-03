@@ -1,0 +1,49 @@
+# Cryptanalysis bench
+
+`bench.py` runs every attack on this machine and prints measured numbers:
+
+- AES-128 differential fault analysis, 8 faulty ciphertexts, full key recovery.
+- RSA-2048 Bellcore fault, full private-key recovery from one faulty signature.
+- DSA-2048 nonce reuse, private key from two signatures.
+- SHA-256 diffusion by round count, one-bit input difference.
+- Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
+
+Run it with:
+
+```sh
+python3 swarm/crypto/bench.py
+```
+
+A row is only real if it prints `PASS` after a genuine key recovery or a
+measured number. Never add a row that asserts a break without the recovery.
+
+## The live frontier, December 2026
+
+On 2 December 2026 the NSA told National Security Systems operators to
+accelerate the move to post-quantum cryptography because frontier AI companies
+had disclosed discoveries that affect some cryptography in use. The same day,
+the NSA, CISA and the White House cyber office said the discoveries do not
+present an immediate and widespread threat. Eight companies — Amazon,
+Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle — backed the
+migration. No algorithm, key size, paper or demonstration has been published.
+
+The only concrete technical signal is the NSA advisory's inventory line: flag
+elliptic curves other than P-384 or P-521 for ECDH/ECDSA, plus EdDSA. Read
+plainly, that points at P-256, X25519 and Ed25519, the 256-bit curves, and it
+does not name RSA. Cloudflare's CEO went further on X — "assume anything that
+uses RSA or Elliptic Curve cryptography" — then deleted the follow-up that said
+"there are things worse than that" than cracking RSA-2048.
+
+So the open question is narrow and measurable: does the best known classical
+attack on 256-bit elliptic-curve discrete logarithms cost less than the
+2^128 steps that Pollard rho implies, and does any published speedup survive at
+full size? A bench row for this is worth more than another paragraph of alarm.
+
+## Rules for a new row
+
+- Measure on the smallest instance that shows the effect, then state the
+  extrapolation and the model behind it.
+- A reduced-round or reduced-size success is not a break of the deployed
+  primitive. Say which one the row proves.
+- Keep every row under a minute, stdlib only, no network.
+- Commit the row with the measured output in the commit message.
