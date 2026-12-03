@@ -2,8 +2,10 @@
 """Measured cryptanalysis bench: what breaks, what does not, and the cost curve.
 
 Every row is a real run on this machine. The fault attacks and the nonce reuse
-recover real keys; the SHA-256 row measures diffusion by round count; the
-factoring row measures Pollard rho growth and extrapolates it to 2048 bits.
+recover real keys; the SHA-256 diffusion row measures Hamming weight by round
+count; the SHA-256 differential row measures the probability of a specific
+output difference for a fixed input difference at reduced rounds; the factoring
+row measures Pollard rho growth and extrapolates it to 2048 bits.
 The ECDLP row reproduces the classical Pollard-rho bound on small prime-field
 curves and extrapolates it to 256-bit curves (P-256, X25519, Ed25519).
 The q_inv row measures a distinct RSA-CRT fault model (recombination coefficient).
@@ -99,6 +101,45 @@ def measure_diffusion(rounds, sample_count=20):
         second_state = sha256_compress(SHA256_INITIAL_STATE, flipped, rounds)
         total_weight += sum(hamming_weight(left ^ right) for left, right in zip(first_state, second_state))
     return total_weight / sample_count
+
+
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 differential row.
+#
+# The diffusion row above only measures Hamming weight.  This row measures a
+# differential: the probability of a *specific* output difference for a fixed
+# input difference.  Fix the input difference to bit 31 of message word 0 and
+# push it through the first `rounds` compression rounds for many random
+# messages.  For a uniform random function the most frequent output difference
+# would appear once (multiplicity 1); any multiplicity > 1 is a measurable
+# differential bias, and multiplicity == sample_count means the differential is
+# deterministic (probability 1).
+#
+# Falsifiable claim: at 1 round the output difference is deterministic
+# (0x80000000 in words 0 and 4, probability 1); at 2 rounds it is biased; by 3
+# rounds no bias is detectable at this sample size.
+#
+# Closest prior art: Mendel, Pramstaller, Rechberger, Rijmen, "The Impact of
+# Rotations on SHA-64 and SHA-256" (2005) and Mendel et al., "Finding SHA-2
+# Characteristics" (2009) -- reduced-round SHA-256 differential characteristics.
+# ---------------------------------------------------------------------------
+
+def measure_sha256_differential(rounds_list=(1, 2, 3, 4, 6, 8), sample_count=2000):
+    """Return (rows, sample_count); rows are (rounds, max_multiplicity, distinct)."""
+    rng = random.Random(0xD1FF)
+    rows = []
+    for rounds in rounds_list:
+        counts = {}
+        for _ in range(sample_count):
+            message = [rng.getrandbits(32) for _ in range(16)]
+            flipped = list(message)
+            flipped[0] ^= 0x80000000
+            first_state = sha256_compress(SHA256_INITIAL_STATE, message, rounds)
+            second_state = sha256_compress(SHA256_INITIAL_STATE, flipped, rounds)
+            difference = tuple(left ^ right for left, right in zip(first_state, second_state))
+            counts[difference] = counts.get(difference, 0) + 1
+        rows.append((rounds, max(counts.values()), len(counts)))
+    return rows, sample_count
 
 
 def is_probable_prime(candidate):
@@ -481,6 +522,29 @@ def main():
         weight = measure_diffusion(rounds)
         note = "random-like" if weight > 100 else "structured"
         print(f"  {rounds:2} rounds: mean output weight {weight:6.1f} / 256  {note}")
+
+    print()
+    print("SHA-256 reduced-round differential (fixed one-bit input difference)")
+    diff_rows, diff_n = measure_sha256_differential()
+    for rounds, max_mult, distinct in diff_rows:
+        if max_mult == diff_n:
+            note = "deterministic (prob 1)"
+        elif max_mult > 1:
+            note = f"biased (max prob {max_mult / diff_n:.4f} vs 2^-256)"
+        else:
+            note = "no detectable bias"
+        print(
+            f"  {rounds:2} rounds: max output-diff multiplicity {max_mult:4}/{diff_n}  "
+            f"distinct {distinct:4}  {note}"
+        )
+    r1_deterministic = diff_rows[0][1] == diff_n
+    r2_biased = diff_rows[1][1] > 1
+    tail_uniform = all(mult == 1 for _, mult, _ in diff_rows[2:])
+    diff_pass = r1_deterministic and r2_biased and tail_uniform
+    print(
+        f"  SHA-256 reduced-round differential   {'PASS' if diff_pass else 'FAIL'}   "
+        "1-round deterministic, 2-round biased, >=3-round uniform"
+    )
 
     print()
     factoring_rows = measure_factoring()

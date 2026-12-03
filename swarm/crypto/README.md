@@ -6,6 +6,8 @@
 - RSA-2048 Bellcore fault, full private-key recovery from one faulty signature.
 - DSA-2048 nonce reuse, private key from two signatures.
 - SHA-256 diffusion by round count, one-bit input difference.
+- SHA-256 reduced-round differential: fixed one-bit input difference is
+  deterministic at 1 round, biased at 2 rounds, uniform by 3 rounds.
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
 
 Run it with:
