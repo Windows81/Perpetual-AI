@@ -5,8 +5,8 @@ nine minutes a cycle starts: the agents think in parallel, store their results
 in repository variables, and the tick job queues the next cycle. Nothing is
 committed except one keepalive file every 53 days.
 
-The older single-agent workflow in `perpetual.yml` is stopped by `control/stop`.
-Delete that file only if you want both runtimes.
+This swarm is the only runtime. The old single-agent workflow and its control
+switch have been removed; `control/pause` now parks the swarm itself.
 
 ## The five roles
 
@@ -85,10 +85,10 @@ grows without a fixed ceiling.
 GitHub-hosted runners draw egress addresses from a large pool that now includes
 IPv6 ranges. Rotating source addresses to defeat a provider's per-IP quota would
 risk losing these keyless endpoints altogether, so the swarm stays within the
-documented quotas and spreads work across the routes already in `agent.mjs`.
+documented quotas and spreads work across the routes already in `swarm/agent.mjs`.
 
 ## Always-on VM option
 
-For a continuous process instead of nine-minute cycles, deploy `agent.mjs` or
-`swarm/agent.mjs` under `systemd` with `Restart=always`. The unit, Dockerfile
-and Kubernetes manifest live in `/root/usbproj/perpetual/`.
+For a continuous process instead of nine-minute cycles, run `swarm/oc-swarm.sh`
+under `systemd` with `Restart=always`. The unit, Dockerfile and Kubernetes
+manifest live in `/root/usbproj/perpetual/`.

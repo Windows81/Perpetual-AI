@@ -169,6 +169,7 @@ jobs:
         run: sleep "$CADENCE_SECONDS"
 
       - name: Queue the next cycle
+        if: ${{ hashFiles('control/pause') == '' }}
         env:
           GH_TOKEN: ${{ secrets.PERPETUAL_TOKEN }}
         run: |
@@ -177,3 +178,7 @@ jobs:
             "/repos/${GITHUB_REPOSITORY}/actions/workflows/swarm.yml/dispatches" \
             -f ref="${GITHUB_REF_NAME}"
           echo "Queued the next cycle."
+
+      - name: Report that the pause switch is set
+        if: ${{ hashFiles('control/pause') != '' }}
+        run: echo "control/pause exists; the chain ends after this run."

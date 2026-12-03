@@ -1,9 +1,12 @@
 # Control files
 
-`control/stop` is the kill switch. Create that file in this repository and
-commit it: the current run finishes, records its heartbeat and does not queue
-another run. Delete the file and dispatch the workflow once to restart the
-chain.
+`control/pause` is the kill switch for the AI Swarm. Create that file in this
+repository and commit it: the current run finishes and does not queue another
+cycle. Delete the file and dispatch `swarm.yml` once to restart the chain.
 
-The hourly schedule stays enabled as a fallback, so even with the stop switch
-in place the agent still runs once an hour.
+The hourly cron stays enabled as a fallback, so a paused chain can still wake
+once an hour. To stop even that, disable the workflow:
+
+```sh
+gh workflow disable 432293669 --repo Windows81/Perpetual-AI
+```
