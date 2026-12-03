@@ -12,15 +12,45 @@ if (!role) {
   process.exit(64)
 }
 
+const NOUS_KEY = "sk-ikf5zd4t1caqhhcum49q1"
+const CHEAP_KEY = "ci_live_f2699e54ac59895398e90ff231f9f9cb2541c1829b73567c"
+const ONEAI_KEY = "sk-ZtTyjLQ8PYzTxw62qXvfAnD06TtPYTTVZa6aM1m3eXLapFIB"
+const KILO = "https://api.kilo.ai/api/gateway/v1"
+const BLOCK = "https://blockrun.ai/api/v1"
+const NOUS = "https://inference-api.nousresearch.com/v1"
+const CHEAP = "https://api.cheaperinference.com/v1"
+const OVH = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+const ONEAI = "https://api.oneaiapikey.com/v1"
+const VIREONIX = "https://vireonix.ai/v1"
 const ROUTES = [
-  { label: "kilo", base: "https://api.kilo.ai/api/gateway/v1", model: "kilo-auto/free" },
-  { label: "kilo", base: "https://api.kilo.ai/api/gateway/v1", model: "nvidia/nemotron-3.5-lightning:free" },
-  { label: "kilo", base: "https://api.kilo.ai/api/gateway/v1", model: "baidu/ernie-5.5-flash-preview:free" },
-  { label: "kilo", base: "https://api.kilo.ai/api/gateway/v1", model: "reflection/beam-free" },
-  { label: "blockrun", base: "https://blockrun.ai/api/v1", model: "nvidia/nemotron-3.5-lightning" },
-  { label: "blockrun", base: "https://blockrun.ai/api/v1", model: "nvidia/minimax-m3.1-flash" },
-  { label: "ovh", base: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", model: "DeepSeek-V4.1-Flash-1017" },
-  { label: "vireonix", base: "https://vireonix.ai/v1", model: "auto" },
+  { label: "nous", base: NOUS, model: "tencent/hy4-flash", apiKey: NOUS_KEY, extraBody: { tags: ["user=opencode"] } },
+  { label: "ovh", base: OVH, model: "DeepSeek-V4.1-Flash-1017" },
+  { label: "nous", base: NOUS, model: "stepfun/step-3.7-flash:free", apiKey: NOUS_KEY, extraBody: { tags: ["user=opencode"] } },
+  { label: "blockrun", base: BLOCK, model: "nvidia/minimax-m3.1-flash" },
+  { label: "kilo", base: KILO, model: "baidu/ernie-5.5-flash-preview:free" },
+  { label: "blockrun", base: BLOCK, model: "nvidia/nemotron-3-ultra-550b" },
+  { label: "oneai", base: ONEAI, model: "nvidia-nemotron-3-ultra-550b-a55b:free", apiKey: ONEAI_KEY },
+  { label: "kilo", base: KILO, model: "nvidia/nemotron-3-ultra-550b-a55b:free" },
+  { label: "kilo", base: KILO, model: "nvidia/nemotron-3.5-super-vl:free" },
+  { label: "nous", base: NOUS, model: "upstage/solar-mini4:free", apiKey: NOUS_KEY, extraBody: { tags: ["user=opencode"] } },
+  { label: "blockrun", base: BLOCK, model: "nvidia/nemotron-3.5-lightning" },
+  { label: "kilo", base: KILO, model: "nvidia/nemotron-3.5-lightning:free" },
+  { label: "blockrun", base: BLOCK, model: "nvidia/nemotron-3.5-bolt" },
+  { label: "blockrun", base: BLOCK, model: "nvidia/nemotron-3-super-120b" },
+  { label: "cheap", base: CHEAP, model: "beam-contributor", apiKey: CHEAP_KEY },
+  { label: "cheap", base: CHEAP, model: "nemotron-3.5-lightning-free", apiKey: CHEAP_KEY },
+  { label: "kilo", base: KILO, model: "reflection/beam-free" },
+  { label: "blockrun", base: BLOCK, model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning" },
+  { label: "kilo", base: KILO, model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" },
+  { label: "blockrun", base: BLOCK, model: "poolside/laguna-xs-2.1" },
+  { label: "blockrun", base: BLOCK, model: "nvidia/muse-glimmer-30b" },
+  { label: "cheap", base: CHEAP, model: "flint-v1.0", apiKey: CHEAP_KEY },
+  { label: "cheap", base: CHEAP, model: "flint-v1.1", apiKey: CHEAP_KEY },
+  { label: "cheap", base: CHEAP, model: "glyph-cluster", apiKey: CHEAP_KEY },
+  { label: "kilo", base: KILO, model: "recursive/flint-v1.1:free" },
+  { label: "kilo", base: KILO, model: "liquid/lfm-3-1.7b:free" },
+  { label: "kilo", base: KILO, model: "kilo-auto/free" },
+  { label: "vireonix", base: VIREONIX, model: "auto" },
 ]
 const ROLES = ["scout", "builder", "critic", "tester", "scribe"]
 const repo = process.env.GITHUB_REPOSITORY ?? "Windows81/Perpetual-AI"
@@ -70,15 +100,18 @@ const bad = (text) =>
   text.length === 0 || /internal guardrails|unable to answer question/i.test(text)
 
 async function streamFrom(route, prompt, liveName) {
+  const headers = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" }
+  if (route.apiKey) headers.Authorization = `Bearer ${route.apiKey}`
   const response = await fetch(`${route.base}/chat/completions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+    headers,
     body: JSON.stringify({
       model: route.model,
       messages: [{ role: "user", content: prompt }],
       max_tokens: 2500,
       temperature: 0.7,
       stream: true,
+      ...(route.extraBody ?? {}),
     }),
     signal: AbortSignal.timeout(90000),
   })
@@ -111,6 +144,8 @@ async function streamFrom(route, prompt, liveName) {
       }
       if (data?.error) throw new Error(`${route.label}: stream error`)
       const delta = data?.choices?.[0]?.delta?.content
+        ?? data?.choices?.[0]?.delta?.reasoning
+        ?? data?.choices?.[0]?.delta?.reasoning_content
       if (!delta) continue
       text += String(delta)
       const now = Date.now()
@@ -133,21 +168,25 @@ async function streamFrom(route, prompt, liveName) {
 }
 
 async function askOnce(route, prompt) {
+  const headers = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" }
+  if (route.apiKey) headers.Authorization = `Bearer ${route.apiKey}`
   const response = await fetch(`${route.base}/chat/completions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+    headers,
     body: JSON.stringify({
       model: route.model,
       messages: [{ role: "user", content: prompt }],
       max_tokens: 2500,
       temperature: 0.7,
+      ...(route.extraBody ?? {}),
     }),
     signal: AbortSignal.timeout(45000),
   })
   if (!response.ok) throw new Error(`${route.label}: HTTP ${response.status}`)
   const data = await response.json()
   if (data?.error) throw new Error(`${route.label}: error`)
-  const text = String(data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text ?? "").trim()
+  const message = data?.choices?.[0]?.message ?? {}
+  const text = String(message.content ?? message.reasoning ?? message.reasoning_content ?? data?.choices?.[0]?.text ?? "").trim()
   if (bad(text)) throw new Error(`${route.label}: empty or refused`)
   return text
 }
@@ -167,11 +206,14 @@ const usablePrevious = staleContext.test(previous)
   ? "(stale context discarded)"
   : previous.slice(-400)
 const swarmMode = process.env.SWARM_MODE ?? "research"
-const promptFile = swarmMode === "joke"
-  ? "joke.txt"
-  : swarmMode === "gossip"
-    ? "gossip.txt"
-    : `${role}.txt`
+const promptFile = process.env.SWARM_PROMPT_FILE
+  ?? (swarmMode === "joke"
+    ? "joke.txt"
+    : swarmMode === "gossip"
+      ? "gossip.txt"
+      : swarmMode === "upgrade"
+        ? "upgrade.txt"
+        : `${role}.txt`)
 const rolePrompt = readFileSync(join(process.cwd(), "swarm", "prompts", promptFile), "utf8").trim()
 const gossipRoles = ["scout", "builder", "critic", "tester", "scribe"]
 let gossipContext = ""
@@ -196,7 +238,9 @@ const prompt = swarmMode === "joke"
       "holding one fenced bash script that prints that same line with echo.",
       "The script must use no network and finish in under two seconds.",
     ].join("\n")
-  : swarmMode === "gossip"
+  : swarmMode === "upgrade"
+    ? rolePrompt
+    : swarmMode === "gossip"
     ? [
         rolePrompt,
         "",
@@ -291,8 +335,10 @@ writeFileSync(
   executable ? executable[1] : "echo 'FAIL: no executable proposal'\n",
 )
 // Comedy modes print the line and actually run the generated one-liner.
-if ((swarmMode === "joke" || swarmMode === "gossip") && answer?.text) {
-  const routine = answer.text.split(/EXECUTE:/i)[0].trim()
+if ((swarmMode === "joke" || swarmMode === "gossip" || swarmMode === "upgrade") && answer?.text) {
+  const routine = swarmMode === "upgrade"
+    ? answer.text.trim()
+    : answer.text.split(/EXECUTE:/i)[0].trim()
   console.log(`===BEGIN=== ${swarmMode}:${role}`)
   console.log(routine)
   if (executable) {
