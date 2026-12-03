@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """Measured cryptanalysis bench: what breaks, what does not, and the cost curve.
 
-Every row is a real run on this machine.  The fault attacks and the nonce reuse
+Every row is a real run on this machine. The fault attacks and the nonce reuse
 recover real keys; the SHA-256 row measures diffusion by round count; the
 factoring row measures Pollard rho growth and extrapolates it to 2048 bits.
+The ECDLP row reproduces the classical Pollard-rho bound on small prime-field
+curves and extrapolates it to 256-bit curves (P-256, X25519, Ed25519).
+The q_inv row measures a distinct RSA-CRT fault model (recombination coefficient).
+
+Pure standard library: RSA key generation, fault simulation, and all attack
+arithmetic are implemented here with deterministic seeds. No network, no
+third-party targets.
 """
 
 import math
@@ -41,7 +48,6 @@ def rotate_right(value, amount):
 
 
 def sha256_compress(state, block_words, rounds):
-    """Compress one 64-byte block using only the first `rounds` rounds."""
     schedule = list(block_words)
     for index in range(16, 64):
         small_sigma_0 = (
@@ -60,16 +66,10 @@ def sha256_compress(state, block_words, rounds):
         )
     a, b, c, d, e, f, g, h = state
     for index in range(rounds):
-        big_sigma_1 = (
-            rotate_right(e, 6) ^ rotate_right(e, 11) ^ rotate_right(e, 25)
-        )
+        big_sigma_1 = rotate_right(e, 6) ^ rotate_right(e, 11) ^ rotate_right(e, 25)
         choose = (e & f) ^ ((~e) & g)
-        temporary_1 = (
-            h + big_sigma_1 + choose + SHA256_K[index] + schedule[index]
-        ) & 0xFFFFFFFF
-        big_sigma_0 = (
-            rotate_right(a, 2) ^ rotate_right(a, 13) ^ rotate_right(a, 22)
-        )
+        temporary_1 = (h + big_sigma_1 + choose + SHA256_K[index] + schedule[index]) & 0xFFFFFFFF
+        big_sigma_0 = rotate_right(a, 2) ^ rotate_right(a, 13) ^ rotate_right(a, 22)
         majority = (a & b) ^ (a & c) ^ (b & c)
         temporary_2 = (big_sigma_0 + majority) & 0xFFFFFFFF
         h, g, f, e, d, c, b, a = (
@@ -77,14 +77,10 @@ def sha256_compress(state, block_words, rounds):
             c, b, a, (temporary_1 + temporary_2) & 0xFFFFFFFF,
         )
     return [
-        (state[0] + a) & 0xFFFFFFFF,
-        (state[1] + b) & 0xFFFFFFFF,
-        (state[2] + c) & 0xFFFFFFFF,
-        (state[3] + d) & 0xFFFFFFFF,
-        (state[4] + e) & 0xFFFFFFFF,
-        (state[5] + f) & 0xFFFFFFFF,
-        (state[6] + g) & 0xFFFFFFFF,
-        (state[7] + h) & 0xFFFFFFFF,
+        (state[0] + a) & 0xFFFFFFFF, (state[1] + b) & 0xFFFFFFFF,
+        (state[2] + c) & 0xFFFFFFFF, (state[3] + d) & 0xFFFFFFFF,
+        (state[4] + e) & 0xFFFFFFFF, (state[5] + f) & 0xFFFFFFFF,
+        (state[6] + g) & 0xFFFFFFFF, (state[7] + h) & 0xFFFFFFFF,
     ]
 
 
@@ -93,19 +89,15 @@ def hamming_weight(value):
 
 
 def measure_diffusion(rounds, sample_count=20):
-    """Mean output difference weight for a one-bit input difference."""
-    random_generator = random.Random(0x5EED)
+    rng = random.Random(0x5EED)
     total_weight = 0
     for _ in range(sample_count):
-        message = [random_generator.getrandbits(32) for _ in range(16)]
+        message = [rng.getrandbits(32) for _ in range(16)]
         flipped = list(message)
         flipped[0] ^= 0x80000000
         first_state = sha256_compress(SHA256_INITIAL_STATE, message, rounds)
         second_state = sha256_compress(SHA256_INITIAL_STATE, flipped, rounds)
-        total_weight += sum(
-            hamming_weight(left ^ right)
-            for left, right in zip(first_state, second_state)
-        )
+        total_weight += sum(hamming_weight(left ^ right) for left, right in zip(first_state, second_state))
     return total_weight / sample_count
 
 
@@ -137,20 +129,19 @@ def is_probable_prime(candidate):
     return True
 
 
-def random_prime(bit_length, random_generator):
+def random_prime(bit_length, rng):
     while True:
-        candidate = random_generator.getrandbits(bit_length) | (1 << (bit_length - 1)) | 1
+        candidate = rng.getrandbits(bit_length) | (1 << (bit_length - 1)) | 1
         if is_probable_prime(candidate):
             return candidate
 
 
-def pollard_rho(composite, random_generator):
-    """Brent's variant, returning a nontrivial factor and the iteration count."""
+def pollard_rho(composite, rng):
     if composite % 2 == 0:
         return 2, 0
     while True:
-        constant = random_generator.randrange(1, composite)
-        value = random_generator.randrange(0, composite)
+        constant = rng.randrange(1, composite)
+        value = rng.randrange(0, composite)
         tortoise = value
         hare = value
         power = 1
@@ -173,18 +164,17 @@ def pollard_rho(composite, random_generator):
 
 
 def measure_factoring(bit_sizes=(32, 40, 48, 56), samples=3):
-    """Median wall time and iterations to factor a semiprime of each size."""
-    random_generator = random.Random(0xFAC70)
+    rng = random.Random(0xFAC70)
     rows = []
     for bit_size in bit_sizes:
         durations = []
         iteration_counts = []
         for _ in range(samples):
-            first_prime = random_prime(bit_size // 2, random_generator)
-            second_prime = random_prime(bit_size // 2, random_generator)
+            first_prime = random_prime(bit_size // 2, rng)
+            second_prime = random_prime(bit_size // 2, rng)
             composite = first_prime * second_prime
             started = time.perf_counter()
-            factor, iterations = pollard_rho(composite, random_generator)
+            factor, iterations = pollard_rho(composite, rng)
             durations.append(time.perf_counter() - started)
             iteration_counts.append(iterations)
             if composite % factor != 0:
@@ -196,11 +186,6 @@ def measure_factoring(bit_sizes=(32, 40, 48, 56), samples=3):
 
 
 def fit_exponent(rows):
-    """Least-squares slope of log2(iterations) against modulus bits.
-
-    Pollard rho costs about sqrt of the smallest factor, so the slope should
-    land near 0.25 bits per modulus bit.  The slope is the extrapolation unit.
-    """
     xs = [float(row[0]) for row in rows]
     ys = [math.log2(max(row[2], 1)) for row in rows]
     mean_x = sum(xs) / len(xs)
@@ -210,8 +195,252 @@ def fit_exponent(rows):
     return numerator / denominator
 
 
+# ---------------------------------------------------------------------------
+# Pure-stdlib RSA-2048 key generation and the q_inv recombination fault row.
+# Closest prior art: Bellcore 1997 faults s_p; this faults iqmp instead.
+# ---------------------------------------------------------------------------
+
+
+def is_probable_prime_big(candidate, rng, rounds=24):
+    """Probabilistic Miller-Rabin for large candidates (deterministic seed)."""
+    if candidate < 2:
+        return False
+    small_primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
+    for prime in small_primes:
+        if candidate % prime == 0:
+            return candidate == prime
+    remainder = candidate - 1
+    power_of_two = 0
+    while remainder % 2 == 0:
+        remainder //= 2
+        power_of_two += 1
+    for _ in range(rounds):
+        base = rng.randrange(2, candidate - 1)
+        value = pow(base, remainder, candidate)
+        if value in (1, candidate - 1):
+            continue
+        for _ in range(power_of_two - 1):
+            value = pow(value, 2, candidate)
+            if value == candidate - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def random_prime_big(bit_length, rng):
+    while True:
+        candidate = rng.getrandbits(bit_length) | (1 << (bit_length - 1)) | 1
+        if is_probable_prime_big(candidate, rng):
+            return candidate
+
+
+def generate_rsa_2048(seed):
+    """Deterministic pure-stdlib RSA-2048 key: returns (p, q, N, e, d, iqmp)."""
+    rng = random.Random(seed)
+    p = random_prime_big(1024, rng)
+    q = random_prime_big(1024, rng)
+    while q == p:
+        q = random_prime_big(1024, rng)
+    N = p * q
+    e = 65537
+    d = pow(e, -1, math.lcm(p - 1, q - 1))
+    iqmp = pow(q, -1, p)
+    return p, q, N, e, d, iqmp
+
+
+def measure_qinv_fault(trials=200, seed=20260603):
+    """Fault a single bit of iqmp = q^-1 mod p; recover d via gcd(s-s', N)."""
+    p, q, N, e, d, iqmp = generate_rsa_2048(seed)
+    msg = 0xC0FFEE
+    sp = pow(msg, d % (p - 1), p)
+    sq = pow(msg, d % (q - 1), q)
+    good = sq + q * ((sp - sq) * iqmp % p)
+    rng = random.Random(seed ^ 0x5EED)
+    rec = 0
+    for _ in range(trials):
+        bit = rng.randrange(p.bit_length())
+        fiq = iqmp ^ (1 << bit)
+        faulty = sq + q * (fiq * (sp - sq) % p)
+        g = math.gcd(abs(good - faulty), N)
+        if 1 < g < N:
+            oth = N // g
+            if pow(e, -1, math.lcm(g - 1, oth - 1)) == d:
+                rec += 1
+    return rec, trials
+
+
+# ---------------------------------------------------------------------------
+# EC discrete-log (Pollard rho) reproduction row for the live frontier.
+# Closest prior art: Pollard 1978 (rho for DLP). Negation map and
+# distinguished points are constant-factor / parallel-only speedups.
+# ---------------------------------------------------------------------------
+
+
+def ec_add(P, Q, p, a):
+    if P is None:
+        return Q
+    if Q is None:
+        return P
+    x1, y1 = P
+    x2, y2 = Q
+    if x1 == x2:
+        if (y1 + y2) % p == 0:
+            return None
+        lam = ((3 * x1 * x1 + a) * pow(2 * y1, -1, p)) % p
+    else:
+        lam = ((y2 - y1) * pow(x2 - x1, -1, p)) % p
+    x3 = (lam * lam - x1 - x2) % p
+    y3 = (lam * (x1 - x3) - y1) % p
+    return (x3, y3)
+
+
+def ec_mul(k, P, p, a):
+    result = None
+    addend = P
+    while k:
+        if k & 1:
+            result = ec_add(result, addend, p, a)
+        addend = ec_add(addend, addend, p, a)
+        k >>= 1
+    return result
+
+
+def curve_order(p, a, b):
+    count = 1
+    for x in range(p):
+        rhs = (x * x * x + a * x + b) % p
+        if rhs == 0:
+            count += 1
+        elif pow(rhs, (p - 1) // 2, p) == 1:
+            count += 2
+    return count
+
+
+def prime_factors(n):
+    factors = []
+    d = 2
+    while d * d <= n:
+        while n % d == 0:
+            factors.append(d)
+            n //= d
+        d += 1
+    if n > 1:
+        factors.append(n)
+    return factors
+
+
+def random_prime_mod3_mod4(bit_length, rng):
+    while True:
+        candidate = (rng.getrandbits(bit_length - 2) * 4 + 3) | (1 << (bit_length - 1))
+        if is_probable_prime(candidate):
+            return candidate
+
+
+def find_large_prime_order_point(p, a, b, rng):
+    n = curve_order(p, a, b)
+    if n < 4:
+        return None, None
+    factors = prime_factors(n)
+    distinct = sorted(set(factors), reverse=True)
+    for q in distinct:
+        cofactor = n // q
+        for _ in range(100):
+            x = rng.randrange(0, p)
+            rhs = (x * x * x + a * x + b) % p
+            if rhs == 0:
+                P = (x, 0)
+            elif pow(rhs, (p - 1) // 2, p) == 1:
+                y = pow(rhs, (p + 1) // 4, p)
+                P = (x, y)
+            else:
+                continue
+            G = ec_mul(cofactor, P, p, a)
+            if G is not None and ec_mul(q, G, p, a) is None:
+                return G, q
+    return None, None
+
+
+def ecdlp_rho(P, Q, n, p, a, rng):
+    def walk(point, s, t):
+        x = point[0] if point is not None else 0
+        branch = x % 3
+        if branch == 0:
+            point = ec_add(P, point, p, a)
+            s = (s + 1) % n
+        elif branch == 1:
+            point = ec_add(Q, point, p, a)
+            t = (t + 1) % n
+        else:
+            point = ec_add(point, point, p, a)
+            s = (2 * s) % n
+            t = (2 * t) % n
+        return point, s, t
+
+    def random_start():
+        s = rng.randrange(0, n)
+        t = rng.randrange(0, n)
+        point = ec_add(
+            ec_mul(s, P, p, a),
+            ec_mul(t, Q, p, a),
+            p, a,
+        )
+        return point, s, t
+
+    cap = max(1000, 20 * math.isqrt(n))
+    operations = 0
+    for _ in range(30):
+        tortoise = random_start()
+        hare = random_start()
+        iterations = 0
+        for _ in range(cap):
+            tortoise = walk(*tortoise)
+            hare = walk(*hare)
+            hare = walk(*hare)
+            iterations += 3
+            if tortoise[0] is not None and tortoise[0] == hare[0]:
+                _, s1, t1 = tortoise
+                _, s2, t2 = hare
+                delta_s = (s1 - s2) % n
+                delta_t = (t2 - t1) % n
+                if delta_t == 0:
+                    break
+                k = (delta_s * pow(delta_t, -1, n)) % n
+                if ec_mul(k, P, p, a) == Q:
+                    return k, iterations
+                break
+    return None, iterations
+
+
+def measure_ecdlp(bit_sizes=(12, 14, 16, 18, 20)):
+    rng = random.Random(0xEC0D)
+    rows = []
+    for bits in bit_sizes:
+        p = random_prime_mod3_mod4(bits, rng)
+        recovered = False
+        operations = None
+        order_bits = 0.0
+        for _ in range(30):
+            a = rng.randrange(0, p)
+            b = rng.randrange(0, p)
+            if (4 * a * a * a + 27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, a, b, rng)
+            if P is None:
+                continue
+            k = rng.randrange(0, n)
+            Q = ec_mul(k, P, p, a)
+            found, ops = ecdlp_rho(P, Q, n, p, a, rng)
+            if found == k:
+                recovered = True
+                operations = ops
+                order_bits = math.log2(n)
+                break
+        rows.append((bits, order_bits, operations, recovered))
+    return rows
+
+
 def run_benchmark_script(script_path):
-    """Run one of the existing key-recovery fixtures and report its verdict."""
     started = time.perf_counter()
     result = subprocess.run(
         [sys.executable, str(script_path)],
@@ -257,16 +486,46 @@ def main():
     factoring_rows = measure_factoring()
     print("Pollard rho factoring growth")
     for bit_size, duration, iterations in factoring_rows:
-        print(
-            f"  {bit_size:2}-bit semiprime: {duration:6.3f} s, "
-            f"{iterations:8d} iterations"
-        )
+        print(f"  {bit_size:2}-bit semiprime: {duration:6.3f} s, {iterations:8d} iterations")
     exponent = fit_exponent(factoring_rows)
     extrapolated_log2 = exponent * 2048
-    print(
-        f"  fitted growth {exponent:.3f} bits of work per modulus bit; "
-        f"at 2048 bits that is 2^{extrapolated_log2:.0f} iterations"
-    )
+    print(f"  fitted growth {exponent:.3f} bits of work per modulus bit; at 2048 bits that is 2^{extrapolated_log2:.0f} iterations")
+
+    print()
+    print("RSA-2048 q_inv recombination fault (distinct from s_p fault)")
+    qr, qt = measure_qinv_fault()
+    print(f"  {qr}/{qt} full key recoveries  (rate {qr/qt:.3f})")
+    print(f"  RSA-2048 q_inv fault               {'PASS' if qr >= qt // 2 else 'FAIL'}   single faulty signature recovers d")
+
+    print()
+    print("ECDLP Pollard rho reproduction (prime-field curves, real key recovery)")
+    ecdlp_rows = measure_ecdlp()
+    allrec = True
+    for bits, order_bits, ops, recovered in ecdlp_rows:
+        if ops is not None:
+            print(f"  {bits:2}-bit curve: order={order_bits:5.1f} bits, {ops:8d} rho ops, recovered={recovered}")
+            allrec = allrec and recovered
+        else:
+            print(f"  {bits:2}-bit curve: no curve found, recovered=False")
+            allrec = False
+    valid = [(ob, op) for _, ob, op, rec in ecdlp_rows if op is not None and rec]
+    if len(valid) >= 2:
+        xs = [x for x, _ in valid]
+        ys = [math.log2(y) for _, y in valid]
+        mean_x = sum(xs) / len(xs)
+        mean_y = sum(ys) / len(ys)
+        num = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys))
+        den = sum((x - mean_x) ** 2 for x in xs)
+        slope = num / den
+        at_256 = slope * 256
+        print(f"  fitted slope {slope:.3f} bits of work per order bit (generic rho: 0.5)")
+        print(f"  model: Pollard rho cost ~ c * sqrt(subgroup order)")
+        print(f"  extrapolation to 256-bit curves (P-256, X25519, Ed25519): 2^{at_256:.0f} group operations")
+        print("  generic Pollard rho bound for 256-bit curves: 2^128 group operations")
+        epass = allrec and 0.3 < slope < 0.7
+        print(f"  ECDLP Pollard rho reproduction   {'PASS' if epass else 'FAIL'}   classical 2^128 model holds")
+    else:
+        print(f"  ECDLP Pollard rho reproduction   FAIL   insufficient data")
     return 0
 
 
