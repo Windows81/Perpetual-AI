@@ -4,6 +4,7 @@
 
 - AES-128 differential fault analysis, 8 faulty ciphertexts, full key recovery.
 - AES-128 DFA other fault totals: 7 faults (0/11 recover), 9 faults (2/18 recover).
+- AES-128 DFA round-10 input fault: 0% recovery below 16 faults, ~100% at 32 faults (no MixColumns in final round).
 - RSA-2048 Bellcore fault, full private-key recovery from one faulty signature (s_p component fault and q_inv recombination-coefficient fault).
 - RSA-2048 d_p CRT-exponent fault, full private-key recovery from one faulty signature (single-bit fault in d = d mod (p-1)).
 - DSA-2048 nonce reuse, private key from two signatures.

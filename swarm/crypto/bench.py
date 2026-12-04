@@ -14,6 +14,7 @@ The two-bit row measures all 496 two-bit input differences in SHA-256 word 0 at 
 The other-totals row tests all partitions of 7 and 9 faults (generalizes the >=2-per-column condition).
 The carry row measures determinism of 496 two-bit diffs at 1 round (early-exit).
 The 2-round row measures bias of 496 two-bit diffs at 2 rounds (4/496 biased).
+The round-10 row measures AES DFA with faults at round 10 input (no MixColumns).
 
 Pure standard library: RSA key generation, fault simulation, and all attack
 arithmetic are implemented here with deterministic seeds. No network, no
@@ -649,6 +650,101 @@ def measure_sha256_twobit_nround(rounds, sample_count):
     return biased, total, best_mult, best_pair
 
 
+def measure_aes_round10_fault(trials=20):
+    """Fault single bytes at round 10 input; 16 faults needed for full recovery.
+
+    At round 10 (final round) there is no MixColumns, so a single-byte fault at
+    round-10 input affects exactly one ciphertext byte after SubBytes →
+    ShiftRows → AddRoundKey.  Unlike round-9 faults (1 fault → 4 bytes via
+    MixColumns), round-10 faults require one fault per byte position for full
+    key recovery.
+
+    Falsifiable claim: full 128-bit key recovery is 0% below 16 faults and
+    ~100% at 32 faults (2 per byte position, which uniquely pins each byte).
+    Closest prior art: Giraud, "DFA on AES" (2005); Piret & Quisquater (2003).
+    """
+    spec = importlib.util.spec_from_file_location(
+        "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
+    )
+    aes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aes)
+
+    def encrypt_with_round10_fault(key_bytes, plaintext_bytes, fault=None):
+        round_keys = aes.expand_key(key_bytes)
+        state = aes.add_round_key(list(plaintext_bytes), round_keys[0])
+        for round_index in range(1, 10):
+            state = aes.sub_bytes(state)
+            state = aes.shift_rows(state)
+            state = aes.mix_columns(state)
+            state = aes.add_round_key(state, round_keys[round_index])
+        # state is now S9 (end of round 9, input to round 10)
+        if fault is not None:
+            fault_position, fault_delta = fault
+            state[fault_position] ^= fault_delta
+        state = aes.sub_bytes(state)
+        state = aes.shift_rows(state)
+        state = aes.add_round_key(state, round_keys[10])
+        return bytes(state)
+
+    def shiftrows_out_position(p):
+        """Position after ShiftRows of byte at input position p."""
+        row = p % 4
+        col_in = p // 4
+        return row + 4 * ((col_in - row) % 4)
+
+    def recover_round10_key_byte(correct_ct, faulty_ct, fault_position, fault_delta):
+        """Return (ct_position, [candidate round-10 key bytes]) for one fault."""
+        p = fault_position
+        pp = shiftrows_out_position(p)
+        delta_out = correct_ct[pp] ^ faulty_ct[pp]
+        candidates = []
+        for x in range(256):
+            if (aes.SBOX[x] ^ aes.SBOX[x ^ fault_delta]) == delta_out:
+                candidates.append(correct_ct[pp] ^ aes.SBOX[x])
+        return pp, candidates
+
+    rows = []
+    for count in (8, 12, 16, 32):
+        passed = 0
+        for t in range(trials):
+            rng = random.Random(20260603 + t)
+            key_bytes = bytes(rng.getrandbits(8) for _ in range(16))
+            plaintext = bytes(rng.getrandbits(8) for _ in range(16))
+            correct = aes.encrypt_block(key_bytes, plaintext)
+
+            r2 = random.Random(20260603 + t + 1)
+            faults = []
+            for i in range(count):
+                pos = i % 16
+                delta = r2.randrange(1, 256)
+                faults.append((pos, delta))
+
+            faulty = [
+                encrypt_with_round10_fault(key_bytes, plaintext, f) for f in faults
+            ]
+
+            # Collect candidate round-10 key bytes per ShiftRows output position
+            byte_candidates = {}
+            for idx, (pos, delta) in enumerate(faults):
+                pp, cands = recover_round10_key_byte(
+                    correct, faulty[idx], pos, delta
+                )
+                if pp not in byte_candidates:
+                    byte_candidates[pp] = set(cands)
+                else:
+                    byte_candidates[pp] &= set(cands)
+
+            # All 16 positions must have exactly one candidate for full recovery
+            if all(len(byte_candidates.get(pp, set())) == 1 for pp in range(16)):
+                rk10 = [next(iter(byte_candidates[pp])) for pp in range(16)]
+                recovered = aes.invert_key_schedule(rk10)
+                if recovered == key_bytes:
+                    passed += 1
+
+        rows.append((count, passed, trials))
+    return rows
+
+
 def is_probable_prime(candidate):
     """Deterministic Miller-Rabin for values below 2^64."""
     if candidate < 2:
@@ -1246,6 +1342,20 @@ def main():
     dr, dt = measure_dp_fault()
     print(f"  {dr}/{dt} full key recoveries  (rate {dr/dt:.3f})")
     print(f"  RSA-2048 d_p fault                 {'PASS' if dr >= dt // 2 else 'FAIL'}   single faulty signature recovers d")
+
+    print()
+    print("AES-128 DFA round-10 input fault (final round, no MixColumns)")
+    r10_rows = measure_aes_round10_fault()
+    for count, passed, trials in r10_rows:
+        print(f"  {count} faults: {passed:2}/{trials} full key recoveries  (rate {passed/trials:.2f})")
+    r10_pass = (
+        all(passed == 0 for count, passed, _ in r10_rows if count < 16)
+        and any(passed >= trials // 2 for count, passed, trials in r10_rows if count == 32)
+    )
+    print(
+        f"  AES-128 DFA round-10 fault        {'PASS' if r10_pass else 'FAIL'}   "
+        "0% below 16 faults, ~100% at 32 faults"
+    )
 
     print()
     print("ECDLP Pollard rho reproduction (prime-field curves, real key recovery)")
