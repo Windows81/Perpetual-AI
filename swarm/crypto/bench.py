@@ -2253,6 +2253,39 @@ def measure_dp_fault(trials=200, seed=20260603):
 
 
 # ---------------------------------------------------------------------------
+# RSA-2048 d_q CRT-exponent fault (symmetric counterpart to d_p fault).
+#
+# Faulting the CRT exponent d_q changes s_q = m^d_q mod q to s_q' = m^d_q'
+# mod q while s_p = m^d_p mod p is untouched.  The correct and faulty
+# signatures therefore agree mod p but disagree mod q, so gcd(s - s', N)
+# yields p; q = N / p follows and d is recovered.  Symmetric to the d_p
+# fault row on the p side.
+# ---------------------------------------------------------------------------
+def measure_dq_fault(trials=200, seed=0x9A6B3E2D):
+    """Fault a single bit of d_q = d mod (q-1); recover d via gcd(s-s', N)."""
+    p, q, N, e, d, iqmp = generate_rsa_2048(seed)
+    msg = 0xC0FFEE
+    dp = d % (p - 1)
+    dq = d % (q - 1)
+    sp = pow(msg, dp, p)
+    sq = pow(msg, dq, q)
+    good = sq + q * ((sp - sq) * iqmp % p)
+    rng = random.Random(seed ^ 0x5EED ^ 0xBEEF)
+    rec = 0
+    for _ in range(trials):
+        bit = rng.randrange(dq.bit_length())
+        fdq = dq ^ (1 << bit)
+        fsq = pow(msg, fdq, q)
+        faulty = fsq + q * ((sp - fsq) * iqmp % p)
+        g = math.gcd(abs(good - faulty), N)
+        if 1 < g < N:
+            oth = N // g
+            if pow(e, -1, math.lcm(g - 1, oth - 1)) == d:
+                rec += 1
+    return rec, trials
+
+
+# ---------------------------------------------------------------------------
 # EC discrete-log (Pollard rho) reproduction row for the live frontier.
 # Closest prior art: Pollard 1978 (rho for DLP). Negation map and
 # distinguished points are constant-factor / parallel-only speedups.
@@ -3012,6 +3045,12 @@ def main():
     dr, dt = measure_dp_fault()
     print(f"  {dr}/{dt} full key recoveries  (rate {dr/dt:.3f})")
     print(f"  RSA-2048 d_p fault                 {'PASS' if dr >= dt // 2 else 'FAIL'}   single faulty signature recovers d")
+
+    print()
+    print("RSA-2048 d_q CRT-exponent fault (symmetric counterpart to d_p fault)")
+    dqr, dqt = measure_dq_fault()
+    print(f"  {dqr}/{dqt} full key recoveries  (rate {dqr/dqt:.3f})")
+    print(f"  RSA-2048 d_q fault                 {'PASS' if dqr >= dqt // 2 else 'FAIL'}   single faulty signature recovers d")
 
     print()
     print("AES-128 DFA round-10 input fault (final round, no MixColumns)")
