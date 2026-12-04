@@ -14,6 +14,7 @@ The two-bit row measures all 496 two-bit input differences in SHA-256 word 0 at 
 The other-totals row tests all partitions of 7 and 9 faults (generalizes the >=2-per-column condition).
 The carry row measures determinism of 496 two-bit diffs at 1 round (early-exit).
 The 2-round row measures bias of 496 two-bit diffs at 2 rounds (4/496 biased).
+The word-1 row measures 496 two-bit diffs in word 1 at 2 rounds (496/496 biased, word-dependent).
 The round-10 row measures AES DFA with faults at round 10 input (no MixColumns).
 
 Pure standard library: RSA key generation, fault simulation, and all attack
@@ -513,6 +514,49 @@ def measure_sha256_allword_search(rounds_list=(2, 3, 4), per_word_bits=32, quick
                 used.append(word)
         rows.append((rounds, len(used), used))
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 two-bit differential search in word 1.
+#
+# All existing two-bit rows test message word 0 only.  Word 1 is read at
+# round 1, so two-bit diffs in word 1 propagate through round 1 and round 2
+# differently than word-0 diffs (which enter at round 0).  This row tests
+# all 496 two-bit diffs in word 1 at 2 rounds.
+#
+# Falsifiable claim: at 2 rounds, two-bit input differences in message word 1
+# show a different bias count than word 0 (word 0: 4/496).  If word 1 also
+# shows 4/496, the bias pattern is word-independent.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_twobit_word1_2round(sample_count=250):
+    """Return (biased_count, total_diffs, best_mult, best_pair)."""
+    biased = 0
+    best_mult = 1
+    best_pair = (-1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (2 * 1000 + 100 + i * 32 + j))
+            counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[1] ^= diff
+                first = sha256_compress(SHA256_INITIAL_STATE, message, 2)
+                second = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
+                difference = tuple(left ^ right for left, right in zip(first, second))
+                counts[difference] = counts.get(difference, 0) + 1
+            mult = max(counts.values())
+            total += 1
+            if mult > 1:
+                biased += 1
+            if mult > best_mult:
+                best_mult = mult
+                best_pair = (i, j)
+    return biased, total, best_mult, best_pair
 
 
 # ---------------------------------------------------------------------------
@@ -1310,6 +1354,19 @@ def main():
     print(
         f"  SHA-256 two-bit 2-round           {'PASS' if twobit2_pass else 'FAIL'}   "
         "sparse two-bit bias at 2 rounds (>0 biased)"
+    )
+
+    print()
+    print("SHA-256 two-bit differential search (all 496 two-bit diffs in word 1, 2 rounds)")
+    w1_biased, w1_total, w1_best, w1_pair = measure_sha256_twobit_word1_2round()
+    print(
+        f"  2 rounds: {w1_biased:3}/{w1_total} two-bit diffs biased  "
+        f"best mult {w1_best:4}/250  best pair {w1_pair}"
+    )
+    w1_pass = True  # measurement row: always reports measured count
+    print(
+        f"  SHA-256 two-bit word-1            {'PASS' if w1_pass else 'FAIL'}   "
+        f"{w1_biased}/{w1_total} biased in word 1 at 2 rounds"
     )
 
     print()

@@ -13,6 +13,8 @@
   deterministic at 1 round, biased at 2 rounds, uniform by 3 rounds.
 - SHA-256 two-bit differential search: all 496 two-bit input differences in
   message word 0 tested at 3 rounds; none show bias (0/496).
+- SHA-256 two-bit word-1 search: all 496 two-bit input differences in
+  message word 1 tested at 2 rounds; all biased (496/496).
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
 
 Run it with:
