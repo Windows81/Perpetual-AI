@@ -15,6 +15,7 @@ arithmetic are implemented here with deterministic seeds. No network, no
 third-party targets.
 """
 
+import importlib.util
 import math
 import random
 import subprocess
@@ -140,6 +141,47 @@ def measure_sha256_differential(rounds_list=(1, 2, 3, 4, 6, 8), sample_count=200
             counts[difference] = counts.get(difference, 0) + 1
         rows.append((rounds, max(counts.values()), len(counts)))
     return rows, sample_count
+
+
+# ---------------------------------------------------------------------------
+# AES-128 DFA fault-count curve.
+#
+# The AES row above is a single point (8 faults).  This row measures how the
+# full-key-recovery rate scales with the number of faulty ciphertexts, using
+# the standard 2-faults-per-column pattern over the four round-9 columns.
+#
+# Falsifiable claim: full 128-bit key recovery is 0% below 8 faults and ~100%
+# at 8 faults -- i.e. at least two faults in every round-9 column are needed.
+#
+# Closest prior art: Giraud, "DFA on AES" (2005); Piret & Quisquater (2003).
+# ---------------------------------------------------------------------------
+
+def measure_aes_fault_curve(fault_counts=(2, 4, 6, 8), trials=20):
+    """Return rows of (fault_count, full_recoveries, trials) using aes_dfa.py."""
+    spec = importlib.util.spec_from_file_location(
+        "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
+    )
+    aes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aes)
+    positions = [0, 5, 4, 9, 8, 13, 12, 1]
+    rows = []
+    for count in fault_counts:
+        passed = 0
+        for trial in range(trials):
+            rng = random.Random(20260603 + trial)
+            key_bytes = bytes(rng.getrandbits(8) for _ in range(16))
+            plaintext = bytes(rng.getrandbits(8) for _ in range(16))
+            correct = aes.encrypt_block(key_bytes, plaintext)
+            faulty = []
+            for position in positions[:count]:
+                delta = rng.randrange(1, 256)
+                faulty.append(aes.encrypt_block(key_bytes, plaintext, (position, delta)))
+            last_round_key = aes.recover_key(correct, faulty)
+            if all(value is not None for value in last_round_key):
+                if aes.invert_key_schedule(last_round_key) == key_bytes:
+                    passed += 1
+        rows.append((count, passed, trials))
+    return rows
 
 
 # ---------------------------------------------------------------------------
@@ -550,6 +592,20 @@ def main():
     aes_duration = time.perf_counter() - aes_started
     aes_verdict = "PASS" if aes_result.returncode == 0 else "FAIL"
     print(f"AES-128 DFA, 8 faults               {aes_verdict:7}   {aes_duration:6.2f} s")
+
+    print()
+    print("AES-128 DFA fault-count curve (standard 2-per-column pattern)")
+    curve_rows = measure_aes_fault_curve()
+    for count, passed, trials in curve_rows:
+        rate = passed / trials
+        print(f"  {count} faults: {passed:2}/{trials} full key recoveries  (rate {rate:.2f})")
+    below = all(passed == 0 for count, passed, _ in curve_rows[:-1])
+    at_eight = curve_rows[-1][1] >= curve_rows[-1][2] // 2
+    curve_pass = below and at_eight
+    print(
+        f"  AES-128 DFA fault-count curve      {'PASS' if curve_pass else 'FAIL'}   "
+        "0% below 8 faults, >=50% at 8 faults"
+    )
 
     for name, script_name in [
         ("RSA-2048 Bellcore fault", "rsa2048_fault.py"),
