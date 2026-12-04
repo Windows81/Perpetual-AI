@@ -15,6 +15,7 @@ The other-totals row tests all partitions of 7 and 9 faults (generalizes the >=2
 The carry row measures determinism of 496 two-bit diffs at 1 round (early-exit).
 The 2-round row measures bias of 496 two-bit diffs at 2 rounds (4/496 biased).
 The word-1 row measures 496 two-bit diffs in word 1 at 2 rounds (496/496 biased, word-dependent).
+The three-bit row measures 4960 three-bit diffs in word 0 at 2 rounds.
 The round-10 row measures AES DFA with faults at round 10 input (no MixColumns).
 
 Pure standard library: RSA key generation, fault simulation, and all attack
@@ -514,6 +515,56 @@ def measure_sha256_allword_search(rounds_list=(2, 3, 4), per_word_bits=32, quick
                 used.append(word)
         rows.append((rounds, len(used), used))
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 three-bit differential search at 2 rounds.
+#
+# All existing two-bit rows test C(32,2)=496 two-bit diffs.  This row
+# extends to C(32,3)=4960 three-bit diffs at 2 rounds, measuring how many
+# yield a biased (multiplicity > 1) output difference.  A 10x extension of
+# the differential search space.
+#
+# Falsifiable claim: at 2 rounds, three-bit input differences in message word 0
+# show no more biased diffs than two-bit (<=4/4960), confirming that
+# increasing input weight does not create additional 2-round characteristics.
+# Uses early-exit (break on first repeat or 20 unique outputs) for speed.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_threebit_2round(sample_count=20):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                diff = (1 << i) | (1 << j) | (1 << k)
+                rng = random.Random(0xD1FF ^ (2 * 1000 + 200 + i * 1024 + j * 32 + k))
+                counts = {}
+                mult = 1
+                for _ in range(sample_count):
+                    message = [rng.getrandbits(32) for _ in range(16)]
+                    flipped = list(message)
+                    flipped[0] ^= diff
+                    first = sha256_compress(SHA256_INITIAL_STATE, message, 2)
+                    second = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
+                    difference = tuple(left ^ right for left, right in zip(first, second))
+                    counts[difference] = counts.get(difference, 0) + 1
+                    mult = max(mult, counts[difference])
+                    if mult > 1:
+                        break  # biased, no need to continue
+                    if len(counts) >= sample_count:
+                        break  # all unique, uniform
+                total += 1
+                if mult > 1:
+                    biased += 1
+                if mult > best_mult:
+                    best_mult = mult
+                    best_tuple = (i, j, k)
+    return biased, total, best_mult, best_tuple
 
 
 # ---------------------------------------------------------------------------
@@ -1354,6 +1405,19 @@ def main():
     print(
         f"  SHA-256 two-bit 2-round           {'PASS' if twobit2_pass else 'FAIL'}   "
         "sparse two-bit bias at 2 rounds (>0 biased)"
+    )
+
+    print()
+    print("SHA-256 three-bit differential search (all 4960 three-bit diffs in word 0, 2 rounds)")
+    threebit_biased, threebit_total, threebit_best, threebit_tuple = measure_sha256_threebit_2round()
+    print(
+        f"  2 rounds: {threebit_biased:4}/{threebit_total} three-bit diffs biased  "
+        f"best mult {threebit_best:3}/20  best triple {threebit_tuple}"
+    )
+    threebit_pass = threebit_biased <= 4
+    print(
+        f"  SHA-256 three-bit 2-round         {'PASS' if threebit_pass else 'FAIL'}   "
+        f"<=4/4960 biased (no more than two-bit, early-exit 20 samples)"
     )
 
     print()
