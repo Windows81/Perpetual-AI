@@ -1100,56 +1100,6 @@ def measure_sha256_fivebit_word0_2round(sample_count=2):
 # ---------------------------------------------------------------------------
 # SHA-256 five-bit d=1 bias check: word 2 at 2 rounds.
 #
-# The weight-5 position-dependence is now known: word 0 = 0/201376 (collapses
-# to zero), word 1 = 21/201376 (~0.01%).  This row tests word 2 at 2 rounds
-# to determine whether word 2 behaves like word 0 (zero bias) or word 1
-# (residual ~0.01%), completing the position map at weight 5.
-#
-# Falsifiable claim: at 2 rounds, five-bit diffs in word 2 show 0/201376
-# biased (matching word 0), confirming the collapse is universal for words >=2
-# at weight 5.  If word 2 shows >0 biased (matching word 1), the position-
-# dependence persists across words 1-2.
-#
-# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
-# ---------------------------------------------------------------------------
-def measure_sha256_fivebit_word2_2round(sample_count=2):
-    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
-    biased = 0
-    best_mult = 1
-    best_tuple = (-1, -1, -1, -1, -1)
-    total = 0
-    for i in range(32):
-        for j in range(i + 1, 32):
-            for k in range(j + 1, 32):
-                for l in range(k + 1, 32):
-                    for m in range(l + 1, 32):
-                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
-                        rng = random.Random(0xD1FF ^ (2 * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m + 2))
-                        counts = {}
-                        mult = 1
-                        for _ in range(sample_count):
-                            message = [rng.getrandbits(32) for _ in range(16)]
-                            flipped = list(message)
-                            flipped[2] ^= diff
-                            first = sha256_compress(SHA256_INITIAL_STATE, message, 2)
-                            second = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
-                            difference = tuple(left ^ right for left, right in zip(first, second))
-                            counts[difference] = counts.get(difference, 0) + 1
-                            mult = max(mult, counts[difference])
-                            if mult > 1:
-                                break  # biased, no need to continue
-                        total += 1
-                        if mult > 1:
-                            biased += 1
-                        if mult > best_mult:
-                            best_mult = mult
-                            best_tuple = (i, j, k, l, m)
-    return biased, total, best_mult, best_tuple
-
-
-# ---------------------------------------------------------------------------
-# SHA-256 five-bit d=1 bias check: word 2 at 2 rounds.
-#
 # Position-dependence at weight 5: word 0 shows 0/201376 biased, word 1 shows
 # 21/201376 (~0.01%).  This row tests word 2 to map the position-dependence:
 # does word 2 behave like word 0 (zero) or word 1 (residual bias)?
