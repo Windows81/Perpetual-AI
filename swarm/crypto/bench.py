@@ -185,6 +185,64 @@ def measure_aes_fault_curve(fault_counts=(2, 4, 6, 8), trials=20):
 
 
 # ---------------------------------------------------------------------------
+# AES-128 DFA fault-distribution row.
+#
+# The fault-count curve above varies only the total fault count.  This row
+# varies the *distribution* of faults across the four round-9 columns at a
+# fixed total of 8 faults:
+#   - spread:   2 faults in every column (all 4 columns covered)
+#   - concentrated: all 8 faults in a single column
+#
+# Falsifiable claim: full key recovery requires faults spread across ALL four
+# round-9 columns -- 8 faults concentrated in one column yields 0% recovery,
+# while 8 faults spread as 2-per-column yields >=50% recovery.  Fault
+# distribution matters, not just total count.
+#
+# Closest prior art: Giraud, "DFA on AES" (2005); Piret & Quisquater (2003).
+# ---------------------------------------------------------------------------
+
+def measure_aes_fault_distribution(trials=20):
+    """Return (spread_passed, spread_trials, concentrated_passed, concentrated_trials)."""
+    spec = importlib.util.spec_from_file_location(
+        "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
+    )
+    aes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aes)
+    positions = [0, 5, 4, 9, 8, 13, 12, 1]  # round-9 column 0..3, 2 per column
+
+    spread_passed = 0
+    concentrated_passed = 0
+    for t in range(trials):
+        seed = 20260603 + t
+        if measure_aes_fault_distribution_trial(positions, seed):
+            spread_passed += 1
+        if measure_aes_fault_distribution_trial(
+            [positions[0], positions[1]] * 4, seed
+        ):  # all 8 faults in column 0
+            concentrated_passed += 1
+    return spread_passed, trials, concentrated_passed, trials
+
+
+def measure_aes_fault_distribution_trial(fault_positions, seed):
+    """Run one trial; return True on full key recovery."""
+    spec = importlib.util.spec_from_file_location(
+        "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
+    )
+    aes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aes)
+    rng = random.Random(seed)
+    key_bytes = bytes(rng.getrandbits(8) for _ in range(16))
+    plaintext = bytes(rng.getrandbits(8) for _ in range(16))
+    correct = aes.encrypt_block(key_bytes, plaintext)
+    faulty = []
+    for position in fault_positions:
+        delta = rng.randrange(1, 256)
+        faulty.append(aes.encrypt_block(key_bytes, plaintext, (position, delta)))
+    last_round_key = aes.recover_key(correct, faulty)
+    return all(value is not None for value in last_round_key) and aes.invert_key_schedule(last_round_key) == key_bytes
+
+
+# ---------------------------------------------------------------------------
 # Reduced-round SHA-256 multi-difference differential search.
 #
 # The single-difference row above fixes ΔM[0] = 0x80000000.  This row
@@ -226,6 +284,51 @@ def measure_sha256_diff_search(rounds_list=(1, 2, 3), sample_count=500):
                 best_bit = bit
         rows.append((rounds, biased, best_mult, best_bit))
     return rows, sample_count
+
+
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 all-word differential search.
+#
+# The multi-difference row above searches all 32 single-bit differences in
+# message word 0 only.  This row extends the search to all 16 message words:
+# for each round count r it counts how many of the 16 words produce a
+# nonzero output difference.  SHA-256 round i consumes message word W[i], so a
+# word at index >= r is never read in the first r rounds and cannot affect
+# the output.
+#
+# Falsifiable claim: at r rounds (2 <= r <= 4) exactly r message words
+# (indices 0..r-1) produce a nonzero output difference; words with index
+# >= r produce only the zero difference.  This is a structural property of
+# reduced-round SHA-256, not a break of full 64-round SHA-256.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+
+def measure_sha256_allword_search(rounds_list=(2, 3, 4), per_word_bits=32, quick_samples=8):
+    """Return rows of (rounds, used_word_count, used_word_indices)."""
+    rows = []
+    for rounds in rounds_list:
+        used = []
+        for word in range(16):
+            word_used = False
+            for bit in range(per_word_bits):
+                diff = 1 << bit
+                rng = random.Random(0xA11 ^ (rounds * 4096 + word * 64 + bit))
+                for _ in range(quick_samples):
+                    message = [rng.getrandbits(32) for _ in range(16)]
+                    flipped = list(message)
+                    flipped[word] ^= diff
+                    first = sha256_compress(SHA256_INITIAL_STATE, message, rounds)
+                    second = sha256_compress(SHA256_INITIAL_STATE, flipped, rounds)
+                    if first != second:
+                        word_used = True
+                        break
+                if word_used:
+                    break
+            if word_used:
+                used.append(word)
+        rows.append((rounds, len(used), used))
+    return rows
 
 
 def is_probable_prime(candidate):
@@ -668,6 +771,20 @@ def main():
     print(
         f"  SHA-256 multi-diff search           {'PASS' if search_pass else 'FAIL'}   "
         "1-round all-deterministic, 2-round some-biased, 3-round none"
+    )
+
+    print()
+    print("SHA-256 all-word differential search (all 16 message words)")
+    allword_rows = measure_sha256_allword_search()
+    for rounds, used_count, used in allword_rows:
+        print(f"  {rounds:2} rounds: {used_count:2}/16 words affect output  used indices {used}")
+    allword_pass = all(
+        used_count == rounds and used == list(range(rounds))
+        for rounds, used_count, used in allword_rows
+    )
+    print(
+        f"  SHA-256 all-word search           {'PASS' if allword_pass else 'FAIL'}   "
+        "exactly r words affect output at r rounds"
     )
 
     print()
