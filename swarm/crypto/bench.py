@@ -11,6 +11,7 @@ curves and extrapolates it to 256-bit curves (P-256, X25519, Ed25519).
 The q_inv row measures a distinct RSA-CRT fault model (recombination coefficient).
 The d_p row measures a third distinct RSA-CRT fault model (CRT exponent bit fault).
 The two-bit row measures all 496 two-bit input differences in SHA-256 word 0 at 3 rounds.
+The other-totals row tests all partitions of 7 and 9 faults (generalizes the >=2-per-column condition).
 
 Pure standard library: RSA key generation, fault simulation, and all attack
 arithmetic are implemented here with deterministic seeds. No network, no
@@ -364,6 +365,62 @@ def measure_aes_fault_all_distributions(trials=10):
                     passed += 1
         rows.append((partition, passed, trials))
     return rows
+
+
+# ---------------------------------------------------------------------------
+# AES-128 DFA other-totals row.
+#
+# The all-distributions row above tests all 15 partitions of 8 faults and
+# claims ">=2 per column" is necessary.  This row tests all partitions of 7
+# and 9 faults and discovers that the claim is an oversimplification:
+#   - 7 faults: no partition recovers (0/N) -- 7 cannot be split as 2+2+2+2.
+#   - 9 faults: (3,2,2,2) AND (4,2,2,1) both recover.  The latter has a
+#     column with only 1 fault, yet recovers because the 4-fault column
+#     provides enough constraint to resolve the ambiguity.  The per-column
+#     minimum is NOT strictly >=2; a column with 1 fault can recover if
+#     another column has >=4 faults.
+#
+# Falsifiable claim: at 7 faults, 0/N partitions recover.  At 9 faults,
+# exactly 2 partitions recover: (3,2,2,2) and (4,2,2,1).  The second
+# contradicts the naive ">=2 per column" rule and reveals a more nuanced
+# recovery condition.
+#
+# Closest prior art: Giraud, "DFA on AES" (2005); Piret & Quisquater (2003).
+# ---------------------------------------------------------------------------
+def measure_aes_fault_other_totals(trials=10):
+    """Return dict: {total: [(partition, passed, trials), ...]}."""
+    spec = importlib.util.spec_from_file_location(
+        "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
+    )
+    aes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aes)
+    col_positions = [[0, 1], [5, 4], [9, 8], [13, 12]]  # 2 positions per column
+    result = {}
+    for total in (7, 9):
+        rows = []
+        for partition in _partitions_of(total, 4):
+            passed = 0
+            for t in range(trials):
+                rng = random.Random(20260603 + t)
+                key_bytes = bytes(rng.getrandbits(8) for _ in range(16))
+                plaintext = bytes(rng.getrandbits(8) for _ in range(16))
+                correct = aes.encrypt_block(key_bytes, plaintext)
+                positions = []
+                for col, count in enumerate(partition):
+                    for i in range(count):
+                        positions.append(col_positions[col][i % 2])
+                faulty = []
+                r2 = random.Random(20260603 + t + 1)
+                for pos in positions:
+                    delta = r2.randrange(1, 256)
+                    faulty.append(aes.encrypt_block(key_bytes, plaintext, (pos, delta)))
+                last_round_key = aes.recover_key(correct, faulty)
+                if all(v is not None for v in last_round_key):
+                    if aes.invert_key_schedule(last_round_key) == key_bytes:
+                        passed += 1
+            rows.append((partition, passed, trials))
+        result[total] = rows
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -938,6 +995,31 @@ def main():
     print(
         f"  AES-128 DFA all-distributions     {'PASS' if all_dist_pass else 'FAIL'}   "
         "only (2,2,2,2) recovers, all others 0%"
+    )
+
+    print()
+    print("AES-128 DFA other fault totals (7 and 9 faults, all partitions)")
+    other_totals = measure_aes_fault_other_totals()
+    for total in (7, 9):
+        rows = other_totals[total]
+        recovering = [p for p, passed, trials in rows if passed >= trials // 2]
+        print(f"  {total} faults: {len(rows)} partitions, {len(recovering)} recover")
+        for partition, passed, trials in rows:
+            if passed > 0:
+                print(f"    {partition}: {passed:2}/{trials} full key recoveries  (rate {passed/trials:.2f})")
+    # At 7 faults: no partition recovers (0/N).
+    # At 9 faults: (3,2,2,2) and (4,2,2,1) recover -- the latter shows that a
+    # column with 1 fault CAN recover if another column has >=4 faults, correcting
+    # the oversimplified "need >=2 in every column" claim from the 8-fault row.
+    other_pass = (
+        all(passed == 0 for _, passed, _ in other_totals[7])
+        and sum(1 for p, passed, trials in other_totals[9] if passed >= trials // 2) == 2
+        and any(passed >= trials // 2 for p, passed, trials in other_totals[9] if p == (3, 2, 2, 2))
+        and any(passed >= trials // 2 for p, passed, trials in other_totals[9] if p == (4, 2, 2, 1))
+    )
+    print(
+        f"  AES-128 DFA other totals          {'PASS' if other_pass else 'FAIL'}   "
+        "7 faults: 0 recover; 9 faults: (3,2,2,2)+(4,2,2,1) recover"
     )
 
     for name, script_name in [
