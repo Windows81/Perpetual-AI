@@ -2286,6 +2286,41 @@ def measure_dq_fault(trials=200, seed=0x9A6B3E2D):
 
 
 # ---------------------------------------------------------------------------
+# RSA-2048 CRT recombination fault (fault in h = (s_p - s_q) * iqmp % p).
+#
+# Fault a single bit of the recombination intermediate h = (s_p - s_q) * iqmp % p
+# before multiplication by q.  The final signature is s = s_q + q * h.
+# A fault in h makes the correct and faulty signatures agree mod q but
+# disagree mod p, so gcd(s - s', N) yields p (or q depending on which
+# side is faulted).  This is a distinct fault location from all component
+# faults (s_p, s_q, q_inv, d_p, d_q) — it targets the recombination
+# arithmetic rather than a stored CRT component.
+# ---------------------------------------------------------------------------
+def measure_crt_recombination_fault(trials=200, seed=0x9A6B3E2D):
+    """Fault a single bit of the CRT recombination intermediate h; recover d via gcd(s-s', N)."""
+    p, q, N, e, d, iqmp = generate_rsa_2048(seed)
+    msg = 0xC0FFEE
+    dp = d % (p - 1)
+    dq = d % (q - 1)
+    sp = pow(msg, dp, p)
+    sq = pow(msg, dq, q)
+    h = (sp - sq) * iqmp % p
+    good = sq + q * h
+    rng = random.Random(seed ^ 0x5EED ^ 0xDEAD)
+    rec = 0
+    for _ in range(trials):
+        bit = rng.randrange(h.bit_length())
+        faulty_h = h ^ (1 << bit)
+        faulty = sq + q * faulty_h
+        g = math.gcd(abs(good - faulty), N)
+        if 1 < g < N:
+            oth = N // g
+            if pow(e, -1, math.lcm(g - 1, oth - 1)) == d:
+                rec += 1
+    return rec, trials
+
+
+# ---------------------------------------------------------------------------
 # EC discrete-log (Pollard rho) reproduction row for the live frontier.
 # Closest prior art: Pollard 1978 (rho for DLP). Negation map and
 # distinguished points are constant-factor / parallel-only speedups.
@@ -3051,6 +3086,12 @@ def main():
     dqr, dqt = measure_dq_fault()
     print(f"  {dqr}/{dqt} full key recoveries  (rate {dqr/dqt:.3f})")
     print(f"  RSA-2048 d_q fault                 {'PASS' if dqr >= dqt // 2 else 'FAIL'}   single faulty signature recovers d")
+
+    print()
+    print("RSA-2048 CRT recombination fault (final combination, distinct from component faults)")
+    rr, rt = measure_crt_recombination_fault()
+    print(f"  {rr}/{rt} full key recoveries  (rate {rr/rt:.3f})")
+    print(f"  RSA-2048 CRT recombination fault   {'PASS' if rr >= rt // 2 else 'FAIL'}   single faulty signature recovers d")
 
     print()
     print("AES-128 DFA round-10 input fault (final round, no MixColumns)")
