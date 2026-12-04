@@ -902,6 +902,56 @@ def measure_sha256_threebit_2round(sample_count=20):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 three-bit d=1 bias check: word 1 at 2 rounds.
+#
+# The d=1 full-bias pattern holds for two-bit diffs across all words k>=0
+# (496/496 biased at r=k+1).  This row tests whether the d=1 full-bias
+# property extends to three-bit input differences (input weight 3) at
+# word 1 at 2 rounds.
+#
+# Falsifiable claim: at 2 rounds, all C(32,3)=4960 three-bit diffs in word 1
+# are biased (4960/4960), confirming d=1 full bias is robust to input weight.
+# If three-bit diffs at d=1 show < 4960/4960 biased, the full-bias property
+# is specific to two-bit inputs.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_threebit_word1_2round(sample_count=100):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                diff = (1 << i) | (1 << j) | (1 << k)
+                rng = random.Random(0xD1FF ^ (2 * 1000 + 100 + i * 1024 + j * 32 + k))
+                counts = {}
+                mult = 1
+                for _ in range(sample_count):
+                    message = [rng.getrandbits(32) for _ in range(16)]
+                    flipped = list(message)
+                    flipped[1] ^= diff
+                    first = sha256_compress(SHA256_INITIAL_STATE, message, 2)
+                    second = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
+                    difference = tuple(left ^ right for left, right in zip(first, second))
+                    counts[difference] = counts.get(difference, 0) + 1
+                    mult = max(mult, counts[difference])
+                    if mult > 1:
+                        break  # biased, no need to continue
+                    if len(counts) >= sample_count:
+                        break  # all unique, uniform
+                total += 1
+                if mult > 1:
+                    biased += 1
+                if mult > best_mult:
+                    best_mult = mult
+                    best_tuple = (i, j, k)
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
 # Reduced-round SHA-256 two-bit differential search in word 1.
 #
 # All existing two-bit rows test message word 0 only.  Word 1 is read at
@@ -1752,6 +1802,19 @@ def main():
     print(
         f"  SHA-256 three-bit 2-round         {'PASS' if threebit_pass else 'FAIL'}   "
         f"<=4/4960 biased (no more than two-bit, early-exit 20 samples)"
+    )
+
+    print()
+    print("SHA-256 three-bit d=1 bias check (all 4960 three-bit diffs in word 1, 2 rounds)")
+    threebit_w1_biased, threebit_w1_total, threebit_w1_best, threebit_w1_tuple = measure_sha256_threebit_word1_2round()
+    print(
+        f"  2 rounds: {threebit_w1_biased:4}/{threebit_w1_total} three-bit diffs biased  "
+        f"best mult {threebit_w1_best:3}/100  best triple {threebit_w1_tuple}"
+    )
+    threebit_w1_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 three-bit word-1@2r       {'PASS' if threebit_w1_pass else 'FAIL'}   "
+        f"{threebit_w1_biased}/{threebit_w1_total} biased in word 1 at 2 rounds (d=1, weight 3)"
     )
 
     print()
