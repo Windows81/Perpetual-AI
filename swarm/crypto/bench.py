@@ -563,6 +563,45 @@ def measure_sha256_twobit_word2_3round(sample_count=125):
 
 
 # ---------------------------------------------------------------------------
+# Reduced-round SHA-256 two-bit differential search in word 1 at 3 rounds.
+#
+# Universality model: bias depends only on d = r - k (rounds of nonlinearity).
+# Word 1 at 3 rounds has d = 2, same as word 0 at 2 rounds (4/496 biased).
+# Prediction: ~4/496 biased.  If it shows 496/496 (like word 1 at 2 rounds,
+# d=1), the model is falsified — bias depends on r or k individually.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_twobit_word1_3round(sample_count=250):
+    """Return (biased_count, total_diffs, best_mult, best_pair)."""
+    biased = 0
+    best_mult = 1
+    best_pair = (-1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (3 * 1000 + 100 + i * 32 + j))
+            counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[1] ^= diff
+                first = sha256_compress(SHA256_INITIAL_STATE, message, 3)
+                second = sha256_compress(SHA256_INITIAL_STATE, flipped, 3)
+                difference = tuple(left ^ right for left, right in zip(first, second))
+                counts[difference] = counts.get(difference, 0) + 1
+            mult = max(counts.values())
+            total += 1
+            if mult > 1:
+                biased += 1
+            if mult > best_mult:
+                best_mult = mult
+                best_pair = (i, j)
+    return biased, total, best_mult, best_pair
+
+
+# ---------------------------------------------------------------------------
 # Reduced-round SHA-256 three-bit differential search at 2 rounds.
 #
 # All existing two-bit rows test C(32,2)=496 two-bit diffs.  This row
@@ -1489,6 +1528,19 @@ def main():
     print(
         f"  SHA-256 two-bit word-2            {'PASS' if w2_pass else 'FAIL'}   "
         f"{w2_biased}/{w2_total} biased in word 2 at 3 rounds (>0)"
+    )
+
+    print()
+    print("SHA-256 two-bit differential search (all 496 two-bit diffs in word 1, 3 rounds)")
+    w1r3_biased, w1r3_total, w1r3_best, w1r3_pair = measure_sha256_twobit_word1_3round()
+    print(
+        f"  3 rounds: {w1r3_biased:3}/{w1r3_total} two-bit diffs biased  "
+        f"best mult {w1r3_best:4}/250  best pair {w1r3_pair}"
+    )
+    w1r3_pass = w1r3_biased < 496
+    print(
+        f"  SHA-256 two-bit word-1@3r         {'PASS' if w1r3_pass else 'FAIL'}   "
+        f"{w1r3_biased}/{w1r3_total} biased in word 1 at 3 rounds (d=2, sparse)"
     )
 
     print()
