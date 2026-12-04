@@ -710,6 +710,19 @@ def main():
         "0% below 8 faults, >=50% at 8 faults"
     )
 
+    print()
+    print("AES-128 DFA fault-distribution row (8 faults, spread vs concentrated)")
+    sp, st, cp, ct = measure_aes_fault_distribution()
+    spread_rate = sp / st
+    conc_rate = cp / ct
+    print(f"  8 faults spread (2 per column):   {sp:2}/{st} full recoveries  (rate {spread_rate:.2f})")
+    print(f"  8 faults concentrated (col 0):    {cp:2}/{ct} full recoveries  (rate {conc_rate:.2f})")
+    dist_pass = spread_rate >= 0.5 and conc_rate == 0.0
+    print(
+        f"  AES-128 DFA fault distribution    {'PASS' if dist_pass else 'FAIL'}   "
+        "distribution matters, not just total count"
+    )
+
     for name, script_name in [
         ("RSA-2048 Bellcore fault", "rsa2048_fault.py"),
         ("DSA-2048 nonce reuse", "dss_nonce_reuse.py"),
