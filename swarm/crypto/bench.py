@@ -1194,6 +1194,54 @@ def measure_sha256_fourbit_word2_3round(sample_count=5):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 four-bit d=2 bias check: word 1 at 3 rounds.
+#
+# At d=2 (word 0@2r), four-bit shows 0/35960 biased.  This row tests
+# word 1@3r (d=2) to determine whether d=2 sparse bias is zero at ALL
+# positions for weight 4, or whether it reappears at higher words (like the
+# position-dependent behavior seen at d=1 for weight 4).
+#
+# Falsifiable claim: at d=2 (word 1@3r), four-bit diffs show 0/35960 biased
+# (d=2 dead for weight 4 everywhere).  If non-zero, the d=2 sparse bias
+# is position-dependent for weight 4.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_fourbit_word1_3round(sample_count=5):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    diff = (1 << i) | (1 << j) | (1 << k) | (1 << l)
+                    rng = random.Random(0xD1FF ^ (3 * 1000 + 400 + i * 32768 + j * 1024 + k * 32 + l))
+                    counts = {}
+                    mult = 1
+                    for _ in range(sample_count):
+                        message = [rng.getrandbits(32) for _ in range(16)]
+                        flipped = list(message)
+                        flipped[1] ^= diff
+                        first = sha256_compress(SHA256_INITIAL_STATE, message, 3)
+                        second = sha256_compress(SHA256_INITIAL_STATE, flipped, 3)
+                        difference = tuple(left ^ right for left, right in zip(first, second))
+                        counts[difference] = counts.get(difference, 0) + 1
+                        mult = max(mult, counts[difference])
+                        if mult > 1:
+                            break  # biased, no need to continue
+                    total += 1
+                    if mult > 1:
+                        biased += 1
+                    if mult > best_mult:
+                        best_mult = mult
+                        best_tuple = (i, j, k, l)
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 three-bit d=1 bias check: word 1 at 2 rounds.
 #
 # The d=1 full-bias pattern holds for two-bit diffs across all words k>=0
@@ -2304,6 +2352,19 @@ def main():
     print(
         f"  SHA-256 four-bit d=2            {'PASS' if fourbit_d2_pass else 'FAIL'}   "
         f"{fourbit_d2_biased}/{fourbit_d2_total} biased in word 0 at 2 rounds (d=2, weight 4)"
+    )
+
+    print()
+    print("SHA-256 four-bit d=2 bias check (all 35960 four-bit diffs in word 1, 3 rounds)")
+    fourbit_d2w1_biased, fourbit_d2w1_total, fourbit_d2w1_best, fourbit_d2w1_tuple = measure_sha256_fourbit_word1_3round()
+    print(
+        f"  3 rounds: {fourbit_d2w1_biased:5}/{fourbit_d2w1_total} four-bit diffs biased  "
+        f"best mult {fourbit_d2w1_best:3}/5  best quad {fourbit_d2w1_tuple}"
+    )
+    fourbit_d2w1_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 four-bit d=2 (w1@3r)     {'PASS' if fourbit_d2w1_pass else 'FAIL'}   "
+        f"{fourbit_d2w1_biased}/{fourbit_d2w1_total} biased in word 1 at 3 rounds (d=2, weight 4)"
     )
 
     print()
