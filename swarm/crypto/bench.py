@@ -10,6 +10,7 @@ The ECDLP row reproduces the classical Pollard-rho bound on small prime-field
 curves and extrapolates it to 256-bit curves (P-256, X25519, Ed25519).
 The q_inv row measures a distinct RSA-CRT fault model (recombination coefficient).
 The d_p row measures a third distinct RSA-CRT fault model (CRT exponent bit fault).
+The two-bit row measures all 496 two-bit input differences in SHA-256 word 0 at 3 rounds.
 
 Pure standard library: RSA key generation, fault simulation, and all attack
 arithmetic are implemented here with deterministic seeds. No network, no
@@ -452,6 +453,52 @@ def measure_sha256_allword_search(rounds_list=(2, 3, 4), per_word_bits=32, quick
                 used.append(word)
         rows.append((rounds, len(used), used))
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 two-bit differential search.
+#
+# The multi-difference row above searches all 32 single-bit differences in
+# message word 0.  This row extends the search to all C(32,2) = 496 two-bit
+# differences in message word 0 at 3 rounds, measuring how many yield a biased
+# (multiplicity > 1) output difference.  A genuine extension of the
+# differential search space: 15x more input differences than the single-bit
+# search.
+#
+# Falsifiable claim: at 3 rounds, NO two-bit input difference in message word 0
+# yields a biased output difference (0/496 have multiplicity > 1).  If any
+# two-bit diff shows multiplicity > 1 at 3 rounds, a genuine 3-round
+# characteristic exists that single-bit search missed.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_twobit_3round(sample_count=500):
+    """Return (biased_count, total_diffs, best_mult, best_pair)."""
+    biased = 0
+    best_mult = 1
+    best_pair = (-1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (3 * 1000 + i * 32 + j))
+            counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                first = sha256_compress(SHA256_INITIAL_STATE, message, 3)
+                second = sha256_compress(SHA256_INITIAL_STATE, flipped, 3)
+                difference = tuple(left ^ right for left, right in zip(first, second))
+                counts[difference] = counts.get(difference, 0) + 1
+            mult = max(counts.values())
+            total += 1
+            if mult > 1:
+                biased += 1
+            if mult > best_mult:
+                best_mult = mult
+                best_pair = (i, j)
+    return biased, total, best_mult, best_pair
 
 
 def is_probable_prime(candidate):
@@ -968,6 +1015,19 @@ def main():
     print(
         f"  SHA-256 all-word search           {'PASS' if allword_pass else 'FAIL'}   "
         "exactly r words affect output at r rounds"
+    )
+
+    print()
+    print("SHA-256 two-bit differential search (all 496 two-bit diffs in word 0, 3 rounds)")
+    twobit_biased, twobit_total, twobit_best, twobit_pair = measure_sha256_twobit_3round()
+    print(
+        f"  3 rounds: {twobit_biased:3}/{twobit_total} two-bit diffs biased  "
+        f"best mult {twobit_best:4}/500  best pair {twobit_pair}"
+    )
+    twobit_pass = twobit_biased == 0
+    print(
+        f"  SHA-256 two-bit search            {'PASS' if twobit_pass else 'FAIL'}   "
+        "no two-bit bias at 3 rounds (0/496)"
     )
 
     print()

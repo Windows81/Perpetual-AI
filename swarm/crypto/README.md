@@ -9,6 +9,8 @@
 - SHA-256 diffusion by round count, one-bit input difference.
 - SHA-256 reduced-round differential: fixed one-bit input difference is
   deterministic at 1 round, biased at 2 rounds, uniform by 3 rounds.
+- SHA-256 two-bit differential search: all 496 two-bit input differences in
+  message word 0 tested at 3 rounds; none show bias (0/496).
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
 
 Run it with:
