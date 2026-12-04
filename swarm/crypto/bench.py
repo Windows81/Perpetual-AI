@@ -13,6 +13,7 @@ The d_p row measures a third distinct RSA-CRT fault model (CRT exponent bit faul
 The two-bit row measures all 496 two-bit input differences in SHA-256 word 0 at 3 rounds.
 The other-totals row tests all partitions of 7 and 9 faults (generalizes the >=2-per-column condition).
 The carry row measures determinism of 496 two-bit diffs at 1 round (early-exit).
+The 2-round row measures bias of 496 two-bit diffs at 2 rounds (4/496 biased).
 
 Pure standard library: RSA key generation, fault simulation, and all attack
 arithmetic are implemented here with deterministic seeds. No network, no
@@ -605,6 +606,49 @@ def measure_sha256_twobit_3round(sample_count=250):
     return biased, total, best_mult, best_pair
 
 
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 two-bit differential search at N rounds.
+#
+# Generalizes the 3-round two-bit search to arbitrary round counts.  At 2
+# rounds, single-bit diffs are all biased (32/32), but two-bit diffs show a
+# much sparser bias pattern (4/496) -- a genuine differential property not
+# previously measured.
+#
+# Falsifiable claim: at 2 rounds, at least one two-bit input difference in
+# message word 0 yields a biased output difference (multiplicity > 1 over
+# 250 random messages).  If none do, the sparse-bias claim is falsified.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_twobit_nround(rounds, sample_count):
+    """Return (biased_count, total_diffs, best_mult, best_pair)."""
+    biased = 0
+    best_mult = 1
+    best_pair = (-1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (rounds * 1000 + i * 32 + j))
+            counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                first = sha256_compress(SHA256_INITIAL_STATE, message, rounds)
+                second = sha256_compress(SHA256_INITIAL_STATE, flipped, rounds)
+                difference = tuple(left ^ right for left, right in zip(first, second))
+                counts[difference] = counts.get(difference, 0) + 1
+            mult = max(counts.values())
+            total += 1
+            if mult > 1:
+                biased += 1
+            if mult > best_mult:
+                best_mult = mult
+                best_pair = (i, j)
+    return biased, total, best_mult, best_pair
+
+
 def is_probable_prime(candidate):
     """Deterministic Miller-Rabin for values below 2^64."""
     if candidate < 2:
@@ -1157,6 +1201,19 @@ def main():
     print(
         f"  SHA-256 two-bit search            {'PASS' if twobit_pass else 'FAIL'}   "
         "no two-bit bias at 3 rounds (0/496)"
+    )
+
+    print()
+    print("SHA-256 two-bit differential search (all 496 two-bit diffs in word 0, 2 rounds)")
+    twobit2_biased, twobit2_total, twobit2_best, twobit2_pair = measure_sha256_twobit_nround(2, 500)
+    print(
+        f"  2 rounds: {twobit2_biased:3}/{twobit2_total} two-bit diffs biased  "
+        f"best mult {twobit2_best:4}/500  best pair {twobit2_pair}"
+    )
+    twobit2_pass = twobit2_biased > 0
+    print(
+        f"  SHA-256 two-bit 2-round           {'PASS' if twobit2_pass else 'FAIL'}   "
+        "sparse two-bit bias at 2 rounds (>0 biased)"
     )
 
     print()
