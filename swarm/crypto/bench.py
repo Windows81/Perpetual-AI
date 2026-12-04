@@ -9,6 +9,7 @@ row measures Pollard rho growth and extrapolates it to 2048 bits.
 The ECDLP row reproduces the classical Pollard-rho bound on small prime-field
 curves and extrapolates it to 256-bit curves (P-256, X25519, Ed25519).
 The q_inv row measures a distinct RSA-CRT fault model (recombination coefficient).
+The d_p row measures a third distinct RSA-CRT fault model (CRT exponent bit fault).
 
 Pure standard library: RSA key generation, fault simulation, and all attack
 arithmetic are implemented here with deterministic seeds. No network, no
@@ -622,6 +623,38 @@ def measure_qinv_fault(trials=200, seed=20260603):
     return rec, trials
 
 
+def measure_dp_fault(trials=200, seed=20260603):
+    """Fault a single bit of d_p = d mod (p-1); recover d via gcd(s-s', N).
+
+    Faulting the CRT exponent d_p changes s_p = m^d_p mod p to s_p' = m^d_p'
+    mod p while s_q = m^d_q mod q is untouched.  The correct and faulty
+    signatures therefore agree mod q but disagree mod p, so gcd(s - s', N)
+    yields q; p = N / q follows and d is recovered.  Distinct from the s_p
+    component fault (which flips the signature result directly) and the iqmp
+    recombination fault (which flips the CRT coefficient).
+    """
+    p, q, N, e, d, iqmp = generate_rsa_2048(seed)
+    msg = 0xC0FFEE
+    dp = d % (p - 1)
+    dq = d % (q - 1)
+    sp = pow(msg, dp, p)
+    sq = pow(msg, dq, q)
+    good = sq + q * ((sp - sq) * iqmp % p)
+    rng = random.Random(seed ^ 0x5EED ^ 0xA5A5)
+    rec = 0
+    for _ in range(trials):
+        bit = rng.randrange(dp.bit_length())
+        fdp = dp ^ (1 << bit)
+        fsp = pow(msg, fdp, p)
+        faulty = sq + q * ((fsp - sq) * iqmp % p)
+        g = math.gcd(abs(good - faulty), N)
+        if 1 < g < N:
+            oth = N // g
+            if pow(e, -1, math.lcm(g - 1, oth - 1)) == d:
+                rec += 1
+    return rec, trials
+
+
 # ---------------------------------------------------------------------------
 # EC discrete-log (Pollard rho) reproduction row for the live frontier.
 # Closest prior art: Pollard 1978 (rho for DLP). Negation map and
@@ -951,6 +984,12 @@ def main():
     qr, qt = measure_qinv_fault()
     print(f"  {qr}/{qt} full key recoveries  (rate {qr/qt:.3f})")
     print(f"  RSA-2048 q_inv fault               {'PASS' if qr >= qt // 2 else 'FAIL'}   single faulty signature recovers d")
+
+    print()
+    print("RSA-2048 d_p CRT-exponent fault (distinct from s_p and iqmp faults)")
+    dr, dt = measure_dp_fault()
+    print(f"  {dr}/{dt} full key recoveries  (rate {dr/dt:.3f})")
+    print(f"  RSA-2048 d_p fault                 {'PASS' if dr >= dt // 2 else 'FAIL'}   single faulty signature recovers d")
 
     print()
     print("ECDLP Pollard rho reproduction (prime-field curves, real key recovery)")

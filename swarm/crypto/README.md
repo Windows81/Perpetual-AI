@@ -3,7 +3,8 @@
 `bench.py` runs every attack on this machine and prints measured numbers:
 
 - AES-128 differential fault analysis, 8 faulty ciphertexts, full key recovery.
-- RSA-2048 Bellcore fault, full private-key recovery from one faulty signature.
+- RSA-2048 Bellcore fault, full private-key recovery from one faulty signature (s_p component fault and q_inv recombination-coefficient fault).
+- RSA-2048 d_p CRT-exponent fault, full private-key recovery from one faulty signature (single-bit fault in d = d mod (p-1)).
 - DSA-2048 nonce reuse, private key from two signatures.
 - SHA-256 diffusion by round count, one-bit input difference.
 - SHA-256 reduced-round differential: fixed one-bit input difference is
