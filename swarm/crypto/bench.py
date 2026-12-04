@@ -185,6 +185,67 @@ def measure_aes_fault_curve(fault_counts=(2, 4, 6, 8), trials=20):
 
 
 # ---------------------------------------------------------------------------
+# AES-128 DFA all-distributions row.
+#
+# The fault-count and fault-distribution rows above cover total count and
+# two extremes (spread vs concentrated).  This row tests ALL 15 distinct ways
+# to spread 8 faults across the 4 round-9 columns (partitions of 8 into at most
+# 4 parts) and measures full-key-recovery rate for each.
+#
+# Falsifiable claim: full key recovery requires at least 2 faults in EVERY
+# round-9 column.  Of all 15 distinct 8-fault distributions, only (2,2,2,2)
+# yields >=50% recovery; all 14 others with any column <=1 fault yield 0%.
+#
+# Closest prior art: Giraud, "DFA on AES" (2005); Piret & Quisquater (2003).
+# ---------------------------------------------------------------------------
+
+def measure_aes_fault_all_distributions(trials=10):
+    """Return rows of (partition_tuple, passed, trials) for all 15 distributions."""
+    spec = importlib.util.spec_from_file_location(
+        "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
+    )
+    aes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aes)
+
+    # Positions grouped by round-9 column
+    col_positions = [[] for _ in range(4)]
+    for p in range(16):
+        col = (p // 4 + p % 4) % 4
+        col_positions[col].append(p)
+
+    # All 15 partitions of 8 into at most 4 parts (sorted descending)
+    partitions = [
+        (8, 0, 0, 0), (7, 1, 0, 0), (6, 2, 0, 0), (6, 1, 1, 0),
+        (5, 3, 0, 0), (5, 2, 1, 0), (5, 1, 1, 1), (4, 4, 0, 0),
+        (4, 3, 1, 0), (4, 2, 2, 0), (4, 2, 1, 1), (3, 3, 2, 0),
+        (3, 3, 1, 1), (3, 2, 2, 1), (2, 2, 2, 2),
+    ]
+
+    rows = []
+    for part in partitions:
+        fault_positions = []
+        for col_idx in range(4):
+            for i in range(part[col_idx]):
+                fault_positions.append(col_positions[col_idx][i])
+        passed = 0
+        for trial in range(trials):
+            rng = random.Random(20260603 + trial)
+            key_bytes = bytes(rng.getrandbits(8) for _ in range(16))
+            plaintext = bytes(rng.getrandbits(8) for _ in range(16))
+            correct = aes.encrypt_block(key_bytes, plaintext)
+            faulty = []
+            for position in fault_positions:
+                delta = rng.randrange(1, 256)
+                faulty.append(aes.encrypt_block(key_bytes, plaintext, (position, delta)))
+            last_round_key = aes.recover_key(correct, faulty)
+            if all(value is not None for value in last_round_key):
+                if aes.invert_key_schedule(last_round_key) == key_bytes:
+                    passed += 1
+        rows.append((part, passed, trials))
+    return rows
+
+
+# ---------------------------------------------------------------------------
 # AES-128 DFA fault-distribution row.
 #
 # The fault-count curve above varies only the total fault count.  This row
@@ -240,6 +301,67 @@ def measure_aes_fault_distribution_trial(fault_positions, seed):
         faulty.append(aes.encrypt_block(key_bytes, plaintext, (position, delta)))
     last_round_key = aes.recover_key(correct, faulty)
     return all(value is not None for value in last_round_key) and aes.invert_key_schedule(last_round_key) == key_bytes
+
+
+# ---------------------------------------------------------------------------
+# AES-128 DFA all-distributions row.
+#
+# The fault-distribution row above compares two patterns (spread vs
+# concentrated).  This row tests ALL 15 distinct ways to distribute 8 faults
+# across the four round-9 columns (partitions of 8 into 4 non-negative parts)
+# and measures full-key-recovery rate for each.
+#
+# Falsifiable claim: full key recovery requires >=2 faults in EVERY round-9
+# column.  Of all 15 partitions, only (2,2,2,2) yields recovery; all 14
+# others with at least one column <=1 fault yield 0%.
+#
+# Closest prior art: Giraud, "DFA on AES" (2005); Piret & Quisquater (2003).
+# ---------------------------------------------------------------------------
+
+def _partitions_of(n, k, max_part=None):
+    """Yield all partitions of n into k non-negative parts, non-increasing."""
+    if max_part is None:
+        max_part = n
+    if k == 1:
+        if 0 <= n <= max_part:
+            yield (n,)
+        return
+    for first in range(min(n, max_part), -1, -1):
+        for rest in _partitions_of(n - first, k - 1, first):
+            yield (first,) + rest
+
+
+def measure_aes_fault_all_distributions(trials=10):
+    """Return list of (partition_tuple, full_recoveries, trials)."""
+    spec = importlib.util.spec_from_file_location(
+        "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
+    )
+    aes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aes)
+    col_positions = [[0, 1], [5, 4], [9, 8], [13, 12]]  # 2 positions per column
+    rows = []
+    for partition in _partitions_of(8, 4):
+        passed = 0
+        for t in range(trials):
+            rng = random.Random(20260603 + t)
+            key_bytes = bytes(rng.getrandbits(8) for _ in range(16))
+            plaintext = bytes(rng.getrandbits(8) for _ in range(16))
+            correct = aes.encrypt_block(key_bytes, plaintext)
+            positions = []
+            for col, count in enumerate(partition):
+                for i in range(count):
+                    positions.append(col_positions[col][i % 2])
+            faulty = []
+            r2 = random.Random(20260603 + t + 1)
+            for pos in positions:
+                delta = r2.randrange(1, 256)
+                faulty.append(aes.encrypt_block(key_bytes, plaintext, (pos, delta)))
+            last_round_key = aes.recover_key(correct, faulty)
+            if all(v is not None for v in last_round_key):
+                if aes.invert_key_schedule(last_round_key) == key_bytes:
+                    passed += 1
+        rows.append((partition, passed, trials))
+    return rows
 
 
 # ---------------------------------------------------------------------------
@@ -721,6 +843,21 @@ def main():
     print(
         f"  AES-128 DFA fault distribution    {'PASS' if dist_pass else 'FAIL'}   "
         "distribution matters, not just total count"
+    )
+
+    print()
+    print("AES-128 DFA all-distributions (all 15 partitions of 8 faults across 4 columns)")
+    dist_rows = measure_aes_fault_all_distributions()
+    for partition, passed, trials in dist_rows:
+        rate = passed / trials
+        print(f"  {partition}: {passed:2}/{trials} full key recoveries  (rate {rate:.2f})")
+    all_dist_pass = (
+        all(passed == 0 for partition, passed, _ in dist_rows if partition != (2, 2, 2, 2))
+        and any(passed >= trials // 2 for partition, passed, trials in dist_rows if partition == (2, 2, 2, 2))
+    )
+    print(
+        f"  AES-128 DFA all-distributions     {'PASS' if all_dist_pass else 'FAIL'}   "
+        "only (2,2,2,2) recovers, all others 0%"
     )
 
     for name, script_name in [
