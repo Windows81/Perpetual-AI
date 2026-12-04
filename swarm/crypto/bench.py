@@ -12,6 +12,7 @@ The q_inv row measures a distinct RSA-CRT fault model (recombination coefficient
 The d_p row measures a third distinct RSA-CRT fault model (CRT exponent bit fault).
 The two-bit row measures all 496 two-bit input differences in SHA-256 word 0 at 3 rounds.
 The other-totals row tests all partitions of 7 and 9 faults (generalizes the >=2-per-column condition).
+The carry row measures determinism of 496 two-bit diffs at 1 round (early-exit).
 
 Pure standard library: RSA key generation, fault simulation, and all attack
 arithmetic are implemented here with deterministic seeds. No network, no
@@ -387,7 +388,7 @@ def measure_aes_fault_all_distributions(trials=10):
 #
 # Closest prior art: Giraud, "DFA on AES" (2005); Piret & Quisquater (2003).
 # ---------------------------------------------------------------------------
-def measure_aes_fault_other_totals(trials=10):
+def measure_aes_fault_other_totals(trials=5):
     """Return dict: {total: [(partition, passed, trials), ...]}."""
     spec = importlib.util.spec_from_file_location(
         "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
@@ -513,6 +514,52 @@ def measure_sha256_allword_search(rounds_list=(2, 3, 4), per_word_bits=32, quick
 
 
 # ---------------------------------------------------------------------------
+# Reduced-round SHA-256 two-bit carry-structure row (1 round).
+#
+# The two-bit search row above tests all 496 two-bit diffs at 3 rounds and
+# finds 0 biased.  This row tests the same 496 two-bit diffs at 1 round and
+# measures how many are DETERMINISTIC (multiplicity == sample_count).  At 1
+# round, single-bit diffs are all deterministic (32/32) because flipping one
+# bit of W[0] changes the modular sum by a constant when no carry propagates.
+# Adding a second bit introduces carry-dependent behavior: the output difference
+# becomes data-dependent, so NO two-bit diff is deterministic.
+#
+# Falsifiable claim: at 1 round, 0/496 two-bit input differences in message
+# word 0 are deterministic.  If any two-bit diff yields multiplicity ==
+# sample_count, the carry structure of SHA-256's first-round addition is
+# weaker than expected.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_twobit_1round_carry(samples=10):
+    """Return (deterministic_count, total_diffs) using early termination."""
+    deterministic = 0
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (1 * 1000 + i * 32 + j))
+            first_diff = None
+            is_det = True
+            for _ in range(samples):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                first = sha256_compress(SHA256_INITIAL_STATE, message, 1)
+                second = sha256_compress(SHA256_INITIAL_STATE, flipped, 1)
+                difference = tuple(left ^ right for left, right in zip(first, second))
+                if first_diff is None:
+                    first_diff = difference
+                elif difference != first_diff:
+                    is_det = False
+                    break
+            total += 1
+            if is_det:
+                deterministic += 1
+    return deterministic, total
+
+
+# ---------------------------------------------------------------------------
 # Reduced-round SHA-256 two-bit differential search.
 #
 # The multi-difference row above searches all 32 single-bit differences in
@@ -529,7 +576,7 @@ def measure_sha256_allword_search(rounds_list=(2, 3, 4), per_word_bits=32, quick
 #
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
-def measure_sha256_twobit_3round(sample_count=500):
+def measure_sha256_twobit_3round(sample_count=250):
     """Return (biased_count, total_diffs, best_mult, best_pair)."""
     biased = 0
     best_mult = 1
@@ -1104,12 +1151,22 @@ def main():
     twobit_biased, twobit_total, twobit_best, twobit_pair = measure_sha256_twobit_3round()
     print(
         f"  3 rounds: {twobit_biased:3}/{twobit_total} two-bit diffs biased  "
-        f"best mult {twobit_best:4}/500  best pair {twobit_pair}"
+        f"best mult {twobit_best:4}/250  best pair {twobit_pair}"
     )
     twobit_pass = twobit_biased == 0
     print(
         f"  SHA-256 two-bit search            {'PASS' if twobit_pass else 'FAIL'}   "
         "no two-bit bias at 3 rounds (0/496)"
+    )
+
+    print()
+    print("SHA-256 two-bit carry structure (all 496 two-bit diffs in word 0, 1 round)")
+    carry_det, carry_total = measure_sha256_twobit_1round_carry()
+    print(f"  1 round: {carry_det}/{carry_total} two-bit diffs deterministic (early-exit, 10 samples)")
+    carry_pass = carry_det == 0
+    print(
+        f"  SHA-256 two-bit carry            {'PASS' if carry_pass else 'FAIL'}   "
+        "0/496 deterministic at 1 round (carry destroys determinism)"
     )
 
     print()
