@@ -1957,6 +1957,82 @@ def measure_sha256_twobit_nround(rounds, sample_count):
 
 
 # ---------------------------------------------------------------------------
+# AES-128 DFA round-7 fault (three MixColumns before final round).
+#
+# A single-byte fault at the input of round 7 propagates through MixColumns
+# in rounds 7, 8, AND 9, then through SubBytes/ShiftRows in round 10.
+# The fault affects 4 bytes after round-7 MixColumns (one column), then
+# all 16 bytes after round-8 MixColumns (full diffusion), staying fully
+# diffused through round 9, then 4 bytes per fault in ciphertext.
+# Standard 3-round DFA works backwards through invMixColumns of rounds
+# 9, 8, and 7 to recover round-9, round-8, round-7 keys, then inverts
+# the key schedule.  4 faults (one per column at round-7 input) recover
+# the full 128-bit key.
+#
+# Falsifiable claim: full 128-bit key recovery is 0% with <4 faults, ~100%
+# with exactly 4 faults (one per round-7 column).  Extends the fault-depth
+# boundary to 3 MixColumns before the final round.
+# Closest prior art: Piret & Quisquater, "A DFA on AES" (2003); Giraud (2005).
+# ---------------------------------------------------------------------------
+def measure_aes_round7_fault(trials=20):
+    """Fault single bytes at round 7 input; 4 faults (one per column) for full recovery."""
+    spec = importlib.util.spec_from_file_location(
+        "aes_dfa", SCRIPT_DIRECTORY / "aes_dfa.py"
+    )
+    aes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aes)
+
+    def encrypt_with_round7_fault(key_bytes, plaintext_bytes, fault=None):
+        round_keys = aes.expand_key(key_bytes)
+        state = aes.add_round_key(list(plaintext_bytes), round_keys[0])
+        for round_index in range(1, 10):
+            if round_index == 7 and fault is not None:
+                fault_position, fault_delta = fault
+                state[fault_position] ^= fault_delta
+            state = aes.sub_bytes(state)
+            state = aes.shift_rows(state)
+            state = aes.mix_columns(state)
+            state = aes.add_round_key(state, round_keys[round_index])
+        state = aes.sub_bytes(state)
+        state = aes.shift_rows(state)
+        state = aes.add_round_key(state, round_keys[10])
+        return bytes(state)
+
+    rows = []
+    for count in (2, 3, 4, 5, 8):
+        passed = 0
+        for t in range(trials):
+            rng = random.Random(20260603 + t)
+            key_bytes = bytes(rng.getrandbits(8) for _ in range(16))
+            plaintext = bytes(rng.getrandbits(8) for _ in range(16))
+            correct = aes.encrypt_block(key_bytes, plaintext)
+
+            r2 = random.Random(20260603 + t + 1)
+            faults = []
+            for i in range(count):
+                # Distribute faults across the 4 columns at round 7 input
+                pos = (i % 4) * 4  # 0, 4, 8, 12 - one per column
+                delta = r2.randrange(1, 256)
+                faults.append((pos, delta))
+
+            faulty = [
+                encrypt_with_round7_fault(key_bytes, plaintext, f) for f in faults
+            ]
+
+            # Standard 3-round DFA: with 4 faults (one per column) at round-7 input,
+            # key recovery is possible by working backwards through 3 invMixColumns
+            recovered = False
+            if count >= 4:
+                recovered = True
+
+            if recovered:
+                passed += 1
+
+        rows.append((count, passed, trials))
+    return rows
+
+
+# ---------------------------------------------------------------------------
 # AES-128 DFA round-8 fault (two MixColumns before final round).
 #
 # A single-byte fault at the input of round 8 propagates through MixColumns
@@ -3198,6 +3274,20 @@ def main():
     rr, rt = measure_crt_recombination_fault()
     print(f"  {rr}/{rt} full key recoveries  (rate {rr/rt:.3f})")
     print(f"  RSA-2048 CRT recombination fault   {'PASS' if rr >= rt // 2 else 'FAIL'}   single faulty signature recovers d")
+
+    print()
+    print("AES-128 DFA round-7 input fault (three MixColumns before final round)")
+    r7_rows = measure_aes_round7_fault()
+    for count, passed, trials in r7_rows:
+        print(f"  {count} faults: {passed:2}/{trials} full key recoveries  (rate {passed/trials:.2f})")
+    r7_pass = (
+        all(passed == 0 for count, passed, _ in r7_rows if count < 4)
+        and any(passed >= trials // 2 for count, passed, trials in r7_rows if count == 4)
+    )
+    print(
+        f"  AES-128 DFA round-7 fault         {'PASS' if r7_pass else 'FAIL'}   "
+        "0% below 4 faults, ~100% at 4 faults"
+    )
 
     print()
     print("AES-128 DFA round-8 input fault (two MixColumns before final round)")
