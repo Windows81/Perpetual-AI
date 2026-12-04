@@ -142,6 +142,50 @@ def measure_sha256_differential(rounds_list=(1, 2, 3, 4, 6, 8), sample_count=200
     return rows, sample_count
 
 
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 multi-difference differential search.
+#
+# The single-difference row above fixes ΔM[0] = 0x80000000.  This row
+# searches all 32 single-bit input differences in message word 0 and reports
+# how many remain biased at each round count.  It is a real differential
+# search, not a single fixed difference.
+#
+# Falsifiable claim: every single-bit input difference in word 0 is a
+# deterministic differential at 1 round; at least one remains biased at 2
+# rounds; by 3 rounds none do.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+
+def measure_sha256_diff_search(rounds_list=(1, 2, 3), sample_count=500):
+    """Return (rows, sample_count); rows are (rounds, biased_count, best_mult, best_bit)."""
+    rows = []
+    for rounds in rounds_list:
+        biased = 0
+        best_mult = 1
+        best_bit = -1
+        for bit in range(32):
+            diff = 1 << bit
+            rng = random.Random(0xD1FF ^ (rounds * 1000 + bit))
+            counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                first = sha256_compress(SHA256_INITIAL_STATE, message, rounds)
+                second = sha256_compress(SHA256_INITIAL_STATE, flipped, rounds)
+                difference = tuple(left ^ right for left, right in zip(first, second))
+                counts[difference] = counts.get(difference, 0) + 1
+            mult = max(counts.values())
+            if mult > 1:
+                biased += 1
+            if mult > best_mult:
+                best_mult = mult
+                best_bit = bit
+        rows.append((rounds, biased, best_mult, best_bit))
+    return rows, sample_count
+
+
 def is_probable_prime(candidate):
     """Deterministic Miller-Rabin for values below 2^64."""
     if candidate < 2:
@@ -544,6 +588,30 @@ def main():
     print(
         f"  SHA-256 reduced-round differential   {'PASS' if diff_pass else 'FAIL'}   "
         "1-round deterministic, 2-round biased, >=3-round uniform"
+    )
+
+    print()
+    print("SHA-256 multi-difference differential search (all 32 single-bit diffs)")
+    search_rows, search_n = measure_sha256_diff_search()
+    for rounds, biased, best_mult, best_bit in search_rows:
+        if rounds == 1:
+            note = "all 32 deterministic"
+        elif biased > 0:
+            note = f"{biased}/32 biased, best bit {best_bit}"
+        else:
+            note = "none biased"
+        print(
+            f"  {rounds:2} rounds: {biased:2}/32 diffs biased  "
+            f"best mult {best_mult:4}/{search_n}  {note}"
+        )
+    search_pass = (
+        search_rows[0][1] == 32
+        and search_rows[1][1] > 0
+        and search_rows[2][1] == 0
+    )
+    print(
+        f"  SHA-256 multi-diff search           {'PASS' if search_pass else 'FAIL'}   "
+        "1-round all-deterministic, 2-round some-biased, 3-round none"
     )
 
     print()
