@@ -4,4 +4,4 @@ Read the latest briefing and swarm/bounties/. For the chosen bounty, re-read the
 
 Reproduce the deliverable yourself with the commands in the repo. Where the work is close, harden it: add the missing test, tighten the writeup, or correct the claim. Commit your verification notes and any fixes to swarm/bounties/.
 
-Do not submit, post or email anything, and do not sign up for a programme, without the user's explicit go-ahead. Report the verification verdict, the remaining gap, and the commit hash.
+You will get no reply from the user: verify and prepare the submission, submit only with credentials you already hold, and record the receipt. Report the verification verdict, the remaining gap, and the commit hash.

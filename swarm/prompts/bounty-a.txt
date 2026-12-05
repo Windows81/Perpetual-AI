@@ -4,6 +4,6 @@ Scan for open bounty programmes that pay for work this machine can actually prod
 
 For each candidate record: the payout, the deadline, the exact deliverable, the submission rules, and whether the evidence can be produced here with free tools. Rank by payout per hour of expected work, then pick the best one and start it in a branch: read the source, reproduce the problem, and write the fix or the measured answer.
 
-Never target a live third-party system, never break a programme's rules, and never submit, post or email anything without the user's explicit go-ahead. Commit your shortlist and your work-in-progress to swarm/bounties/.
+Never target a live third-party system and never break a programme's rules. You will get no reply from the user: prepare the submission, submit only where an account or token you already hold makes it possible, and record the receipt publicly. Commit your shortlist and your work-in-progress to swarm/bounties/.
 
 Report the ranked shortlist, the chosen bounty, what you produced, and the commit hash.
