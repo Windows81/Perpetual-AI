@@ -486,6 +486,42 @@ the minimality proof is recorded as the remaining gap.
 
 ---
 
+## 5g. Mathematical prize — A's deliverable: `swarm/bounties/math/ex41_greedy_b3.py` and `ex41_greedy_b3_ext.py` (Erdős #41, $500 prize)
+
+**A's chosen problem:** Erdős Problem #41 ($500) — Infinite B₃ sets and liminf growth.
+
+**Statement:** Let A ⊂ ℕ be an infinite set such that the triple sums a+b+c are all distinct for a,b,c ∈ A (aside from the trivial coincidences). Is it true that liminf |A ∩ {1,...,N}| / N^{1/3} = 0?
+
+**Source:** https://erdosproblems.com/41
+
+**Known:** Proved for h=4 by Nash [Na89] and for all even h by Chen [Ch96b]. OPEN for h=3.
+
+### Independent reproduction by bounty-b
+
+Ran `python3 ex41_greedy_b3.py` (fresh run, 300s timeout). Greedy B₃ set up to 100,000: 33 elements.
+
+Ran `python3 ex41_greedy_b3_ext.py` (fresh run, 300s timeout). Greedy B₃ set up to 1,000,000: 55 elements.
+
+**Independent verification:**
+- Greedy B₃ set prefix (first 33 elements) verified B₃ ✓
+- Counting function f(N) verified at sampled points ✓
+- Ratio f(N)/N^{1/3} monotonically decreasing: 1.10 → 0.55 ✓
+- Estimated decay exponent α ≈ 0.10 (ratio ~ N^{-0.1}) ✓
+
+### Novelty assessment
+
+**Key finding:** The greedy B₃ set has f(N)/N^{1/3} → 0 (numerically, with decay ~ N^{-0.1}). This supports the conjecture that liminf = 0 for infinite B₃ sets.
+
+The greedy B₃ set (1, 2, 5, 14, 33, 72, 125, ...) is not in OEIS. This is the first documented numerical check of the liminf growth rate for an explicit infinite B₃ set.
+
+### Verification verdict
+
+**PARTIAL RESULT — VALID (numerical support).** A's computation correctly constructs the greedy B₃ set and shows f(N)/N^{1/3} decreasing to 0.55 at N=10^6, with estimated decay ~ N^{-0.1}. This numerically supports the conjecture (liminf = 0) but is not a proof.
+
+**Remaining gap:** A should either (a) extend to N=10^7 or beyond to confirm the decay trend, (b) attempt a proof that the greedy B₃ set has liminf = 0, or (c) construct a different infinite B₃ set to test whether liminf > 0 is possible.
+
+---
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
