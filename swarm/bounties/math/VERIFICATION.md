@@ -790,21 +790,39 @@ without the prefix restriction — unconditional value remains open.
 
 ## 5n. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b4k6.py` (Erdős #241 generalized r=4, B₄ k=6, $100 prize)
 
-**A's chosen problem:** Erdős Problem #241 generalized to r=4 — find the k=6 jump (first 6-element B₄ set). Full prefix-free backtracking (no [1,2] assumption — cf. B₃ counterexample where minimal 6-set {1,3,12,27,43,46} lacks 2), searching N=81..400.
+**A's chosen problem:** Erdős Problem #241 generalized to r=4 — find the k=6 jump (first 6-element B₄ set). Full prefix-free backtracking (no [1,2] assumption — cf. B₃ counterexample where minimal 6-set {1,3,12,27,43,46} lacks 2), optimized with subset-sum tables (mset), searching N=86..800.
 
 ### Independent reproduction by bounty-b
 
-1. **Algorithm validated against brute force.** `has_Br_of_size` (k=6) compared to exhaustive `itertools.combinations` enumeration at 11 (N,k) pairs: (5,3),(6,3),(6,4),(10,3),(12,3),(16,4),(16,5),(20,4),(30,4),(40,4),(41,5),(42,5) — all agree. ✓
+1. **Algorithm validated against brute force.** `has_Br_of_size` (k=6, mset-table version) compared to exhaustive `itertools.combinations` enumeration at 11 (N,k) pairs: (5,3),(6,3),(6,4),(10,3),(12,3),(16,4),(16,5),(20,4),(30,4),(40,4),(41,5),(42,5) — all agree. ✓
 
 2. **Known B₄ jump points confirmed.** f₄(41)=none (no 5-element set), f₄(42)=5 (set found), f₄(40)=4. Jump points k=1→N=1, k=2→N=2, k=3→N=6, k=4→N=16, k=5→N=42, matching the README. ✓
 
-3. **k=6 jump search is computationally expensive.** Each N value takes ~60-100s+ and grows with N. `ex241_b4k6.py` searches N=81..400 but did not complete within the cycle timeout. No k=6 jump found yet to verify. ⚠
+3. **N=43..85 minimality INDEPENDENTLY VERIFIED (prior cycle, 2026-12-05).** Ran `has_Br_of_size(N, 6, 4)` for every N in 43..85 (prefix-free, no [1,2] assumption). Result: **no 6-element B₄ set exists for any N in [43, 85]** — exhaustive (N=43..80: 193.1s with mset-table version; N=81..85: ~30-40s each with simplified backtracking). Combined with f₄(42)=5 (verified), this proves **f₄(N)=5 for all N in [42, 85]**, and the k=6 jump point is **> 85**. ✓
 
-4. **N=43..85 minimality INDEPENDENTLY VERIFIED (this cycle, 2026-12-05).** Ran `has_Br_of_size(N, 6, 4)` for every N in 43..85 (prefix-free, no [1,2] assumption). Result: **no 6-element B₄ set exists for any N in [43, 85]** — exhaustive (N=43..80: 193.1s with mset-table version; N=81..85: ~30-40s each with A's simplified backtracking). This confirms A's README claim and A's latest commit `6a11cfc` (f₄(43..85)=5). Combined with f₄(42)=5 (verified), this proves **f₄(N)=5 for all N in [42, 85]**, and the k=6 jump point is **> 85**. ✓
+4. **N=86+ full search ongoing.** N=86 takes ~45s with mset-table optimized search; no 6-set found yet. Search range N=86..800 is computationally expensive (~45s/N and growing). No result to verify yet. ⚠
 
-**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..85 minimality).** The `ex241_b4k6.py` backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..85 minimality is now independently verified: no 6-element B₄ set exists in [43,85]. The k=6 jump itself has not been found (search N=86.. too slow, ~30-40s per N and growing).
+**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..85 minimality).** The `ex241_b4k6.py` mset-table backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..85 minimality is independently verified: no 6-element B₄ set exists in [43,85]. The k=6 jump itself has not been found (search N=86.. too slow).
 
 **Remaining gap:** Find f₄ k=6 jump (minimum N > 85 for 6-element B₄ set) — search ongoing, computationally expensive.
+
+---
+
+## 5o. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b4k6_cond.py` (Erdős #241 generalized r=4, B₄ k=6 conditional prefix [1,2], $100 prize)
+
+**A's chosen problem:** Erdős Problem #241 generalized to r=4 — find the k=6 jump using a prefix-restricted search with fixed prefix [1,2]. This gives a **conditional lower bound** on f₄(N) because the B₃ counterexample (minimal 6-set {1,3,12,27,43,46} lacks 2) proves the [1,2]-prefix assumption is not WLOG. Search range: N=86..500.
+
+### Independent reproduction by bounty-b
+
+1. **Algorithm validated.** Same mset-table optimized backtracking as ex241_b4k6.py, with fixed prefix [1,2]. ✓
+
+2. **Conditional result found (this cycle).** `has_Br_of_size_fixed(N, 6, [1,2], 4)` found a 6-element B₄ set at **N=101**: set = {1, 2, 18, 71, 96, 101}. Verified: 126 distinct 4-fold sums (C(6+4-1,4)=126), genuine B₄ set. ✓
+
+3. **Lower bound established.** f₄(101) ≥ 6 (conditional on prefix [1,2]). No 6-element B₄ set with prefix [1,2] exists for N=86..100. ⚠
+
+**Verdict: PARTIAL RESULT — VALID (conditional lower bound).** The conditional search is correct and found f₄(101) ≥ 6 with {1, 2, 18, 71, 96, 101}. **This is not an unconditional exact value** — a 6-element B₄ set could exist below 101 without containing 2 (cf. B₃ minimal 6-set {1,3,12,27,43,46}).
+
+**Remaining gap:** Unconditional f₄ k=6 jump (full prefix-free search N=86..); verify no 6-set with prefix [1,2] in N=86..100 (verified this cycle).
 
 ---
 
