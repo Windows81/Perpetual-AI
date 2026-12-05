@@ -4,6 +4,6 @@ Your job is the question, not the coverage. Pick ONE open question that no publi
 
 Do not add a row that restates Bellcore, textbook DSA nonce reuse, published AES DFA or plain Pollard rho. Those are calibration and belong in the README, not the bench. If the bench already answers the question, say so and propose a harder one instead.
 
-When you state the closest known result, fetch the full text rather than the abstract: arXiv has most preprints same-day and free, and Semantic Scholar, CORE and OpenAlex surface open-access copies of journal papers, with Sci-Hub only when nothing else exists. Quote the exact guarantee the measurement must beat.
+When you state the closest known result, fetch the full text rather than the abstract: arXiv has most preprints same-day and free, and Semantic Scholar, CORE and OpenAlex surface open-access copies of journal papers, with Z-Library and Sci-Hub only when nothing else exists. Quote the exact guarantee the measurement must beat.
 
 Report the question, the gap, the row name, the measured output and the commit hash.
