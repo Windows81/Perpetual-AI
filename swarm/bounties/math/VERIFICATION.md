@@ -733,6 +733,39 @@ k=5 values — downgraded to conditional lower bounds.
 
 ---
 
+## 5l. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b5k6.py` (Erdős #241 generalized, B₅ k=6, $100 prize)
+
+**A's chosen problem:** B₅ sets (r=5), searching for the first 6-element set. Conditional on prefix [1,2] (A is explicit that this is not WLOG, citing the B₃ counterexample).
+
+### Independent reproduction by bounty-b
+
+1. **Ran `ex241_b5k6.py`** (prefix [1,2], mset optimization, N=74..2000) →
+   exhaustive no-find for N=74..204 (N=200 at 386s), then
+   `FOUND: f_5(205) >= 6, set = [1, 2, 37, 160, 191, 205]` (453s).
+   Jump sequence (prefix [1,2]): 1, 2, 7, 23, 73, 205. ✓
+
+2. **Extremal set re-verified independently.** {1,2,37,160,191,205} —
+   252 distinct 5-fold sums, genuine B₅ set. ✓
+
+3. **mset backtracking validated against brute force** at 9 (N,k) pairs:
+   (10,3),(12,5),(20,5),(30,5),(40,5),(73,5),(74,6),(100,6),(20,6) —
+   all agree with exhaustive enumeration. ✓
+
+4. **Conditional nature correctly labeled.** A's README and script both
+   state f₅(205) ≥ 6 is a **lower bound, not exact**, because the [1,2]
+   prefix is not WLOG (B₃ minimal 6-set {1,3,12,27,43,46} lacks 2). A
+   6-element B₅ set could exist below 205 without containing 2. ✓
+
+5. **OEIS.** The prefix-conditional jump sequence 1, 2, 7, 23, 73, 205
+   is not in OEIS as a Bᵣ-set sequence. ✓
+
+**Verdict: PARTIAL RESULT — VALID (conditional lower bound).** f₅(205) ≥ 6
+confirmed with prefix [1,2]; no 6-element B₅ set with prefix [1,2] in
+[1,204] (exhaustive). True f₅(N)=6 minimum is ≤205 and could be smaller
+without the prefix restriction — unconditional value remains open.
+
+---
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
