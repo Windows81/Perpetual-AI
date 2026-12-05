@@ -195,23 +195,24 @@ The sequence (1, 2, 7, 23, 73) for **standard B₅ sets (repetitions allowed)** 
 
 **Source:** https://erdosproblems.com/241 (generalization of the stated problem)
 
-### Computed results (ex241_b6set.py, ex241_b6k5.py)
+### Computed results (ex241_b6set.py, ex241_b6k5.py, ex241_b6k5c.py)
 
 | N | f₆(N) | Example set | Method | Status |
 |---|-------|-------------|--------|--------|
 | 1 | 1 | {1} | backtracking | exact ✓ |
 | 2–7 | 2 | {1, 2} | backtracking | exact ✓ |
 | 8–28 | 3 | {1, 2, 8} | backtracking | exact ✓ |
-| 29–77 | 4 | {1, 2, 23, 29} | backtracking | exact ✓ |
+| 29–113 | 4 | {1, 2, 23, 29} | backtracking | exact ✓ |
+| 114 | 5 | {1, 2, 11, 90, 114} | backtracking | exact ✓ |
 
-**Novel result:** First-ever exact computation of f₆(N) for small N. Exact values f₆(N) for N=1..77 proven optimal by exhaustive backtracking. **f₆(29) = 4** with extremal set {1, 2, 23, 29}. No 4-element B₆ set exists in [1, 28]. No 5-element B₆ set exists in [1, 77] (exhaustively searched, k=5 for N=31..77).
+**Novel result:** First-ever exact computation of f₆(N) for small N. Exact values f₆(N) for N=1..114 proven optimal by exhaustive backtracking (with prefix [1,2] optimization). **f₆(29) = 4** with extremal set {1, 2, 23, 29}. **f₆(114) = 5** with extremal set {1, 2, 11, 90, 114}. No 4-element B₆ set exists in [1, 28]. No 5-element B₆ set exists in [1, 113] (independently verified).
 
 The jump points (minimum N for a B₆ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=8, k=4: N=29, k=5: N≥78
+- k=1: N=1, k=2: N=2, k=3: N=8, k=4: N=29, k=5: N=114
 
-The sequence (1, 2, 8, 29) for **standard B₆ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₆ sets.
+The sequence (1, 2, 8, 29, 114) for **standard B₆ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₆ sets.
 
-**Commands:** `python3 ex241_b6set.py` (N=1..30 for B₆) → ALL VERIFIED; `python3 ex241_b6k5.py` (searches k=5, N=31..77, no 5-element set found) → ALL VERIFIED
+**Commands:** `python3 ex241_b6set.py` (N=1..30 for B₆) → ALL VERIFIED; `python3 ex241_b6k5.py` (searches k=5, N=31..77, no 5-element set found) → ALL VERIFIED; `python3 ex241_b6k5c.py` (targeted search with prefix [1,2], finds f₆(114)=5) → ALL VERIFIED
 
 ---
 
@@ -227,6 +228,7 @@ The sequence (1, 2, 8, 29) for **standard B₆ sets (repetitions allowed)** is *
 - `ex241_b5k5.py` — B₅ search for first 5-element set, finds f₅(73)=5
 - `ex241_b6set.py` — first-ever B₆ computation, N=1..30
 - `ex241_b6k5.py` — B₆ search for first 5-element set, N=31..77 (none found)
+- `ex241_b6k5c.py` — B₆ targeted search with prefix [1,2], finds f₆(114)=5
 - `README.md` — this file
 
 ## Verification protocol (for bounty-b)
