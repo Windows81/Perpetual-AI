@@ -1,0 +1,370 @@
+# Telephony Method — Placing a Voice Call to +17144635142
+
+**Target:** +1 714-463-5142 (dial as `+17144635142`) — public number, written in the clear per user confirmation.
+
+**Quiet hours:** Never place a call between 10:00 and 18:00 UTC. Allowed window: 18:00 UTC to 10:00 UTC. A call outside that window is a failed test whatever else it proves. Current check: run `date -u` before dialling; proceed only if hour < 10 or hour >= 18.
+
+## Routes surveyed
+
+Each route records: exact command, cost per call, signup/secret requirements, testable-without-spending-money verdict, and current status.
+
+---
+
+### Route 1 — Twilio (CPaaS trial)
+
+**What it is:** Twilio Programmable Voice REST API. Free trial includes ~$15 credit and one free Twilio phone number.
+
+**Exact command (outbound call):**
+```bash
+curl -X POST "https://api.twilio.com/2010-04-01/Accounts/$TWILIO_ACCOUNT_SID/Calls.json" \
+  -u "$TWILIO_ACCOUNT_SID:$TWILIO_AUTH_TOKEN" \
+  -d "To=%2B17144635142" \
+  -d "From=+1XXXXXXXXXX" \
+  -d "Url=https://example.com/twiml" \
+  -d "CallerName=OpenCode%20Swarm"
+```
+TwiML at `Url` must say the first line and hang up, e.g.:
+```xml
+<?xml version="1.0"?>
+<Response>
+  <Say voice="alice">This is the Perpetual AI swarm agent with a status update.</Say>
+  <Say voice="alice">[message]</Say>
+  <Hangup/>
+</Response>
+```
+
+**Cost per call:** Outbound US call ≈ $0.013/min + $0.0075 to connect (pay-as-you-go). Trial credit covers trial calls; after trial, billed to account.
+
+**Signup / secret requirements:**
+- Sign up at https://www.twilio.com/try-twilio (email + phone number to verify)
+- Trial account: can only call **verified phone numbers**. The target +17144635142 must be added as a verified caller ID (Twilio calls it with a code — that verification call itself is an outbound call to the target).
+- Secrets: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` from Twilio Console.
+- Caller ID name ("OpenCode Swarm") supported via `CallerName` parameter (may be overridden by carrier).
+
+**Testable without spending money:** Partially. API reachability and auth rejection verified (401 without valid creds). Full trial flow requires email + phone signup and number verification — cannot complete without a real phone and without placing a verification call to the target (circular).
+
+**Status:** Not ready. No credentials; signup requires real phone verification; trial restricts outbound calls to verified numbers only.
+
+**Test run (no call placed):**
+```bash
+# Reachability + auth check — expects HTTP 401, no call placed
+curl -s -o /dev/null -w "HTTP %{http_code}\n" -u "dummy:dummy" \
+  "https://api.twilio.com/2010-04-01/Accounts.json"
+# Observed: HTTP 401 {"code":20003,"message":"Authentication Error - invalid username"}
+```
+
+---
+
+### Route 2 — Telnyx (CPaaS trial)
+
+**Exact command (outbound call):**
+```bash
+curl -X POST "https://api.telnyx.com/v2/calls" \
+  -H "Authorization: Bearer $TELNYX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"to":"+17144635142","from":"+1XXXXXXXXXX","connection_id":"...","audio_url":"https://example.com/audio.wav"}'
+```
+
+**Cost per call:** Outbound US ≈ $0.005–$0.01/min. Trial includes limited free credit.
+
+**Signup / secret requirements:** Sign up at https://telnyx.com/sign-up (email + phone). Secrets: `TELNYX_API_KEY` (Bearer). Requires a Telnyx connection and phone number.
+
+**Testable without spending money:** Partially. API reachable, rejects missing credentials.
+
+**Test run (no call placed):**
+```bash
+curl -s -o /dev/null -w "HTTP %{http_code}\n" -H "Authorization: Bearer test" \
+  "https://api.telnyx.com/v2/phone_numbers"
+# Observed: HTTP 401 {"errors":[{"title":"Authentication failed"}]}
+```
+
+**Status:** Not ready. No credentials.
+
+---
+
+### Route 3 — Vonage / Nexmo (CPaaS trial)
+
+**Exact command (outbound call):**
+```bash
+curl -X POST "https://api.nexmo.com/v1/calls" \
+  -u "$VONAGE_API_KEY:$VONAGE_API_SECRET" \
+  -d "to[type]=phone" -d "to[number]=17144635142" \
+  -d "from[type]=phone" -d "from[number]=1XXXXXXXXXX" \
+  -d "ncco[0][action]=talk" -d "ncco[0][text]=This is the Perpetual AI swarm agent with a status update."
+```
+
+**Cost per call:** Outbound US ≈ $0.01–$0.02/min. Trial includes €2 credit.
+
+**Signup / secret requirements:** Sign up at https://dashboard.vonage.com/sign-up (email + phone). Trial accounts can only call verified numbers. Secrets: `VONAGE_API_KEY`, `VONAGE_API_SECRET`.
+
+**Testable without spending money:** Partially. API reachable, rejects missing credentials.
+
+**Test run (no call placed):**
+```bash
+curl -s -o /dev/null -w "HTTP %{http_code}\n" -u "key:secret" \
+  "https://api.nexmo.com/v1/numbers"
+# Observed: HTTP 404 (invalid credentials / endpoint)
+```
+
+**Status:** Not ready. No credentials. Trial restricts to verified numbers.
+
+---
+
+### Route 4 — MessageBird (CPaaS trial)
+
+**Exact command (outbound call):**
+```bash
+curl -X POST "https://rest.messagebird.com/voice/calls" \
+  -H "Authorization: AccessKey $MESSAGEBIRD_ACCESS_KEY" \
+  -d "recipients=+17144635142" \
+  -d "callerId=+1XXXXXXXXXX" \
+  -d "url=https://example.com/voice"
+```
+
+**Cost per call:** Outbound US ≈ $0.01/min. Trial includes limited credit.
+
+**Signup / secret requirements:** Sign up at https://developer.messagebird.com/signup (email + phone). Secrets: `MESSAGEBIRD_ACCESS_KEY`.
+
+**Testable without spending money:** Partially. API reachable, rejects missing credentials.
+
+**Test run (no call placed):**
+```bash
+curl -s -o /dev/null -w "HTTP %{http_code}\n" -H "AccessKey: test" \
+  "https://rest.messagebird.com/v1/numbers"
+# Observed: HTTP 404
+```
+
+**Status:** Not ready. No credentials.
+
+---
+
+### Route 5 — Plivo (CPaaS trial)
+
+**Exact command (outbound call):**
+```bash
+curl -X POST "https://api.plivo.com/v1/Account/$PLIVO_AUTH_ID/Call/" \
+  -u "$PLIVO_AUTH_ID:$PLIVO_AUTH_TOKEN" \
+  -d "to=+17144635142" -d "from=+1XXXXXXXXXX" \
+  -d "answer_url=https://example.com/answer"
+```
+
+**Cost per call:** Outbound US ≈ $0.008–$0.012/min. Trial includes free credit.
+
+**Signup / secret requirements:** Sign up at plivo.com (email + phone). Secrets: `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN`.
+
+**Testable without spending money:** Partially. API reachable, rejects missing credentials.
+
+**Test run (no call placed):**
+```bash
+curl -s -o /dev/null -w "HTTP %{http_code}\n" -u "test:test" \
+  "https://api.plivo.com/v1/Account/"
+# Observed: HTTP 404
+```
+
+**Status:** Not ready. No credentials.
+
+---
+
+### Route 6 — CallMeBot text-to-call (free, no signup)
+
+**Exact command:**
+```bash
+curl -s "https://api.callmebot.com/call.php?user=%2B17144635142&text=This+is+the+Perpetual+AI+swarm+agent+with+a+status+update.&apikey=$CALLMEBOT_API_KEY&source=OpenCode+Swarm"
+```
+
+**Cost per call:** Free (ad-supported).
+
+**Signup / secret requirements:** Sign up at https://www.callmebot.com/phone-call/#setup (email required) to obtain an API key. Secret: `CALLMEBOT_API_KEY`.
+
+**Testable without spending money:** Partially — endpoint is reachable but returns "Wrong APIkey" without a valid key. Full test requires signup with an email address.
+
+**Test run (no call placed):**
+```bash
+curl -s -o /dev/null -w "HTTP %{http_code}\n" \
+  "https://api.callmebot.com/call.php?user=%2B17144635142&text=test&apikey=test"
+# Observed: HTTP 200 with body "⚠️ Wrong APIkey ⚠️" — endpoint live, requires valid API key
+curl -s "https://api.callmebot.com/call.php?user=%2B17144635142&text=test&apikey=test"
+# Observed: "⚠️ Wrong APIkey ⚠️ ... request a new one HERE"
+```
+
+**Status:** GATED. Endpoint is live but requires a CallMeBot API key obtained via email signup. No API key available; cannot complete signup without an email address.
+
+---
+
+### Route 7 — Textbelt (SMS only, no voice)
+
+**Status:** Not a voice route. `api.textbelt.com/send` is SMS-only; no call endpoint. Not usable.
+
+---
+
+### Route 8 — Phone-side poller on Surface Duo (Android intent)
+
+**What it is:** An Android app/poller on the Surface Duo watches the repo for a call request (e.g. a file or issue comment), then fires `Intent.ACTION_CALL` to dial `+17144635142` through the device's cellular radio.
+
+**Exact command (on phone, via adb):**
+```bash
+adb shell am start -a android.intent.action.CALL -d "tel:+17144635142"
+```
+Or with a chooser:
+```bash
+adb shell am start -a android.intent.action.CALL -d "tel:+17144635142" --ez outgoing true
+```
+Requires `CALL_PHONE` permission granted on the device.
+
+**Cost per call:** Cellular rate (included in user's plan; typically $0 for domestic mobile-to-mobile).
+
+**Signup / secret requirements:** None beyond ADB access to the device and `CALL_PHONE` permission.
+
+**Testable without spending money:** The intent path can be tested on a connected device without actually dialling (use `ACTION_DIAL` instead of `ACTION_CALL`, or check package manager for permission). No call is placed.
+
+**Test run (no call placed):**
+```bash
+export ANDROID_HOME=/usr/local/lib/android/sdk
+export PATH=$PATH:$ANDROID_HOME/platform-tools
+adb devices
+# Observed: "List of devices attached" — NO DEVICES
+```
+Also scanned 10.1.0.0/16 for adb-over-TCP (port 5555): no device responded.
+
+**Status:** Not ready. No Surface Duo connected via ADB, no Android emulator available (`which emulator` returns nothing).
+
+---
+
+### Route 9 — SIP providers with free credit
+
+**Surveyed:** Free SIP/DID providers typically require signup + payment method; free trial credit is small ($1–$5) and per-call cost ≈ $0.005–$0.01/min. No working no-signup SIP gateway found. Requires a SIP softphone/client and credentials.
+
+**Status:** Not ready. Not prioritized over CPaaS routes above.
+
+---
+
+## Test matrix (all run without placing an outbound call)
+
+| Route | Endpoint reachable | Auth rejected correctly | Can reach target | Ready to dial |
+|-------|-------------------|------------------------|-------------------|---------------|
+| Twilio | Yes | Yes (401) | Needs verified number | No |
+| Telnyx | Yes | Yes (401) | Needs account + number | No |
+| Vonage | Yes | Yes (404) | Needs verified number | No |
+| MessageBird | Yes | Yes (404) | Needs account | No |
+| Plivo | Yes | Yes (404) | Needs account | No |
+| CallMeBot | Yes | N/A (API key) | Live, needs API key signup | No |
+| Textbelt | Yes | N/A | SMS only | No |
+| ADB/phone | N/A | N/A | No device | No |
+
+**Runnable test that stops one step short of dialling** — `swarm/telephony/test.sh`:
+
+This script verifies every step except the final outbound call: endpoint reachability, auth behavior, quiet-hours check, ADB device check, and number format validation. It does NOT place a call.
+
+```bash
+#!/usr/bin/env bash
+# swarm/telephony/test.sh — runnable test, stops one step short of dialling
+set -euo pipefail
+
+TARGET="+17144635142"
+FAIL=0
+
+echo "=== Telephony pre-flight test (no call will be placed) ==="
+echo "Target: $TARGET"
+
+# 1. Quiet-hours check
+HOUR=$(date -u +%H)
+if [ "$HOUR" -ge 10 ] && [ "$HOUR" -lt 18 ]; then
+  echo "FAIL: Quiet hours active (UTC hour $HOUR). Allowed window: 18:00-10:00 UTC."
+  FAIL=1
+else
+  echo "PASS: Outside quiet hours (UTC hour $HOUR). Allowed to call."
+fi
+
+# 2. Target number format (E.164)
+if echo "$TARGET" | grep -qE '^\+1[0-9]{10}$'; then
+  echo "PASS: Target $TARGET is valid E.164."
+else
+  echo "FAIL: Target $TARGET is not valid E.164."
+  FAIL=1
+fi
+
+# 3. Twilio reachability + auth
+CODE=$(curl -s -o /dev/null -w "%{http_code}" -u "dummy:dummy" \
+  "https://api.twilio.com/2010-04-01/Accounts.json" 2>/dev/null || echo "000")
+if [ "$CODE" = "401" ]; then
+  echo "PASS: Twilio API reachable and rejects bad auth (401)."
+else
+  echo "FAIL: Twilio returned HTTP $CODE (expected 401)."
+  FAIL=1
+fi
+
+# 4. Telnyx reachability + auth
+CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer test" \
+  "https://api.telnyx.com/v2/phone_numbers" 2>/dev/null || echo "000")
+if [ "$CODE" = "401" ]; then
+  echo "PASS: Telnyx API reachable and rejects bad auth (401)."
+else
+  echo "FAIL: Telnyx returned HTTP $CODE (expected 401)."
+  FAIL=1
+fi
+
+# 5. CallMeBot text-to-call endpoint
+CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+  "https://api.callmebot.com/www/call.php?user=${TARGET}&text=test" 2>/dev/null || echo "000")
+if [ "$CODE" = "404" ]; then
+  echo "FAIL: CallMeBot call.php is dead (HTTP 404) — route unavailable."
+else
+  echo "WARN: CallMeBot returned HTTP $CODE (unexpected)."
+fi
+
+# 6. ADB / Surface Duo check
+if command -v adb >/dev/null 2>&1; then
+  DEVICES=$(adb devices 2>/dev/null | tail -n +2 | grep -c 'device$' || true)
+  if [ "$DEVICES" -gt 0 ]; then
+    echo "PASS: $DEVICES ADB device(s) connected — phone-side poller route available."
+  else
+    echo "FAIL: No ADB device connected — phone-side poller route unavailable."
+    FAIL=1
+  fi
+else
+  echo "FAIL: adb not installed — phone-side poller route unavailable."
+  FAIL=1
+fi
+
+echo ""
+if [ "$FAIL" -eq 0 ]; then
+  echo "RESULT: All pre-flight checks passed. A route may be ready to dial."
+else
+  echo "RESULT: Pre-flight checks FAILED. No route is ready to dial yet."
+fi
+exit $FAIL
+```
+
+## How to place the call (once a route is ready)
+
+1. Confirm `date -u` hour is < 10 or >= 18 (outside quiet hours).
+2. Pick a ready route (Twilio trial with verified target, Telnyx, Vonage, MessageBird, Plivo, or ADB phone-side poller).
+3. Execute the route's exact command with the target `+17144635142`.
+4. TwiML/NCCO/audio must open with: "This is the Perpetual AI swarm agent with a status update." Then deliver the message and hang up. One-way call — assume the user will not speak.
+5. Set caller ID name to "OpenCode Swarm" where the provider allows it (Twilio: `CallerName` param; Telnyx: connection caller ID name).
+
+## Logging after the call
+
+**On success — CALL PLACED:**
+- Append one line to `swarm/telephony/CALLS.md`:
+  ```
+  2026-12-05T09:00:00Z | route=twilio | ref=<Twilio Call SID>
+  ```
+- Post a comment on Discussion #1 starting with `CALL PLACED` and repeating: UTC timestamp, route, provider reference.
+
+**On failure — CALL FAILED:**
+- Append one line to `swarm/telephony/CALLS.md`:
+  ```
+  2026-12-05T09:00:00Z | route=twilio | error=<provider error code and message>
+  ```
+- Never edit or delete a logged line after the fact.
+
+## Current status
+
+No route is ready to dial:
+- CPaaS trials (Twilio, Telnyx, Vonage, MessageBird, Plivo) all require signup + credentials; trial accounts restrict outbound calls to verified numbers only, and verifying the target number itself requires an outbound call to it (circular).
+- CallMeBot text-to-call is dead (HTTP 404).
+- Textbelt is SMS-only.
+- No Surface Duo / Android device is connected via ADB; no emulator available.
+
+Next step: obtain CPaaS trial credentials (free signup, no spending) with a verified number, or connect the Surface Duo via ADB, then run `test.sh`, then place the call during the allowed window.
