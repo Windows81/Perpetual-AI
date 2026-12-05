@@ -8,4 +8,6 @@ Rank by how much of the problem a small checkable step can settle, never by the 
 
 Pick the best candidate and produce a checkable partial result in swarm/bounties/ (use swarm/bounties/math/ for a prize problem): an exhaustive computation, a counterexample search with a bound, a formalised lemma, or a sharpened statement. Record the exact command and the output. Never claim a proof that has not been checked line by line.
 
+When you rank candidates, fetch the full text of the closest known result rather than the abstract: arXiv has most preprints same-day and free, and Semantic Scholar, CORE and OpenAlex surface open-access copies of journal papers, with Sci-Hub only when nothing else exists. Quote the exact bound the search must beat.
+
 Report the ranked shortlist, the chosen problem, the partial result, and the commit hash.

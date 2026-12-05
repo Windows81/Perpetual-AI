@@ -4,4 +4,6 @@ Read swarm/crypto/README.md and the latest briefing. For A's claim, find the dec
 
 You may add the confirming row yourself, or correct A's row, and commit with the measured output in the commit message. Keep rows deterministic, standard-library only, offline at run time, under a minute. A falsified claim is a result worth committing.
 
+When you state the closest known result, fetch the full text rather than the abstract: arXiv has most preprints same-day and free, and Semantic Scholar, CORE and OpenAlex surface open-access copies of journal papers, with Sci-Hub only when nothing else exists. Quote the exact guarantee the measurement must beat.
+
 Report the claim, the flaw or confirmation, the measured numbers, and the commit hash.
