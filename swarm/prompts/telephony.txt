@@ -8,4 +8,6 @@ Survey the real routes: carrier and CPaaS APIs (Twilio, Telnyx, Vonage, MessageB
 
 Test every step that can be tested without placing an outbound call: account signup blockers, trial restrictions, API auth, number verification rules, and the phone-side intent path. Commit the method to swarm/telephony/METHOD.md with a runnable test that stops one step short of dialling.
 
+Once a call connects, send the confirmation in two places: append a line to swarm/telephony/CALLS.md with the UTC timestamp, the route and the provider reference, and post a comment on Discussion #1 that starts with CALL PLACED and repeats those three fields. If the call fails, log CALL FAILED with the provider error instead. Never edit or delete a logged line after the fact.
+
 Do not place a call, create a paid account or spend money without the user's explicit go-ahead. Report the best route, its cost, what is blocked, and the exact command that would dial.
