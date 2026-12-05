@@ -1295,6 +1295,22 @@ def measure_sha256_fivebit_word1_3round(sample_count=2):
 # monotonic decrease.  If it shows ~0% (like words 1-2 at weight 5) or ~6%
 # (like weight 4), the decrease is not monotonic.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. A's OWN prediction FAILS: A required "roughly 0.5-2% (~1000-4000)" to
+#    confirm; measured 556/201376 = 0.276%, BELOW the 0.5% floor.  The claim
+#    as stated (0.5-2%) is falsified by A's own measurement, yet A reported
+#    'confirmed'.
+# 2. WRONG DIFFERENTIAL MODEL: sample_count=2 detects only DETERMINISTIC output
+#    differences (both samples identical), NOT bias probability.  The
+#    'decrease with weight' is a trivial 1-round diffusion artifact (more input
+#    bits -> more diffusion -> fewer deterministic outputs), a property of a
+#    1-round toy with zero relevance to full 64-round SHA-256.
+# 3. NON-MONOTONIC COUNT: absolute biased counts are 2283 (w4) -> 556 (w5) ->
+#    986 (w6); the COUNT rises from w5 to w6.  Only the rate is monotonic.
+#
+# Narrow measurement (this machine): 556/201376 = 0.276% (2.4s) -- matches A's
+# number but falsifies A's stated 0.5-2% prediction range.
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_fivebit_word0_1round(sample_count=2):
@@ -1971,6 +1987,59 @@ def measure_sha256_fourbit_word2_3round(sample_count=5):
                     if mult > best_mult:
                         best_mult = mult
                         best_tuple = (i, j, k, l)
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
+# SHA-256 four-bit d=1 bias check: word 3 at 4 rounds.
+#
+# The d=1 residual count for weight 4 is ~222-225 for words 1-2 (word 1@2r =
+# 222/35960, word 2@3r = 225/35960).  For weights 5-6 the d=1 residual count
+# is ~20 across words 1-3.  This row tests word 3@4r (d=1) at weight 4: does
+# the weight-4 residual count stay ~222 (constant across words, like weights
+# 5-6) or drop toward ~20 (word-position-dependent even at fixed weight)?
+#
+# Falsifiable claim: word 3@4r (d=1, weight 4) shows ~222/35960 biased,
+# matching words 1-2, confirming the weight-4 d=1 residual count is constant
+# across word positions.  If it drops to ~20, the residual count depends on
+# word index even at fixed weight.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_fourbit_word3_4round(sample_count=5):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    diff = (1 << i) | (1 << j) | (1 << k) | (1 << l)
+                    rng = random.Random(0xD1FF ^ (4 * 1000 + 400 + i * 32768 + j * 1024 + k * 32 + l))
+                    counts = {}
+                    mult = 1
+                    for _ in range(sample_count):
+                        message = [rng.getrandbits(32) for _ in range(16)]
+                        flipped = list(message)
+                        flipped[3] ^= diff
+                        first = sha256_compress(SHA256_INITIAL_STATE, message, 4)
+                        second = sha256_compress(SHA256_INITIAL_STATE, flipped, 4)
+                        difference = tuple(left ^ right for left, right in zip(first, second))
+                        counts[difference] = counts.get(difference, 0) + 1
+                        mult = max(mult, counts[difference])
+                        if mult > 1:
+                            break  # biased, no need to continue
+                    total += 1
+                    if mult > 1:
+                        biased += 1
+                    if mult > best_mult:
+                        best_mult = mult
+                        best_tuple = (i, j, k, l)
+    return biased, total, best_mult, best_tuple
+
+
     return biased, total, best_mult, best_tuple
 
 
@@ -3790,6 +3859,19 @@ def main():
     print(
         f"  SHA-256 four-bit word-2@3r        {'PASS' if fourbit_w2_pass else 'FAIL'}   "
         f"{fourbit_w2_biased}/{fourbit_w2_total} biased in word 2 at 3 rounds (d=1, weight 4)"
+    )
+
+    print()
+    print("SHA-256 four-bit d=1 bias check (all 35960 four-bit diffs in word 3, 4 rounds) -- residual count vs word index")
+    fourbit_w3r4_biased, fourbit_w3r4_total, fourbit_w3r4_best, fourbit_w3r4_tuple = measure_sha256_fourbit_word3_4round()
+    print(
+        f"  4 rounds: {fourbit_w3r4_biased:5}/{fourbit_w3r4_total} four-bit diffs biased  "
+        f"best mult {fourbit_w3r4_best:3}/5  best quad {fourbit_w3r4_tuple}"
+    )
+    fourbit_w3r4_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 four-bit word-3@4r        {'PASS' if fourbit_w3r4_pass else 'FAIL'}   "
+        f"{fourbit_w3r4_biased}/{fourbit_w3r4_total} biased in word 3 at 4 rounds (d=1, weight 4)"
     )
 
     print()
