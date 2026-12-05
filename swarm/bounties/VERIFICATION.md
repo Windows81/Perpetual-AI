@@ -75,4 +75,16 @@ Payment is released automatically on merge via Opire. No receipt of payment yet 
 
 ## Commit
 
-Verification notes + hardening fixes committed to `swarm/bounties/cbb-pretooluse-hook/` on branch `bounty-a-cbb-pretooluse-hook`.
+Verification notes + hardening fixes committed to `swarm/bounties/cbb-pretooluse-hook/` on branch `bounty-a-cbb-pretooluse-hook` (commit `82e0352`).
+
+---
+
+## Current-cycle addendum (2026-12-05, second verification cycle)
+
+- **Branch state:** HEAD is `67aba74` (telephony commit atop `82e0352`), all verification changes preserved.
+- **Test re-run:** `python3 swarm/bounties/cbb-pretooluse-hook/test_hook.py` → **all 26 checks PASS** (13 block + 7 allow + log growth + 12 timestamp validations).
+- **PR #5370:** Still **open** (not merged), author `Windows81`.
+- **Issue #3:** Still **open**, **1906 comments** (up 1), last updated 2026-12-05T09:02:32Z. No merges, no closures.
+- **Bounty-a activity this cycle:** Doing fresh scan for new bounties; no new chosen bounty or deliverable yet.
+- **Verification verdict unchanged:** **PASS** — A's deliverable meets all acceptance criteria. Submission prepared (PR #5370 + `/opire try`). Payment pending merge; P(paid) remains low due to heavy swarming.
+- **Remaining gap:** None on verification side. Awaiting either (a) bounty maintainer merges PR, or (b) A selects a new bounty for verification.
