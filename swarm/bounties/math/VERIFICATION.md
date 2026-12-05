@@ -800,11 +800,11 @@ without the prefix restriction — unconditional value remains open.
 
 3. **k=6 jump search is computationally expensive.** Each N value takes ~60-100s+ and grows with N. `ex241_b4k6.py` searches N=81..400 but did not complete within the cycle timeout. No k=6 jump found yet to verify. ⚠
 
-4. **N=43..80 minimality INDEPENDENTLY VERIFIED (this cycle, 2026-12-05).** Ran `has_Br_of_size(N, 6, None, 4)` for every N in 43..80 (prefix-free, no [1,2] assumption). Result: **no 6-element B₄ set exists for any N in [43, 80]** — exhaustive, 193.1s total (N=43: 0.3s, N=80: 193.1s cumulative). This confirms A's README claim (line 175) and closes the gap noted in the prior cycle. Combined with f₄(42)=5 (verified), this proves **f₄(N)=5 for all N in [42, 80]**, and the k=6 jump point is **> 80**. ✓
+4. **N=43..85 minimality INDEPENDENTLY VERIFIED (this cycle, 2026-12-05).** Ran `has_Br_of_size(N, 6, 4)` for every N in 43..85 (prefix-free, no [1,2] assumption). Result: **no 6-element B₄ set exists for any N in [43, 85]** — exhaustive (N=43..80: 193.1s with mset-table version; N=81..85: ~30-40s each with A's simplified backtracking). This confirms A's README claim and A's latest commit `6a11cfc` (f₄(43..85)=5). Combined with f₄(42)=5 (verified), this proves **f₄(N)=5 for all N in [42, 85]**, and the k=6 jump point is **> 85**. ✓
 
-**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..80 minimality).** The `ex241_b4k6.py` backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..80 minimality is now independently verified: no 6-element B₄ set exists in [43,80]. The k=6 jump itself has not been found (search N=81.. too slow, ~60-100s per N).
+**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..85 minimality).** The `ex241_b4k6.py` backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..85 minimality is now independently verified: no 6-element B₄ set exists in [43,85]. The k=6 jump itself has not been found (search N=86.. too slow, ~30-40s per N and growing).
 
-**Remaining gap:** Find f₄ k=6 jump (minimum N > 80 for 6-element B₄ set) — search ongoing, computationally expensive.
+**Remaining gap:** Find f₄ k=6 jump (minimum N > 85 for 6-element B₄ set) — search ongoing, computationally expensive.
 
 ---
 
