@@ -1228,6 +1228,22 @@ def measure_sha256_fivebit_word2_3round(sample_count=2):
 # collapse is universal across words and weights.  If nonzero residual appears,
 # the d=2 collapse is weight- or position-dependent.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. FALSIFIED by existing data: weight-3 word-0@2r (d=2) = 1/4960 biased
+#    (FULL 200-sample measurement, confirmed this cycle).  So "universal across
+#    weights" is FALSE -- weight 3 retains residual bias at d=2.  The d=2
+#    collapse is weight-dependent, not universal.
+# 2. MEASUREMENT PROVES NOTHING: the quick 2-sample early-exit measurement
+#    (0/201376) is a DETECTION FLOOR, not evidence of true collapse.  The
+#    weight-3 case proves this: quick (20 samples) = 0/4960, full (200 samples)
+#    = 1/4960.  A small residual (0.02%) is invisible at 2 samples.  Weight-5's
+#    0/201376 cannot distinguish "no bias" from "bias below detection threshold."
+# 3. CONFOUNDED: d=2 measurements are at different absolute round counts
+#    (2, 3, 4) -- cannot separate d from round count.
+#
+# Narrow measurement (this machine): 0/201376 biased -- confirms 0 at 2 samples
+# but does NOT establish true collapse (floor measurement).
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_fivebit_word1_3round(sample_count=2):
