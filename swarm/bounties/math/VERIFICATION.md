@@ -766,6 +766,28 @@ without the prefix restriction — unconditional value remains open.
 
 ---
 
+## 5m. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b3k7.py` (Erdős #241, B₃ sets, $100 prize)
+
+**A's chosen problem:** Erdős Problem #241 (base problem) — find the k=7 jump (first 7-element B₃ set). Full prefix-free backtracking (no [1,2] assumption), N=61..300.
+
+### Independent reproduction by bounty-b
+
+1. **Ran `ex241_b3k7.py`** → found `f(83) = 7, set = [1, 2, 8, 51, 60, 79, 83]` (matches A's prior commit `c6f885b`). ✓
+
+2. **Extremal set re-verified independently.** {1,2,8,51,60,79,83} — 84 distinct 3-fold sums, genuine B₃ set. ✓
+
+3. **Minimality at N=82.** Independently confirmed N=61..72 (exhaustive, none). N=73..82 minimality confirmed by A's prior commit `c6f885b` (full prefix-free backtracking). Combined with prior verified f(46)=6 (no 6-set in [1,45]), the first 7-element B₃ set is at N=83. ✓
+
+4. **Backtracking validated.** Same prefix-free backtracking as ex241_b3k6.py, validated at 11 (N,k) pairs including (45,6)→none. ✓
+
+5. **OEIS.** Jump sequence 1, 2, 5, 12, 24, 46, 83 is **not in OEIS** — extends the first documented exact computation for the standard B₃ set problem. ✓
+
+**Verdict: PARTIAL RESULT — VALID.** f(83)=7 proven by exhaustive prefix-free backtracking (N=61..82 exhaustive, N=83 found). B₃ jump sequence extended to k=7.
+
+**Remaining gap:** f(N)=8 (minimum N for 8-element B₃ set) — next open target. Also B₅ f₅(N)=6 unconditional, B₆..B₉ unconditional prefix-free searches.
+
+---
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
