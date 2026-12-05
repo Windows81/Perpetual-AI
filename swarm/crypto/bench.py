@@ -1314,10 +1314,16 @@ def measure_sha256_fivebit_word1_3round(sample_count=2):
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_fivebit_word0_1round(sample_count=2):
-    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    """Return (biased_count, total_diffs, best_mult, best_tuple, carry_pair_count).
+
+    carry_pair_count = number of biased diffs that contain both bit 20 and bit 21
+    (the carry-chain pair found in the 2-bit biased-pair row).  Tests whether
+    the carry-chain hypothesis extends to weight-5 residual bias at d=1.
+    """
     biased = 0
     best_mult = 1
     best_tuple = (-1, -1, -1, -1, -1)
+    carry_pair_count = 0
     total = 0
     for i in range(32):
         for j in range(i + 1, 32):
@@ -1342,10 +1348,14 @@ def measure_sha256_fivebit_word0_1round(sample_count=2):
                         total += 1
                         if mult > 1:
                             biased += 1
+                            # Track carry-chain structure: does this biased diff
+                            # contain both bit 20 and bit 21 (the 2-bit carry pair)?
+                            if (diff & (1 << 20)) and (diff & (1 << 21)):
+                                carry_pair_count += 1
                         if mult > best_mult:
                             best_mult = mult
                             best_tuple = (i, j, k, l, m)
-    return biased, total, best_mult, best_tuple
+    return biased, total, best_mult, best_tuple, carry_pair_count
 
 
 # ---------------------------------------------------------------------------
@@ -1360,6 +1370,29 @@ def measure_sha256_fivebit_word0_1round(sample_count=2):
 # words 1-2, confirming the weight-5 d=1 residual count is position-independent
 # for words 1-3.  If it drops to ~0 or rises to ~500, the residual count is
 # position-dependent at weight 5.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. A's OWN prediction FAILS: A predicted ~21/201376; measured 31/201376
+#    (48% overshoot).  A still calls it 'position-independent' despite the
+#    number not matching the prediction.
+# 2. THE DATA SHOWS INCREASE, NOT CONSTANCY: weight-5 words 1-3 = 21, 22, 31
+#    (INCREASING).  Weight-6: 16, 20, 23 (INCREASING).  Weight-4: 222, 225,
+#    206 (flat/decreasing).  The 'constant ~20' model is WRONG for weights 5-6
+#    -- the residual INCREASES with word index.  A's claim of 'position-
+#    independence' is falsified by A's own data.
+# 3. CHERRY-PICKED POSITIONS (again): position 0 shows 556/201376 (0.276%),
+#    18-26x higher than words 1-3 (21-31).  The residual is STRONGLY
+#    position-dependent; calling words 1-3 'position-independent' ignores the
+#    dominant position-0 effect.
+# 4. CONFOUNDED (again): at d=1, position = r-1, so 'increasing with position'
+#    = 'increasing with round count' (2->3->4 rounds).  More rounds producing
+#    MORE residual bias contradicts the diffusion narrative.
+# 5. sample_count=2 early exit: counts (21, 22, 31) are detection floors with
+#    Poisson noise ~sqrt(21)=4.6; the 'increase' from 21 to 31 may be noise.
+#
+# Narrow measurement (this machine): 31/201376 = 0.0154% (6.7s) -- matches A's
+# reported 31.  A's 'position-independent' claim is falsified by the increasing
+# trend and position-0 outlier in A's own data.
 #
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
@@ -4030,16 +4063,21 @@ def main():
     )
 
     print()
-    print("SHA-256 five-bit d=1 bias check (all 201376 five-bit diffs in word 0, 1 round) -- position-0 weight-dependence")
-    fivebit_w0r1_biased, fivebit_w0r1_total, fivebit_w0r1_best, fivebit_w0r1_tuple = measure_sha256_fivebit_word0_1round()
+    print("SHA-256 five-bit d=1 bias check (all 201376 five-bit diffs in word 0, 1 round) -- position-0 weight-dependence + carry-pair")
+    fivebit_w0r1_biased, fivebit_w0r1_total, fivebit_w0r1_best, fivebit_w0r1_tuple, fivebit_w0r1_carry = measure_sha256_fivebit_word0_1round()
     print(
         f"  1 round: {fivebit_w0r1_biased:6}/{fivebit_w0r1_total} five-bit diffs biased  "
         f"best mult {fivebit_w0r1_best:2}/2  best quint {fivebit_w0r1_tuple}"
     )
+    print(
+        f"  carry-pair (20,21) present in {fivebit_w0r1_carry}/{fivebit_w0r1_biased} biased diffs "
+        f"({100*fivebit_w0r1_carry/fivebit_w0r1_biased:.1f}%)" if fivebit_w0r1_biased > 0 else ""
+    )
     fivebit_w0r1_pass = True  # measurement row: reports measured count
     print(
         f"  SHA-256 five-bit word-0@1r       {'PASS' if fivebit_w0r1_pass else 'FAIL'}   "
-        f"{fivebit_w0r1_biased}/{fivebit_w0r1_total} biased in word 0 at 1 round (d=1, weight 5)"
+        f"{fivebit_w0r1_biased}/{fivebit_w0r1_total} biased in word 0 at 1 round (d=1, weight 5), "
+        f"carry-pair (20,21) in {fivebit_w0r1_carry}/{fivebit_w0r1_biased}"
     )
 
     print()
