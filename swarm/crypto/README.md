@@ -25,6 +25,12 @@
   Carry-pair structure: only 53/986 (5.4%) of the word-0@1r biased diffs contain
   the 2-bit carry-chain pair (20,21).  The carry hypothesis does NOT extend to
   weight-6 residual bias; the bias structure is different at higher weights.
+  d=2 collapse map: word 0@2r = 0/906192, word 1@3r = 0/906192,
+  word 2@4r = 0/906192 (all collapse at d=2).  At d=1 the word index is always
+  k = r-1, so position and absolute round are perfectly confounded; the d=1
+  residual COUNT is ~20 across weights: weight-6 words 1-3 = 16, 20, 23 and
+  weight-5 word 2@3r = 22/201376.  The residual count is roughly weight- and
+  position-independent (~20), not a rate.
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
 
 Run it with:

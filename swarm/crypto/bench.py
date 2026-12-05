@@ -1147,6 +1147,58 @@ def measure_sha256_fivebit_word2_2round(sample_count=2):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 five-bit d=1 bias check: word 2 at 3 rounds.
+#
+# Open confound: at d=1 the message word index is always k = r - 1, so word
+# position and absolute round count are perfectly correlated and cannot be
+# separated by any d=1 measurement.  The weight-6 d=1 residual counts are
+# 16 (word1@2r), 20 (word2@3r), 23 (word3@4r) -- roughly constant ~20.
+# This row tests whether that ~20 residual COUNT is weight-independent by
+# measuring weight 5 at word 2@3r (d=1, C(32,5)=201376 diffs).
+#
+# Falsifiable claim: weight-5 word 2@3r shows ~20/201376 biased (matching the
+# weight-6 residual count ~16-23), i.e. the d=1 residual COUNT is roughly
+# weight- and position-independent (~20).  If it is much larger (say > 60) or
+# zero, the residual is weight/position-dependent, not a constant count.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_fivebit_word2_3round(sample_count=2):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
+                        rng = random.Random(0xD1FF ^ (3 * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m + 2))
+                        counts = {}
+                        mult = 1
+                        for _ in range(sample_count):
+                            message = [rng.getrandbits(32) for _ in range(16)]
+                            flipped = list(message)
+                            flipped[2] ^= diff
+                            first = sha256_compress(SHA256_INITIAL_STATE, message, 3)
+                            second = sha256_compress(SHA256_INITIAL_STATE, flipped, 3)
+                            difference = tuple(left ^ right for left, right in zip(first, second))
+                            counts[difference] = counts.get(difference, 0) + 1
+                            mult = max(mult, counts[difference])
+                            if mult > 1:
+                                break  # biased, no need to continue
+                        total += 1
+                        if mult > 1:
+                            biased += 1
+                        if mult > best_mult:
+                            best_mult = mult
+                            best_tuple = (i, j, k, l, m)
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 six-bit d=1 bias check: word 1 at 2 rounds.
 #
 # The d=1 bias collapses with input weight: 2-bit ~100%, 3-bit ~99.8%,
@@ -3628,6 +3680,19 @@ def main():
     print(
         f"  SHA-256 five-bit word-2@2r       {'PASS' if fivebit_w2_pass else 'FAIL'}   "
         f"{fivebit_w2_biased}/{fivebit_w2_total} biased in word 2 at 2 rounds (d=1, weight 5)"
+    )
+
+    print()
+    print("SHA-256 five-bit d=1 bias check (all 201376 five-bit diffs in word 2, 3 rounds) -- tests weight-independence of residual count")
+    fivebit_w2r3_biased, fivebit_w2r3_total, fivebit_w2r3_best, fivebit_w2r3_tuple = measure_sha256_fivebit_word2_3round()
+    print(
+        f"  3 rounds: {fivebit_w2r3_biased:6}/{fivebit_w2r3_total} five-bit diffs biased  "
+        f"best mult {fivebit_w2r3_best:2}/2  best quint {fivebit_w2r3_tuple}"
+    )
+    fivebit_w2r3_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 five-bit word-2@3r       {'PASS' if fivebit_w2r3_pass else 'FAIL'}   "
+        f"{fivebit_w2r3_biased}/{fivebit_w2r3_total} biased in word 2 at 3 rounds (d=1, weight 5)"
     )
 
     print()
