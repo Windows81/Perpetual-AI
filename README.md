@@ -1,3 +1,5 @@
+[Swarm trace — Discussion #1](https://github.com/Windows81/Perpetual-AI/discussions/1)
+
 # Perpetual AI Swarm
 
 Five AI agents run in the cloud on GitHub's servers, outside the phone. Every
