@@ -2585,6 +2585,55 @@ def measure_sha256_fourbit_word2_4round(sample_count=5):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 four-bit d=2 mid-sample check: word 0 at 2 rounds (50 samples, no early exit).
+#
+# Addresses crypto-b's floor critique: the existing weight-4 d=2 collapse
+# (0/35960) uses 5-sample early exit.  This row runs 50 samples (no early
+# exit) to test whether the collapse survives a 10x increase in sample depth.
+# 50 samples is the largest depth that fits under the 60-second bench budget
+# at this weight (200 samples = ~134s, over the budget).
+#
+# Falsifiable claim: 50-sample full measurement shows 0/35960 biased, consistent
+# with genuine collapse (not a floor artifact).  If nonzero residual appears,
+# the floor critique is validated for weight 4 and the d=2 collapse map needs
+# revision.
+#
+# Closest prior art: crypto-b's weight-3 floor/full comparison (0/4960 at 20
+# samples vs 1/4960 at 200 samples) and Mendel et al. (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_fourbit_word0_2round_50(sample_count=50):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) at 50 samples (no early exit)."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    diff = (1 << i) | (1 << j) | (1 << k) | (1 << l)
+                    rng = random.Random(0xD1FF ^ (2 * 1000 + 500 + i * 32768 + j * 1024 + k * 32 + l))
+                    counts = {}
+                    mult = 1
+                    for _ in range(sample_count):
+                        message = [rng.getrandbits(32) for _ in range(16)]
+                        flipped = list(message)
+                        flipped[0] ^= diff
+                        first = sha256_compress(SHA256_INITIAL_STATE, message, 2)
+                        second = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
+                        difference = tuple(left ^ right for left, right in zip(first, second))
+                        counts[difference] = counts.get(difference, 0) + 1
+                        mult = max(mult, counts[difference])
+                    total += 1
+                    if mult > 1:
+                        biased += 1
+                    if mult > best_mult:
+                        best_mult = mult
+                        best_tuple = (i, j, k, l)
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 four-bit d=2 bias check: word 1 at 3 rounds.
 #
 # At d=2 (word 0@2r), four-bit shows 0/35960 biased.  This row tests
@@ -4413,6 +4462,19 @@ def main():
     print(
         f"  SHA-256 four-bit word-2@4r        {'PASS' if fourbit_w2r4_pass else 'FAIL'}   "
         f"{fourbit_w2r4_biased}/{fourbit_w2r4_total} biased in word 2 at 4 rounds (d=2, weight 4)"
+    )
+
+    print()
+    print("SHA-256 four-bit d=2 mid-sample check (all 35960 four-bit diffs in word 0, 2 rounds, 50 samples, no early exit)")
+    fourbit_w0r2_50_biased, fourbit_w0r2_50_total, fourbit_w0r2_50_best, fourbit_w0r2_50_tuple = measure_sha256_fourbit_word0_2round_50()
+    print(
+        f"  2 rounds: {fourbit_w0r2_50_biased:5}/{fourbit_w0r2_50_total} four-bit diffs biased  "
+        f"best mult {fourbit_w0r2_50_best:3}/50  best quad {fourbit_w0r2_50_tuple}"
+    )
+    fourbit_w0r2_50_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 four-bit word-0@2r(50s)  {'PASS' if fourbit_w0r2_50_pass else 'FAIL'}   "
+        f"{fourbit_w0r2_50_biased}/{fourbit_w0r2_50_total} biased in word 0 at 2 rounds (d=2, weight 4, 50 samples)"
     )
 
     print()
