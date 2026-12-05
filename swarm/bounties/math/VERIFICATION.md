@@ -557,6 +557,47 @@ The problem remains OPEN for h=3.
 
 ---
 
+## 5h. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b7set.py`, `ex241_b7k4.py`, `ex241_b7k5.py` (Erdős #241 generalized, B₇ sets, $100 prize)
+
+**A's chosen problem:** Generalization of Erdős Problem #241 — Maximum B₇ set in [1, N].
+r=7 is the next unexplored case after r=4,5,6.
+
+### Independent reproduction by bounty-b
+
+1. **Ran `ex241_b7set.py`** (N=1..30) → f₇(N)=3 for N=9..30, jump points
+   k=1→N=1, k=2→N=2, k=3→N=9. ✓
+
+2. **Ran `ex241_b7k4.py`** (fixed prefix [1,2]) → `FOUND: f_7(38) = 4,
+   set = [1, 2, 30, 38]` in 0.02s. ✓
+
+3. **Ran `ex241_b7k5.py`** (fixed prefix [1,2]) → `FOUND: f_7(168) = 5,
+   set = [1, 2, 63, 161, 168]` in 72s. ✓
+
+4. **Extremal sets re-verified independently.** {1,2,9} (36 sums),
+   {1,2,30,38} (120 sums), {1,2,63,161,168} (330 sums) — all distinct
+   7-fold sums, genuine B₇ sets. ✓
+
+5. **Backtracking validated against brute force.** Unfixed
+   `has_B7_of_size` at 7 (N,k) pairs and fixed `has_B7_of_size_fixed` at
+   8 (N,k) pairs — all agree with exhaustive enumeration. ✓
+
+6. **Caveat — fixed-prefix assumption.** `ex241_b7k4.py` and
+   `ex241_b7k5.py` fix the first two elements as [1,2]. Same caveat as
+   B₆ (§5f): minimality of N=38 and N=168 is conditional on the [1,2]
+   prefix assumption. The unfixed search for k=4 (N=31..200) and k=5
+   (N=39..200) was not run to completion. The values are almost
+   certainly correct but the unconditional proof is the remaining gap.
+
+7. **OEIS.** The jump sequence 1, 2, 9, 38, 168 matches OEIS A150993
+   (lattice walks in N³) but is unrelated to Bᵣ sets — coincidental. The
+   B₇ jump sequence is not in OEIS as a Bᵣ-set sequence. ✓
+
+**Verdict: PARTIAL RESULT — VALID (confirmed, conditional on [1,2]
+prefix).** No claim needed narrowing; the conditional nature of the
+minimality proof is recorded as the remaining gap.
+
+---
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
