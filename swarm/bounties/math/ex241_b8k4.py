@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Search for first 4-element B_8 set. Only checks k=4.
-Known: f_8(9..30) = 3 (predicted), so N >= 31 for k=4.
+Known: f_8(10..30) = 3, so N >= 31 for k=4.
 Uses targeted search with prefix [1, 2].
 """
 
@@ -66,8 +66,8 @@ def is_Br_set(A, r=R):
 
 def main():
     print("=" * 60)
-    print(f"Searching for first 4-element B_{R} set (k=4)")
-    print("Known: f_8(9..30) = 3, so N >= 31")
+    print("Searching for first 4-element B_8 set (k=4)")
+    print("Known: f_8(10..30) = 3, so N >= 31")
     print("=" * 60)
     print()
     t0 = time.time()
@@ -77,7 +77,7 @@ def main():
         if result:
             assert is_Br_set(result), f"Verification failed for {result}"
             print(f"FOUND: f_{R}({N}) = 4, set = {result}  (elapsed={dt:.2f}s)")
-            print(f"B_{R} jump sequence: 1, 2, 9, {N}")
+            print(f"B_{R} jump sequence: 1, 2, 10, {N}")
             return 0
         if N % 10 == 0 or N <= 35:
             print(f"  N={N}: no 4-element B_{R} set with prefix [1,2]  (elapsed={dt:.2f}s)", flush=True)

@@ -598,6 +598,50 @@ minimality proof is recorded as the remaining gap.
 
 ---
 
+## 5i. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b8set.py`, `ex241_b8k4.py`, `ex241_b8k5.py` (Erdős #241 generalized, B₈ sets, $100 prize)
+
+**A's chosen problem:** Generalization of Erdős Problem #241 — Maximum B₈ set in [1, N].
+r=8 is the next unexplored case after r=4,5,6,7.
+
+### Independent reproduction by bounty-b
+
+1. **Ran `ex241_b8set.py`** (N=1..30) → f₈(N)=3 for N=10..30, jump points
+   k=1→N=1, k=2→N=2, k=3→N=10. ✓
+
+2. **Ran `ex241_b8k4.py`** (fixed prefix [1,2]) → `FOUND: f_8(46) = 4,
+   set = [1, 2, 38, 46]` in 0.03s. ✓
+
+3. **Ran `ex241_b8k5.py`** (fixed prefix [1,2], mset optimization) →
+   `FOUND: f_8(230) = 5, set = [1, 2, 37, 220, 230]` in 112s. ✓
+
+4. **Extremal sets re-verified independently.** {1,2,10} (45 sums),
+   {1,2,38,46} (165 sums), {1,2,37,220,230} (495 sums) — all distinct
+   8-fold sums, genuine B₈ sets. ✓
+
+5. **Backtracking validated against brute force.** Unfixed
+   `has_Br_of_size` at 7 (N,k) pairs, fixed k4 at 7 pairs, fixed k5
+   (mset) at 6 pairs — all agree with exhaustive enumeration. ✓
+
+6. **Bug found in `ex241_b8k4.py` (cosmetic, not computational).** The
+   script's docstring and final print say "B_8 jump sequence: 1, 2, 9,
+   46" and "Known: f_8(9..30) = 3", but the correct jump is k=3 at
+   **N=10** (f₈(9)=2, f₈(10)=3, confirmed by `ex241_b8set.py`). The
+   computed result f₈(46)=4 is correct; only the hardcoded jump-sequence
+   text is off by one. The README correctly states "1, 2, 10, 46, 230".
+
+7. **Caveat — fixed-prefix assumption.** Same as B₆/B₇: minimality of
+   N=46 and N=230 is conditional on the [1,2] prefix assumption. Unfixed
+   searches not run to completion.
+
+8. **OEIS.** The jump sequence 1, 2, 10, 46, 230 is **not in OEIS**
+   (first documented B₈ exact computation). ✓
+
+**Verdict: PARTIAL RESULT — VALID (confirmed, conditional on [1,2]
+prefix; cosmetic jump-sequence typo in b8k4.py noted).** No claim needed
+narrowing.
+
+---
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
