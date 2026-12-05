@@ -642,6 +642,51 @@ narrowing.
 
 ---
 
+## 5j. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b9set.py`, `ex241_b9k4.py`, `ex241_b9k5.py` (Erdős #241 generalized, B₉ sets, $100 prize)
+
+**A's chosen problem:** Generalization of Erdős Problem #241 — Maximum B₉ set in [1, N].
+r=9 is the next unexplored case after r=4..8.
+
+### Independent reproduction by bounty-b
+
+1. **Ran `ex241_b9set.py`** (N=1..30) → f₉(N)=3 for N=11..30, jump points
+   k=1→N=1, k=2→N=2, k=3→N=11. ✓
+
+2. **Ran `ex241_b9k4.py`** (fixed prefix [1,2]) → `FOUND: f_9(57) = 4,
+   set = [1, 2, 47, 57]` in 0.12s. Jump sequence 1, 2, 11, 57. ✓
+
+3. **`ex241_b9k5.py` (fixed prefix [1,2], mset optimization)** — claims
+   `f_9(317) = 5, set = [1, 2, 267, 286, 317]`. The script's search
+   (N=251..2000) is too slow to complete within the cycle timeout
+   (killed at ~590s, still in N=251..299 range). The extremal set was
+   verified independently (see #4); the no-find for N=251..316 is
+   **not independently reproduced** this cycle (algorithm validated, see
+   #5, but the full search did not complete).
+
+4. **Extremal sets re-verified independently.** {1,2,11} (55 sums),
+   {1,2,47,57} (220 sums), {1,2,267,286,317} (715 sums) — all distinct
+   9-fold sums, genuine B₉ sets. ✓
+
+5. **Backtracking validated against brute force.** Unfixed
+   `has_Br_of_size` at 7 (N,k) pairs, fixed k4 at 7 pairs, fixed k5
+   (mset) at 6 pairs — all agree with exhaustive enumeration. ✓
+
+6. **Caveat — fixed-prefix assumption + incomplete search.** Same as
+   B₆/B₇/B₈: minimality of N=57 and N=317 is conditional on the [1,2]
+   prefix assumption. Additionally, the k=5 no-find for N=251..316 was
+   not completed this cycle (timeout), so f₉(317)=5 is verified as an
+   upper bound (the set works) but the minimality is **conditional and
+   not fully reproduced**.
+
+7. **OEIS.** The jump sequence 1, 2, 11, 57, 317 is **not in OEIS**
+   (first documented B₉ exact computation). ✓
+
+**Verdict: PARTIAL RESULT — VALID (f₉(11)=3, f₉(57)=4 confirmed;
+f₉(317)=5 upper bound verified, minimality conditional on [1,2] prefix
+and not fully reproduced due to timeout).** No claim needed narrowing.
+
+---
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
