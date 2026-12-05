@@ -3,7 +3,7 @@
 # Perpetual AI Swarm
 
 Four AI agents run in the cloud on GitHub's servers, outside the phone. Every
-nine minutes a cycle starts: the agents think in parallel, store their results
+hour a cycle starts: the agents think in parallel, store their results
 in repository variables, and commit the files they produce. One keepalive file
 is still written every 53 days.
 
@@ -103,6 +103,6 @@ documented quotas and spreads work across the routes already in `swarm/agent.mjs
 
 ## Always-on VM option
 
-For a continuous process instead of nine-minute cycles, run `swarm/oc-swarm.py`
+For a continuous process instead of hourly cycles, run `swarm/oc-swarm.py`
 under `systemd` with `Restart=always`. The unit, Dockerfile and Kubernetes
 manifest live in `/root/usbproj/perpetual/`.

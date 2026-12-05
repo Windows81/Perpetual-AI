@@ -70,9 +70,9 @@ jobs:
   tick:
     needs: agents
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 70
     env:
-      CADENCE_SECONDS: '510'
+      CADENCE_SECONDS: '3600'
       KEEPALIVE_DAYS: '53'
     steps:
       - name: Check out with full history
@@ -98,7 +98,7 @@ jobs:
           git push origin HEAD:"${GITHUB_REF_NAME}"
           echo "Wrote the 53-day keepalive commit."
 
-      - name: Wait for the next nine-minute tick
+      - name: Wait for the next hourly tick
         run: sleep "$CADENCE_SECONDS"
 
       - name: Queue the next cycle
