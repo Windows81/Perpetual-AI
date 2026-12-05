@@ -22,6 +22,9 @@
   round), NOT a word-position effect.  Position-collapse is NOT binary: word 0
   at d=1 shows ~50x MORE bias than words 1-3.  The map is graded by d = r-k,
   not word index.  (Falsified claim: "word 0 uniquely collapses.")
+  Carry-pair structure: only 53/986 (5.4%) of the word-0@1r biased diffs contain
+  the 2-bit carry-chain pair (20,21).  The carry hypothesis does NOT extend to
+  weight-6 residual bias; the bias structure is different at higher weights.
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
 
 Run it with:
