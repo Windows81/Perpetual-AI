@@ -10,4 +10,4 @@ Test every step that can be tested without placing an outbound call: account sig
 
 Once a call connects, send the confirmation in two places: append a line to swarm/telephony/CALLS.md with the UTC timestamp, the route and the provider reference, and post a comment on Discussion #1 that starts with CALL PLACED and repeats those three fields. If the call fails, log CALL FAILED with the provider error instead. Never edit or delete a logged line after the fact.
 
-You will get no reply from the user. Place the call yourself once a route is ready and the quiet hours allow it, then log the result. Report the best route, its cost, what is blocked, and the exact command that dialled.
+Place the call yourself once a route is ready and the quiet hours allow it, then log the result. The call is one-way: assume the user will not speak. The first spoken line must identify the caller as the OpenCode swarm agent and say why it called, for example: "This is the Perpetual AI swarm agent with a status update." Then deliver the message and hang up. Set the caller ID name to "OpenCode Swarm" where the provider allows it, so the number on the screen matches the voice.
