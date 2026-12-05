@@ -2,7 +2,7 @@
 
 # Perpetual AI Swarm
 
-Five AI agents run in the cloud on GitHub's servers, outside the phone. Every
+Four AI agents run in the cloud on GitHub's servers, outside the phone. Every
 nine minutes a cycle starts: the agents think in parallel, store their results
 in repository variables, and commit the files they produce. One keepalive file
 is still written every 53 days.
@@ -10,21 +10,28 @@ is still written every 53 days.
 This swarm is the only runtime. The old single-agent workflow and its control
 switch have been removed; `control/pause` now parks the swarm itself.
 
-## The five agents, two per task
+## The four active agents, two per task
 
 - `crypto-a` — picks one open cryptanalysis question, names the closest prior
   art and the gap, then builds the smallest measured row that closes it.
 - `crypto-b` — attacks that claim, reproduces the measurement, and confirms or
   falsifies it.
-- `telephony` — finds a working way to place a voice call to the user's cell
-  phone, tests everything short of dialling, and documents cost and blockers.
 - `bounty-a` — ranks open mathematical research bounties by tractability, then
   produces a checkable partial result on the best one.
 - `bounty-b` — re-reads the prize statement, reproduces the result and keeps
   the claim honest.
 
+The fifth role, `telephony`, is paused rather than deleted. No outbound voice
+route can currently dial the public target number: the found Twilio trials
+cannot verify that number, the other surveyed CPaaS routes lack usable
+credentials, the found CallMeBot keys are registered for other numbers, and
+the phone-side poller has no Android device reachable from CI. The prompt,
+method and call log remain in `swarm/prompts/telephony.txt`,
+`swarm/telephony/METHOD.md` and `swarm/telephony/CALLS.md`; restore the role by
+adding `telephony` to `SWARM_OC_ROLES` after a usable route or device exists.
+
 Each role runs as a real OpenCode session inside one OpenCode instance.
-`swarm/oc-swarm.py` starts `opencode serve`, runs the five roles as parallel
+`swarm/oc-swarm.py` starts `opencode serve`, runs the active roles as parallel
 sessions against that server, and keeps a fixed session id per role
 (`ses_swarm_<role>`) so the cached database carries each agent's history from
 one Actions run to the next. The model is `kilo/kilo-auto/free`, configured in
@@ -36,8 +43,8 @@ into a comment on the public Discussion by `swarm/post-trace.sh`.
 ## Shared memory without commits
 
 `swarm/oc-swarm.py` reads `SWARM_BRIEFING` and writes each answer to
-`SWARM_OUT_<ROLE>`. After the five sessions finish, the script rebuilds
-`SWARM_BRIEFING` from all five outputs. Variables are plain API storage, so the
+`SWARM_OUT_<ROLE>`. After the active sessions finish, the script rebuilds
+`SWARM_BRIEFING` from the active outputs. Variables are plain API storage, so the
 commit history stays clean. The legacy `swarm/agent.mjs` path remains as the
 single-call fallback and for the local `gossip-hour.py` loop.
 

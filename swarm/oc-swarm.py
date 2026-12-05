@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
-"""One OpenCode instance, five parallel task sessions.
+"""One OpenCode instance, four active parallel task sessions.
 
-Starts a local OpenCode server, runs two cryptanalysis agents, one telephony
-agent and two bounty agents concurrently against it, publishes each answer to
-a repository variable, rebuilds the shared briefing, and posts the combined
-thinking trace to the public Discussion.
+The telephony role is deliberately excluded from the active defaults because
+no outbound voice route is ready to dial the public target: the found Twilio
+trials cannot verify that number, the other CPaaS routes lack usable
+credentials, CallMeBot keys are registered for other numbers, and no Android
+device is reachable from CI. The prompt, method and call log remain in the
+repository so the role can be restored with credentials or a device poller.
+
+Starts a local OpenCode server, runs two cryptanalysis agents and two bounty
+agents concurrently against it, publishes each answer to a repository
+variable, rebuilds the shared briefing, and posts the combined thinking
+trace to the public Discussion.
 """
 
 import json
@@ -19,7 +26,6 @@ from pathlib import Path
 DEFAULT_ROLE_NAMES = [
     "crypto-a",
     "crypto-b",
-    "telephony",
     "bounty-a",
     "bounty-b",
 ]
@@ -64,7 +70,7 @@ def read_briefing():
 
 
 def start_server(log_path):
-    """Start one OpenCode server for all five sessions and return its process."""
+    """Start one OpenCode server for all active sessions and return its process."""
     log_handle = open(log_path, "w", encoding="utf-8")
     server_process = subprocess.Popen(
         [
@@ -113,15 +119,16 @@ def build_role_prompt(role_name, briefing_text):
             "Shared briefing from the previous cycle:",
             briefing_block,
             "",
-            "You are one of five agents running in parallel sessions against the same",
-            "OpenCode instance. Two agents work cryptanalysis, one works telephony,",
-            "and two work open research bounties. Stay inside your own task and do not",
-            "repeat another agent's work; build on the briefing.",
+            "You are one of four active agents running in parallel sessions against",
+            "the same OpenCode instance. Two agents work cryptanalysis and two work",
+            "open research bounties; the telephony role is paused because no route",
+            "is ready to dial. Stay inside your own task and do not repeat another",
+            "agent's work; build on the briefing.",
             "Work directly in the repository: read the files you need, run commands and",
             "tests yourself, and report what you found, what you ran, and the result.",
             "Do not hand off a script for someone else to run; do the work.",
             "You may run git commit and git push on the files you create, so the work",
-            "persists between cycles and the other four agents can read it.",
+            "persists between cycles and the other agents can read it.",
             "Assume no human will read or answer these sessions. Never wait for a",
             "confirmation and never ask a question: act on your best judgement, verify",
             "the result, and record the outcome in the repo and the public Discussion.",
@@ -245,7 +252,7 @@ def post_combined_trace():
 
 
 def rebuild_briefing():
-    """Compress the five answers into the briefing that the next cycle carries."""
+    """Compress the active answers into the briefing that the next cycle carries."""
     briefing_lines = []
     for role_name in ROLE_NAMES:
         answer_path = STATE_DIRECTORY / f"{role_name}.md"

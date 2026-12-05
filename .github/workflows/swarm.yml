@@ -57,7 +57,7 @@ jobs:
           key: opencode-db-${{ github.run_id }}
           restore-keys: opencode-db-
 
-      - name: Run five parallel OpenCode sessions
+      - name: Run the active parallel OpenCode sessions
         run: python3 swarm/oc-swarm.py
 
       - name: Collect experiments and traces
