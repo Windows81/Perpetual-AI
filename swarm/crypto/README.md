@@ -36,7 +36,11 @@
   rate is flat across word positions: word 0@1r = 1.7%, word 1@2r = 1.4%,
   word 2@3r = 1.8%, word 3@4r = 2.9% (vs weight 6: 5.4%, 13.0%, 5.0%, 4.3%).
   Carry-pair rate is weight-dependent (rises with weight) but position-independent
-  (flat within a weight).
+  (flat within a weight) at weight 4 (~1.4-2.9%).  At weight 5, carry-pair rate
+  shows a THIRD pattern: 0% (w1), 4.3% (w2), 8.0% (w3) — rising from w1 to w3
+  with a dip at w1 (0%) vs w0 (3.2%).  At weight 6, carry-pair rate is variable
+  (4.3-13.0%) with w1 exceeding w0.  The transition from flat (w4) to variable
+  (w6) is NOT a simple step; weight 5 has its own rising structure.
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse
