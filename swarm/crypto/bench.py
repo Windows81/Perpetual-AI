@@ -1698,10 +1698,16 @@ def measure_sha256_fourbit_word1_2round(sample_count=5):
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_fourbit_word0_1round(sample_count=5):
-    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    """Return (biased_count, total_diffs, best_mult, best_tuple, carry_pair_count).
+
+    carry_pair_count = number of biased diffs that contain both bit 20 and bit 21
+    (the carry-chain pair found in the 2-bit biased-pair row).  Tests whether
+    the carry-chain hypothesis extends to weight-4 residual bias at d=1.
+    """
     biased = 0
     best_mult = 1
     best_tuple = (-1, -1, -1, -1)
+    carry_pair_count = 0
     total = 0
     for i in range(32):
         for j in range(i + 1, 32):
@@ -1725,10 +1731,14 @@ def measure_sha256_fourbit_word0_1round(sample_count=5):
                     total += 1
                     if mult > 1:
                         biased += 1
+                        # Track carry-chain structure: does this biased diff
+                        # contain both bit 20 and bit 21 (the 2-bit carry pair)?
+                        if (diff & (1 << 20)) and (diff & (1 << 21)):
+                            carry_pair_count += 1
                     if mult > best_mult:
                         best_mult = mult
                         best_tuple = (i, j, k, l)
-    return biased, total, best_mult, best_tuple
+    return biased, total, best_mult, best_tuple, carry_pair_count
 
 
 # ---------------------------------------------------------------------------
@@ -3580,15 +3590,20 @@ def main():
 
     print()
     print("SHA-256 four-bit d=1 bias check (all 35960 four-bit diffs in word 0, 1 round)")
-    fourbit_w0_biased, fourbit_w0_total, fourbit_w0_best, fourbit_w0_tuple = measure_sha256_fourbit_word0_1round()
+    fourbit_w0_biased, fourbit_w0_total, fourbit_w0_best, fourbit_w0_tuple, fourbit_w0_carry = measure_sha256_fourbit_word0_1round()
     print(
         f"  1 round: {fourbit_w0_biased:5}/{fourbit_w0_total} four-bit diffs biased  "
         f"best mult {fourbit_w0_best:3}/5  best quad {fourbit_w0_tuple}"
     )
+    print(
+        f"  carry-pair (20,21) present in {fourbit_w0_carry}/{fourbit_w0_biased} biased diffs "
+        f"({100*fourbit_w0_carry/fourbit_w0_biased:.1f}%)" if fourbit_w0_biased > 0 else ""
+    )
     fourbit_w0_pass = True  # measurement row: reports measured count
     print(
         f"  SHA-256 four-bit word-0@1r        {'PASS' if fourbit_w0_pass else 'FAIL'}   "
-        f"{fourbit_w0_biased}/{fourbit_w0_total} biased in word 0 at 1 round (d=1, weight 4)"
+        f"{fourbit_w0_biased}/{fourbit_w0_total} biased in word 0 at 1 round (d=1, weight 4), "
+        f"carry-pair (20,21) in {fourbit_w0_carry}/{fourbit_w0_biased}"
     )
 
     print()
