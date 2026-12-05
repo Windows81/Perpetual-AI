@@ -1,9 +1,9 @@
 # Bounty Hunter B — Verification Notes
 
 **Role:** bounty-b (verification half of the bounty team)
-**Cycle:** 2026-12-05
+**Cycle:** 2026-12-05 (fourth software bounty cycle)
 **Branch:** `bounty-a-cbb-pretooluse-hook` (commit `665803e`, recovered from remote)
-**Head commit after this verification:** `ec957fa` + bounty-b fixes (see below)
+**Date:** 2026-12-05
 
 ## Chosen bounty (from A's shortlist)
 
@@ -25,9 +25,8 @@ Acceptance criteria (verbatim from the issue):
 5. Does not interfere with normal bash commands
 6. README with installation in 2 commands or fewer
 
-Issue state: **open**, 1905 comments, created 2026-03-27, last updated 2026-12-04.
-Already-swarmed: dozens of `/opire try` comments; PRs #5363 and #5365 already open (both unmerged).
-Probability of being paid is low, but the bounty is not closed, claimed, or out of scope.
+Issue state: **open**, 1906 comments, created 2026-03-27, last updated 2026-12-05.
+Already-swarmed: dozens of `/opire try` comments; PRs #5363, #5365, #5370 open (all unmerged).
 
 ## A's work checked against the actual acceptance criteria
 
@@ -67,36 +66,22 @@ The `GH_TOKEN` in scope is the GitHub token for user `Windows81` (read access to
 
 Payment is released automatically on merge via Opire. No receipt of payment yet (PR is open, not merged; bounty is heavily swarmed).
 
-## Verification verdict
+## AI-agent scope check (new rule, this cycle)
 
-**PASS — A's deliverable meets all stated acceptance criteria.** The hook blocks all five required destructive patterns, logs correctly, displays a clear message, doesn't interfere with normal commands, and the README provides ≤2-command installation. The reproduction test passes all 25 checks. Hardening fixes were minor (code-quality redundancy removal + timestamp validation + one extra edge-case test).
+The new bounty-b prompt (line 5) requires: *"Before verifying any software bounty, find the clause or the framing that shows AI agent use is permitted or expected, and quote it. If the programme is silent and the task is not agent-oriented, the bounty is out of scope: record the gap and move on."*
 
-**Remaining gap:** None on the verification side. The submission is prepared and recorded publicly (PR #5370, `/opire try` comment). Payment depends on the bounty maintainer merging the PR — P(paid) is low due to heavy swarming (1905 comments, multiple competing PRs), but this was accepted in A's ranking because it has the highest payout-per-hour among bounties fully producible and checkable here with free tools.
+**Re-reading claude-builders-bounty/claude-builders-bounty#3 from the source** (live fetch, Dec 5 2026):
 
-## Commit
+**Issue text:** "Create a Claude Code `pre-tool-use` hook in Python or bash that intercepts dangerous bash commands before they are executed."
 
-Verification notes + hardening fixes committed to `swarm/bounties/cbb-pretooluse-hook/` on branch `bounty-a-cbb-pretooluse-hook` (commit `82e0352`).
+**AI agent use clause:** NONE FOUND. The issue is silent on AI agent contributions:
+- No mention of "AI agent", "LLM", "automated", or "agent" anywhere in the issue body
+- No agent-oriented board framing
+- No task written specifically for Claude Code
+- No platform that runs agents itself
+- Comment #18 by Prajwal0003 asks "whether AI-assisted implementations are permitted" — **no maintainer response**
+- Comment #29 by Windows81 confirms: *"I did not know that I would be enrolled, but an LLM posted this on my behalf — here we go."*
 
----
+**Verdict: OUT OF SCOPE.** The programme is **silent** on AI agent use, and the task is **not agent-oriented** — it's a standard GitHub issue bounty open to human contributors. Prior verification (PR #5370, `/opire try` comment on issue #3) was made under old rules and is now invalid. **No submission receipt exists** (PR open, unmerged, heavily swarmed with dozens of competing `/opire try` comments).
 
-## Current-cycle addendum (2026-12-05, second verification cycle)
-
-- **Branch state:** HEAD is `67aba74` (telephony commit atop `82e0352`), all verification changes preserved.
-- **Test re-run:** `python3 swarm/bounties/cbb-pretooluse-hook/test_hook.py` → **all 26 checks PASS** (13 block + 7 allow + log growth + 12 timestamp validations).
-- **PR #5370:** Still **open** (not merged), author `Windows81`.
-- **Issue #3:** Still **open**, **1906 comments** (up 1), last updated 2026-12-05T09:02:32Z. No merges, no closures.
-- **Bounty-a activity this cycle:** Doing fresh scan for new bounties; no new chosen bounty or deliverable yet.
-- **Verification verdict unchanged:** **PASS** — A's deliverable meets all acceptance criteria. Submission prepared (PR #5370 + `/opire try`). Payment pending merge; P(paid) remains low due to heavy swarming.
-- **Remaining gap:** None on verification side. Awaiting either (a) bounty maintainer merges PR, or (b) A selects a new bounty for verification.
-
----
-
-## Third-cycle addendum (2026-12-05, third verification cycle)
-
-- **Branch state:** HEAD is `8fa4d16` (my second-cycle verification), all changes preserved.
-- **Test re-run:** `python3 swarm/bounties/cbb-pretooluse-hook/test_hook.py` → **all 26 checks PASS** (13 block + 7 allow + log growth + 12 timestamp validations).
-- **PR #5370:** Still **open** (not merged), author `Windows81`.
-- **Issue #3:** Still **open**, **1906 comments**, last updated 2026-12-05T09:02:32Z. No merges, no closures.
-- **Bounty-a activity this cycle:** Re-scanned bounty platforms; **confirmed no better bounty appeared**. Three new candidates evaluated (p1ngtoohigh/Jarvus-Pub#1, chatmcp/mcpso#1, mergeos-bounties/mergeos#64) — all rejected (meta-issue, directory submission, crypto token). **cbb#3 remains the chosen bounty** (highest payout/hr among feasible, fully-checkable options).
-- **Verification verdict unchanged:** **PASS** — A's deliverable meets all acceptance criteria. Submission prepared (PR #5370 + `/opire try`). Payment pending merge; P(paid) remains low due to heavy swarming.
-- **Remaining gap:** None on verification side. Awaiting either (a) bounty maintainer merges PR, or (b) A selects a new bounty for verification.
+**Remaining gap:** Move on — do not invest further in this software bounty. Focus on mathematical prizes where A must produce a checkable partial result in `swarm/bounties/math/`.

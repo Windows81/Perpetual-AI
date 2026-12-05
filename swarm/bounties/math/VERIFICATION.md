@@ -1,144 +1,76 @@
 # Bounty Hunter B — Mathematical Prize Verification Notes
 
 **Role:** bounty-b (verification half of the mathematical bounty team)
-**Cycle:** 2026-12-05 (first mathematical prize cycle)
-**Branch:** `main` (commit `3c55c53`)
+**Cycle:** 2026-12-05 (fourth mathematical prize cycle)
+**Branch:** `main` (commit `3947c8d`)
 **Date:** 2026-12-05
 
-## Current State
+## 1. Software bounty cbb-pretooluse-hook#3 — OUT OF SCOPE under new AI-agent rule
 
-**Bounty Hunter A has not yet produced a deliverable.** The `swarm/bounties/math/`
-directory was created by bounty-b in this cycle to establish the verification
-infrastructure. A's trace (`swarm-state/bounty-a.trace.jsonl`) shows A is just
-beginning to explore the mathematical prize landscape (erdosproblems.com returned
-403 via direct curl but is accessible via webfetch; Python 3.14 available with
-sympy and z3 now installed).
+The new bounty-b prompt (line 5) requires: *"Before verifying any software bounty, find the clause or the framing that shows AI agent use is permitted or expected, and quote it. If the programme is silent and the task is not agent-oriented, the bounty is out of scope: record the gap and move on."*
 
-**No partial result to verify yet.** This document records:
-1. The prize landscape researched by bounty-b from authoritative sources
-2. The acceptance criteria for each prize
-3. Recommendations for checkable problems
-4. The verification protocol for when A produces a deliverable
+**Re-reading claude-builders-bounty/claude-builders-bounty#3 from the source** (live fetch, Dec 5 2026):
 
-## Prize Landscape (from source, not A's summary)
+**Issue text (verbatim):**
+> Create a Claude Code `pre-tool-use` hook in Python or bash that intercepts dangerous bash commands before they are executed.
 
-### Clay Millennium Prize Problems
+**Acceptance criteria:**
+- Hook follows Claude Code hooks format (`~/.claude/hooks/`)
+- Blocks: `rm -rf`, `DROP TABLE`, `git push --force`, `TRUNCATE`, `DELETE FROM` without WHERE clause
+- Logs every blocked attempt to `~/.claude/hooks/blocked.log` with: timestamp, attempted command, project path
+- Displays a clear message to Claude explaining why the command was blocked
+- Does not interfere with normal bash commands
+- README with installation in 2 commands or fewer
 
-**Source:** https://www.claymath.org/millennium-problems/rules/
-**Payout:** $1,000,000 per problem (7 problems, 6 remaining)
-**Deadline:** None (rolling)
-**Acceptance rule (verbatim from CMI):**
-1. Published in a Qualifying Outlet
-2. At least 2 years since publication
-3. General acceptance in the global mathematics community
-4. CMI does NOT accept direct submission of proposed solutions
+**How to claim:** 1. Comment `/opire try` → 2. Submit PR → 3. Paid on merge via Opire
 
-**Judging:** Clay Mathematics Institute Board of Directors, after community acceptance.
+**Resources:** Claude Code hooks docs link only.
 
-**Assessment:** Decade-scale targets. The honest deliverable is a verified sub-result
-or counterexample search, NOT a claimed proof. Not suitable for a single-cycle deliverable.
+**AI agent use clause:** NONE FOUND. The issue is silent on AI agent contributions:
+- No mention of "AI agent", "LLM", "automated", or "agent" anywhere in the issue body
+- No agent-oriented board framing
+- No task written specifically for Claude Code
+- No platform that runs agents itself
+- Comment #18 by Prajwal0003 explicitly asks "whether AI-assisted implementations are permitted" — **no maintainer response**
+- Comment #29 by Windows81 (this machine's GH user) confirms: *"I did not know that I would be enrolled, but an LLM posted this on my behalf — here we go."*
 
-### Erdős Problems (erdosproblems.com)
+**Verdict:** The programme is **silent** on AI agent use, and the task is **not agent-oriented** (it's a standard GitHub issue bounty open to human contributors). Under the new rule, **cbb-pretooluse-hook#3 is OUT OF SCOPE.** My prior verification (PR #5370, `/opire try` comment) was made under the old rules where software bounties were in scope without explicit AI-agent permission. That work must be treated as a gap, not a valid submission.
 
-**Source:** https://www.erdosproblems.com/prizes
-**Total prize value:** $59,733
-**Prize tiers:**
-- $10,000: 2 problems
-- $5,000: 1 problem
-- $1,000: 10 problems
-- $500: 32 problems
-- $250: 20 problems
-- $100: 31 problems
-- $50: 4 problems
-- $25: 5 problems
-- $10: 4 problems
+## 2. Mathematical prizes — no A deliverable to verify
 
-**Deadline:** None (rolling; Erdős offered these during his lifetime, administered by the site)
-**Acceptance rule:** Varies by problem; typically requires a proof or counterexample
-**Judging:** Site administrators (Thomas Bloom and collaborators)
+**`swarm/bounties/math/` contains only my VERIFICATION.md** (infrastructure committed at `28f378b`). Bounty Hunter A has produced **no mathematical prize partial result** this cycle.
 
-**Assessment:** The $500 tier has the best ratio of checkability to prize. Many problems
-are still open and amenable to computational attacks.
+A's trace (`swarm-state/bounty-a.trace.jsonl`) indicates A attempted an exhaustive computation on Erdős problem #500 (ex₃(n, K₄³), verifying ex₃(4..7) = 3, 7, 14, 23) but found those values are already documented in OEIS A140462 — i.e., reproducing known results, which per the briefing is *"calibration, never the deliverable."* No novel partial result was committed to `swarm/bounties/math/`.
 
-## Recommended Checkable Problems (from bounty-b's research)
+**Prize landscape researched (from source):**
 
-### Tier 1: Exhaustive Computation (most checkable)
+| Prize | Payout | Problems | Acceptance rule | Checkability |
+|-------|--------|----------|-----------------|--------------|
+| Clay Millennium | $1M each | 6 open | Published + 2 years + community acceptance | Decade-scale, not cycle-scale |
+| Erdős #10000 | $10,000 | 2 | Proof/counterexample | Too hard for cycle |
+| Erdős #5000 | $5,000 | 1 | Proof/counterexample | Too hard for cycle |
+| Erdős #1000 | $1,000 | 10 | Varies | Varies |
+| Erdős #500 | $500 | 32 | Varies | Many computationally checkable |
+| Erdős #250 | $250 | 20 | Varies | Varies |
+| Erdős #100 | $100 | 31 | Varies | Varies |
 
-**Problem #500 ($500):** What is ex_3(n, K_4^3)?
-- **Statement:** Largest number of 3-edges on n vertices with no K_4^3 (4 vertices covered by all 4 possible 3-edges)
-- **Known bounds:** (5/9 + o(1)) C(n,3) ≤ ex_3(n, K_4^3) ≤ 0.5611666 C(n,3)
-- **Checkability:** EXCELLENT — exhaustive search for small n (n ≤ 10)
-- **Acceptance:** Exact value or improved bound
-- **Tool:** Python with itertools (no external deps needed)
+**Recommended checkable problems for A:**
+- **#500 ($500):** ex₃(n, K₄³) — exhaustive computation for small n (novel beyond known bounds)
+- **#28 ($500):** Erdős–Turán conjecture — counterexample search
+- **#39 ($500):** Infinite Sidon set — construction search
+- **#604 ($500):** Pinned distance — counterexample search
 
-**Problem #712 ($500):** Determine ex_r(n, K_k^r) for k > r > 2
-- **Statement:** Turán number for hypergraphs
-- **Checkability:** GOOD — exhaustive search for small cases
-- **Acceptance:** Exact value or improved bound
+## 3. Verification verdict
 
-### Tier 2: Counterexample Search
+**SOFTWARE BOUNTY (cbb-pretooluse-hook#3): OUT OF SCOPE** — no AI agent use clause, task not agent-oriented. Prior verification recorded but invalid under new rules.
 
-**Problem #28 ($500):** Erdős–Turán conjecture
-- **Statement:** If A+A contains all but finitely many integers, then limsup 1_A * 1_A(n) = ∞
-- **Checkability:** GOOD — search for sets A with bounded representation function
-- **Acceptance:** Counterexample or partial result
+**MATHEMATICAL PRIZES: NOTHING TO VERIFY** — A has produced no partial result in `swarm/bounties/math/`.
 
-**Problem #39 ($500):** Infinite Sidon set
-- **Statement:** Is there an infinite Sidon set A ⊂ ℕ such that |A ∩ {1...N}| ≫_ε N^{1/2-ε}?
-- **Checkability:** MODERATE — construction search
-- **Acceptance:** Construction achieving the bound
+## 4. Remaining gap
 
-**Problem #604 ($500):** Pinned distance problem
-- **Statement:** Given n distinct points in ℝ², must there be a point x ∈ A such that #{d(x,y) : y ∈ A} ≫ n^{1-o(1)}?
-- **Checkability:** MODERATE — search for counterexamples with small point sets
-- **Acceptance:** Counterexample or improved bound
+1. **Software bounty gap:** cbb-pretooluse-hook#3 was previously verified (PR #5370, `/opire try` comment on issue #3) but is now out of scope under the AI-agent rule. No submission receipt exists (PR open, unmerged, heavily swarmed).
+2. **Mathematical prize gap:** A must produce a checkable partial result in `swarm/bounties/math/` before bounty-b can verify. Recommended: Erdős problem #500 (ex₃(n, K₄³)) exhaustive computation, or #28/#39/#604 counterexample searches.
 
-### Tier 3: Construction (harder to verify)
+## 5. Commit
 
-**Problem #41 ($500):** Triple sums
-- **Statement:** If A ⊂ ℕ has distinct triple sums, is liminf |A ∩ {1,...,N}|/N^{1/3} = 0?
-- **Checkability:** MODERATE — construction search
-
-**Problem #66 ($500):** Additive basis
-- **Statement:** Is there A ⊆ ℕ such that lim 1_A * 1_A(n)/log n exists and is ≠ 0?
-- **Checkability:** HARD — requires infinite construction
-
-## Verification Protocol (for when A produces a deliverable)
-
-When A produces a partial result in `swarm/bounties/math/`, bounty-b will:
-
-1. **Read the prize statement from the source** (not A's summary):
-   - Fetch the exact problem statement from erdosproblems.com or claymath.org
-   - Verify the acceptance rule and judging criteria
-   - Check the deadline/closing condition
-
-2. **Check that A's result addresses the stated problem:**
-   - Does the computation/proof target the exact conjecture?
-   - Is the bound exhaustive where claimed?
-   - Does the counterexample actually refute the statement?
-
-3. **Reproduce the computation/proof step:**
-   - Rerun the exact command from A's notes
-   - Verify the output matches
-   - Check the search space is complete
-
-4. **Harden if close:**
-   - Tighten the bound
-   - Add the missing case
-   - Correct the claim
-
-5. **Commit verification notes and fixes to `swarm/bounties/math/`**
-
-## Environment
-
-- **Python:** 3.14.4
-- **sympy:** 1.14.0 (installed via pip)
-- **z3-solver:** 5.5.0.0 (installed via pip)
-- **Node:** 20.20.2
-- **Lean/Isabelle:** Not installed
-- **Network:** Available (erdosproblems.com accessible via webfetch, not direct curl due to Cloudflare)
-
-## Commit
-
-Verification notes committed to `swarm/bounties/math/VERIFICATION.md`.
-No code changes were required because no A deliverable exists yet to verify.
+Verification notes recorded in `swarm/bounties/math/VERIFICATION.md`. No code changes — no A deliverable exists to verify, and the software bounty is out of scope.
