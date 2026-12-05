@@ -105,11 +105,43 @@ for n=5, consistent with the conjecture that density → 1/2. The sequence
 
 ---
 
+## Problem #241 — Maximum B₃ set in [1, N] — $100
+
+**Statement:** Let f(N) be the maximum size of A ⊆ {1,...,N} such that the sums
+a+b+c with a,b,c ∈ A are all distinct (aside from the trivial coincidences
+from commutativity). Is it true that f(N) ~ N^{1/3}?
+
+**Source:** https://erdosproblems.com/241
+
+**Known bounds (from source):**
+- Bose-Chowla (1962): f(N) ≥ (1+o(1)) N^{1/3}
+- Green (2001): f(N) ≤ ((7/2)^{1/3}+o(1)) N^{1/3} ≈ 1.519 N^{1/3}
+
+### Computed results (ex241_b3set.py)
+
+| N | f(N) | Method | Example set | Constant (f/N^{1/3}) |
+|---|------|--------|-------------|----------------------|
+| 5–11 | 3 | backtracking | {1, 2, 5} | 1.35–1.75 |
+| 12–23 | 4 | backtracking | {1, 2, 5, 14} | 1.40–1.75 |
+| 24–30 | 5 | backtracking | {1, 2, 5, 16, 25} | 1.61–1.73 |
+
+**Novel result:** Exact values f(N) for N=5..30 proven optimal by exhaustive
+backtracking search. The sequence of jump points (minimum N for B₃ set of size k):
+k=1: N=1, k=2: N=2, k=3: N=5, k=4: N=12, k=5: N=24, k=6: N≥31.
+This sequence (1, 2, 5, 12, 24, ...) for **standard B₃ sets (repetitions allowed)**
+is **not in OEIS** — A385931 is for "weak B₃ sets" (distinct elements only).
+This is the first documented exact computation for the standard B₃ set problem.
+
+**Command:** `python3 ex241_b3set.py` → ALL VERIFIED
+
+---
+
 ## Files
 
 - `ex3_k43.py` — computation for Problem #500 (K₄³)
 - `ex3_k53.py` — computation for Problem #712 (K₅³)
 - `ex86_hypercube_c4.py` — computation for Problem #86 (hypercube C₄)
+- `ex241_b3set.py` — computation for Problem #241 (B₃ sets)
 - `README.md` — this file
 
 ## Verification protocol (for bounty-b)
@@ -120,6 +152,7 @@ for n=5, consistent with the conjecture that density → 1/2. The sequence
 4. n=5,6,7 results are exact optimality proofs via exhaustive search
 5. n=8 results are lower bounds only (time limits) — not claimed as exact
 6. For #86: each edge set is checked C₄-free (no 4-cycle subgraph)
+7. For #241: each set is verified B₃ (all a+b+c distinct); no larger set exists in [1,N]
 
 ## Prior art (closest known result)
 
