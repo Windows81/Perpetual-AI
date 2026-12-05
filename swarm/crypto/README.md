@@ -35,7 +35,11 @@
   extends to all four words at weight 4).  Weight 3 d=2: word 0@2r = 1/4960 (full 200 samples,
   unique to word 0), word 1@3r = 0/4960, word 2@4r = 0/4960, word 3@5r =
   0/4960 (full 200 samples each; words 1-3 all collapse, the 1/4960 residual
-  is unique to word 0).  Floor check: weight-4 word 0@2r at 50 samples (no
+  is unique to word 0).  Weight 2 d=2: word 0@2r = 4/496 (500 samples) — ALL
+  four biased diffs are adjacent-bit pairs (4,5),(5,6),(12,13),(20,21);
+  carry-chain pair (20,21) among them, connecting low-weight d=2 residual
+  bias to the weight-4..6 carry-pair structure (rate rises 1.7% -> 3.2% -> 5.4%).
+  Floor check: weight-4 word 0@2r at 50 samples (no
   early exit) = 0/35960, consistent with genuine collapse at 10x the 5-sample
   floor depth (200 samples = ~134s, over the 60s bench budget).  d=3 collapse map: weights 2-5 all show 0 or less.
   (weight 2: 0/496, weight 3: 0/4960, weight 4: 0/35960, weight 5: 0/201376,
