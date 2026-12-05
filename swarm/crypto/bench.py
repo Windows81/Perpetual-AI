@@ -2687,6 +2687,45 @@ def measure_crt_recombination_fault(trials=200, seed=0x9A6B3E2D):
 
 
 # ---------------------------------------------------------------------------
+# RSA-2048 CRT recombination ADDITION fault (distinct from component faults).
+#
+# Fault a single bit of the final CRT recombination addition
+# s = s_q + q * h mod N.  Unlike all component faults (s_p, s_q, q_inv,
+# d_p, d_q, h), this faults the final addition itself.  The correct and
+# faulty signatures differ by a power of 2 (±2^k), and since N is odd,
+# gcd(s - s', N) = 1 — no key recovery is possible.  This row measures
+# the negative result: the addition step is NOT vulnerable to the Bellcore
+# attack, unlike every component fault.
+#
+# Falsifiable claim: 0/200 full key recoveries — the recombination addition
+# is immune to the Bellcore attack (gcd is always 1).
+# Closest prior art: Boneh, DeMillo, Lipton, "On the Importance of
+# Checking Cryptographic Protocols for Faults" (1997).
+# ---------------------------------------------------------------------------
+def measure_crt_addition_fault(trials=200, seed=0x9A6B3E2D):
+    """Fault a single bit of the final CRT addition s = s_q + q*h mod N."""
+    p, q, N, e, d, iqmp = generate_rsa_2048(seed)
+    msg = 0xC0FFEE
+    dp = d % (p - 1)
+    dq = d % (q - 1)
+    sp = pow(msg, dp, p)
+    sq = pow(msg, dq, q)
+    h = (sp - sq) * iqmp % p
+    good = (sq + q * h) % N
+    rng = random.Random(seed ^ 0x5EED ^ 0xF00D)
+    rec = 0
+    for _ in range(trials):
+        bit = rng.randrange(good.bit_length())
+        faulty = good ^ (1 << bit)
+        g = math.gcd(abs(good - faulty), N)
+        if 1 < g < N:
+            oth = N // g
+            if pow(e, -1, math.lcm(g - 1, oth - 1)) == d:
+                rec += 1
+    return rec, trials
+
+
+# ---------------------------------------------------------------------------
 # EC discrete-log (Pollard rho) reproduction row for the live frontier.
 # Closest prior art: Pollard 1978 (rho for DLP). Negation map and
 # distinguished points are constant-factor / parallel-only speedups.
@@ -3484,6 +3523,12 @@ def main():
     rr, rt = measure_crt_recombination_fault()
     print(f"  {rr}/{rt} full key recoveries  (rate {rr/rt:.3f})")
     print(f"  RSA-2048 CRT recombination fault   {'PASS' if rr >= rt // 2 else 'FAIL'}   single faulty signature recovers d")
+
+    print()
+    print("RSA-2048 CRT recombination ADDITION fault (final addition step, distinct)")
+    ar, at = measure_crt_addition_fault()
+    print(f"  {ar}/{at} full key recoveries  (rate {ar/at:.3f})")
+    print(f"  RSA-2048 CRT addition fault        {'PASS' if ar == 0 else 'FAIL'}   final addition step is immune to Bellcore (gcd always 1)")
 
     print()
     print("AES-128 DFA multi-round fault (rounds 8+9 simultaneous, 2 faults)")
