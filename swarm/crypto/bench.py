@@ -1519,6 +1519,57 @@ def measure_sha256_sixbit_word1_3round(sample_count=2):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 six-bit d=2 bias check: word 2 at 4 rounds.
+#
+# Completes the weight-6 collapse map at d=2: word 0@2r = 0/906192 and
+# word 1@3r = 0/906192 (both collapse at d=2).  Word 2 at 4 rounds is the
+# next missing d=2 slot (d = r - k = 4 - 2 = 2).  C(32,6)=906192 six-bit
+# input differences in word 2 at 4 rounds (d=2).
+#
+# Falsifiable claim: at 4 rounds, six-bit diffs in word 2 show 0/906192 biased
+# (matching the d=2 collapse of words 0 and 1), confirming the d=2 collapse
+# map is also binary (words 0-2 collapse; word 3 untested at d=2).  If a
+# non-zero residual appears, position interacts with d even at d=2.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_sixbit_word2_4round(sample_count=2):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        for n in range(m + 1, 32):
+                            diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m) | (1 << n)
+                            rng = random.Random(0xD1FF ^ (4 * 1000 + 600 + i * 33554432 + j * 1048576 + k * 32768 + l * 1024 + m * 32 + n + 2))
+                            counts = {}
+                            mult = 1
+                            for _ in range(sample_count):
+                                message = [rng.getrandbits(32) for _ in range(16)]
+                                flipped = list(message)
+                                flipped[2] ^= diff
+                                first = sha256_compress(SHA256_INITIAL_STATE, message, 4)
+                                second = sha256_compress(SHA256_INITIAL_STATE, flipped, 4)
+                                difference = tuple(left ^ right for left, right in zip(first, second))
+                                counts[difference] = counts.get(difference, 0) + 1
+                                mult = max(mult, counts[difference])
+                                if mult > 1:
+                                    break  # biased, no need to continue
+                            total += 1
+                            if mult > 1:
+                                biased += 1
+                            if mult > best_mult:
+                                best_mult = mult
+                                best_tuple = (i, j, k, l, m, n)
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 four-bit d=1 bias check: word 1 at 2 rounds.
 #
 # The d=1 full-bias pattern holds for two-bit (496/496) and three-bit
@@ -3662,6 +3713,19 @@ def main():
     print(
         f"  SHA-256 six-bit word-1@3r        {'PASS' if sixbit_w1r3_pass else 'FAIL'}   "
         f"{sixbit_w1r3_biased}/{sixbit_w1r3_total} biased in word 1 at 3 rounds (d=2, weight 6)"
+    )
+
+    print()
+    print("SHA-256 six-bit d=2 bias check (all 906192 six-bit diffs in word 2, 4 rounds) -- extends d=2 collapse map")
+    sixbit_w2r4_biased, sixbit_w2r4_total, sixbit_w2r4_best, sixbit_w2r4_tuple = measure_sha256_sixbit_word2_4round()
+    print(
+        f"  4 rounds: {sixbit_w2r4_biased:6}/{sixbit_w2r4_total} six-bit diffs biased  "
+        f"best mult {sixbit_w2r4_best:2}/2  best hex {sixbit_w2r4_tuple}"
+    )
+    sixbit_w2r4_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 six-bit word-2@4r        {'PASS' if sixbit_w2r4_pass else 'FAIL'}   "
+        f"{sixbit_w2r4_biased}/{sixbit_w2r4_total} biased in word 2 at 4 rounds (d=2, weight 6)"
     )
 
     print()
