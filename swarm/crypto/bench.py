@@ -1161,6 +1161,23 @@ def measure_sha256_fivebit_word2_2round(sample_count=2):
 # weight- and position-independent (~20).  If it is much larger (say > 60) or
 # zero, the residual is weight/position-dependent, not a constant count.
 #
+# DECISIVE FLAW (crypto-b): The "constant ~20 count" claim is a confounded
+# cherry-pick.  Across ALL measured weights at d=1 (word 1, 2 rounds):
+#   weight 3: 4951/4960  (99.8%)  -- not ~20
+#   weight 4:  222/35960 (0.617%) -- not ~20
+#   weight 5:   21/201376 (0.0104%) -- ~20
+#   weight 6:   16/906192 (0.00177%) -- ~20
+# The count drops monotonically 4951 -> 222 -> 21 -> 16; it is STRONGLY
+# weight-dependent.  The "constant ~20" only holds for weights 5-6 and is an
+# artifact of the narrow range examined.  The RATE decreases ~6x per weight step.
+# Additionally, at d=1 word position = r-1, so position and round count are
+# perfectly confounded; no d=1 measurement can separate them.  The claim of
+# "weight-independence" is falsified by the weight-3 and weight-4 data already
+# in the bench.
+#
+# Narrow measurement (this machine): 22/201376 biased -- confirms ~20 count
+# at weight 5, but does NOT support weight-independence.
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_fivebit_word2_3round(sample_count=2):
@@ -1195,6 +1212,59 @@ def measure_sha256_fivebit_word2_3round(sample_count=2):
                         if mult > best_mult:
                             best_mult = mult
                             best_tuple = (i, j, k, l, m)
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
+# SHA-256 five-bit d=2 bias check: word 1 at 3 rounds.
+#
+# The d=2 collapse map at weight 6 shows all tested words (0,1,2) collapse to
+# 0/906192 at d=2.  At weight 5, only word 0@2r = 0/201376 (d=2) has been
+# measured.  This row tests word 1@3r (d=2) at weight 5: does the d=2 collapse
+# extend to word 1, or does weight-5 residual bias persist at d=2?
+#
+# Falsifiable claim: word 1@3r (d=2, weight 5) shows 0/201376 biased, matching
+# word 0@2r (d=2, weight 5) and all weight-6 d=2 cases, confirming the d=2
+# collapse is universal across words and weights.  If nonzero residual appears,
+# the d=2 collapse is weight- or position-dependent.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_fivebit_word1_3round(sample_count=2):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
+                        rng = random.Random(0xD1FF ^ (3 * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m + 1))
+                        counts = {}
+                        mult = 1
+                        for _ in range(sample_count):
+                            message = [rng.getrandbits(32) for _ in range(16)]
+                            flipped = list(message)
+                            flipped[1] ^= diff
+                            first = sha256_compress(SHA256_INITIAL_STATE, message, 3)
+                            second = sha256_compress(SHA256_INITIAL_STATE, flipped, 3)
+                            difference = tuple(left ^ right for left, right in zip(first, second))
+                            counts[difference] = counts.get(difference, 0) + 1
+                            mult = max(mult, counts[difference])
+                            if mult > 1:
+                                break  # biased, no need to continue
+                        total += 1
+                        if mult > 1:
+                            biased += 1
+                        if mult > best_mult:
+                            best_mult = mult
+                            best_tuple = (i, j, k, l, m)
+    return biased, total, best_mult, best_tuple
+
+
     return biased, total, best_mult, best_tuple
 
 
