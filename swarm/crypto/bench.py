@@ -1751,6 +1751,24 @@ def measure_sha256_sixbit_word0_3round(sample_count=2):
 # the collapse extends to d=4.  If nonzero residual appears, there is a
 # diffusion distance threshold between d=3 and d=4 for weight 6.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. REDUNDANT WITH d=3: for word 0, d = r, so d=4 = 4 rounds.  Word 0
+#    ALREADY collapses at d=2 (word 0@2r = 0/906192) and d=3 (word 0@3r =
+#    0/906192, measured previous cycle).  d=4 is '4 rounds diffuse more than
+#    3' -- trivial monotonicity, not a new 'd=4 collapse' phenomenon.
+# 2. 'FIRST EXHAUSTIVE CHECK' MISLEADING: the d=3 exhaustive check (word
+#    0@3r = 0/906192) already established the collapse.  d=4 is redundant.
+# 3. FLOOR MEASUREMENT: sample_count=2 early exit is a detection floor.
+#    Weight-3 proves: quick (20 samples) = 0/4960, full (200 samples) = 1/4960
+#    (d=2).  '0 at 2 samples' hides real bias.
+# 4. CONFOUNDED: 'd=4 collapse' conflates d with absolute round count.  The
+#    collapse is 'enough rounds to fully diffuse' -- trivial diffusion property.
+# 5. ONLY WORD 0: words 1-3 at d=4 unmeasured.  'd=4 collapse' is word-0-only.
+#
+# Narrow measurement (this machine): 0/906192 biased (44.2s) -- matches A's
+# number but does NOT establish a novel 'd=4 collapse' (redundant with d=3,
+# floor measurement).
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
 # reports differential characteristics up to 4 rounds but not exhaustive
 # search at weight 6.
