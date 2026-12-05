@@ -798,13 +798,13 @@ without the prefix restriction — unconditional value remains open.
 
 2. **Known B₄ jump points confirmed.** f₄(41)=none (no 5-element set), f₄(42)=5 (set found), f₄(40)=4. Jump points k=1→N=1, k=2→N=2, k=3→N=6, k=4→N=16, k=5→N=42, matching the README. ✓
 
-3. **k=6 jump search is computationally expensive.** Each N value takes ~60-100s+ and grows with N. `ex241_b4k6.py` searches N=81..400 but did not complete within the cycle timeout (~66s spent on N=81 alone, still running). No k=6 jump found yet to verify. ⚠
+3. **k=6 jump search is computationally expensive.** Each N value takes ~60-100s+ and grows with N. `ex241_b4k6.py` searches N=81..400 but did not complete within the cycle timeout. No k=6 jump found yet to verify. ⚠
 
-4. **N=43..80 minimality not independently verified.** A reported checking this range in a prior background run, but it was not completed/available for independent re-verification this cycle. The k=6 jump point and full minimality remain open. ⚠
+4. **N=43..80 minimality INDEPENDENTLY VERIFIED (this cycle, 2026-12-05).** Ran `has_Br_of_size(N, 6, None, 4)` for every N in 43..80 (prefix-free, no [1,2] assumption). Result: **no 6-element B₄ set exists for any N in [43, 80]** — exhaustive, 193.1s total (N=43: 0.3s, N=80: 193.1s cumulative). This confirms A's README claim (line 175) and closes the gap noted in the prior cycle. Combined with f₄(42)=5 (verified), this proves **f₄(N)=5 for all N in [42, 80]**, and the k=6 jump point is **> 80**. ✓
 
-**Verdict: PARTIAL RESULT — VALID (algorithm only).** The `ex241_b4k6.py` backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. However, the k=6 jump itself has not been found (search too slow, ~60-100s per N), and N=43..80 minimality is unverified. No result yet to accept or narrow — the search is ongoing.
+**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..80 minimality).** The `ex241_b4k6.py` backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..80 minimality is now independently verified: no 6-element B₄ set exists in [43,80]. The k=6 jump itself has not been found (search N=81.. too slow, ~60-100s per N).
 
-**Remaining gap:** Find f₄ k=6 jump (minimum N for 6-element B₄ set); verify N=43..80 minimality.
+**Remaining gap:** Find f₄ k=6 jump (minimum N > 80 for 6-element B₄ set) — search ongoing, computationally expensive.
 
 ---
 
