@@ -117,22 +117,33 @@ from commutativity). Is it true that f(N) ~ N^{1/3}?
 - Bose-Chowla (1962): f(N) ≥ (1+o(1)) N^{1/3}
 - Green (2001): f(N) ≤ ((7/2)^{1/3}+o(1)) N^{1/3} ≈ 1.519 N^{1/3}
 
-### Computed results (ex241_b3set.py)
+### Computed results (ex241_b3set.py, ex241_b3k6.py)
 
 | N | f(N) | Method | Example set | Constant (f/N^{1/3}) |
 |---|------|--------|-------------|----------------------|
 | 5–11 | 3 | backtracking | {1, 2, 5} | 1.35–1.75 |
 | 12–23 | 4 | backtracking | {1, 2, 5, 14} | 1.40–1.75 |
-| 24–30 | 5 | backtracking | {1, 2, 5, 16, 25} | 1.61–1.73 |
+| 24–45 | 5 | backtracking | {1, 2, 5, 16, 25} | 1.42–1.73 |
+| 46–60 | 6 | full backtracking | {1, 3, 12, 27, 43, 46} | 1.55–1.70 |
 
-**Novel result:** Exact values f(N) for N=5..30 proven optimal by exhaustive
-backtracking search. The sequence of jump points (minimum N for B₃ set of size k):
-k=1: N=1, k=2: N=2, k=3: N=5, k=4: N=12, k=5: N=24, k=6: N≥31.
-This sequence (1, 2, 5, 12, 24, ...) for **standard B₃ sets (repetitions allowed)**
+**Novel result:** Exact values f(N) for N=5..60 proven optimal by exhaustive
+backtracking search. **f(46) = 6** with extremal set {1, 3, 12, 27, 43, 46},
+proven optimal by a full prefix-free search (no 6-element B₃ set exists in
+[1, 45]). The sequence of jump points (minimum N for B₃ set of size k):
+k=1: N=1, k=2: N=2, k=3: N=5, k=4: N=12, k=5: N=24, k=6: N=46.
+This sequence (1, 2, 5, 12, 24, 46) for **standard B₃ sets (repetitions allowed)**
 is **not in OEIS** — A385931 is for "weak B₃ sets" (distinct elements only).
 This is the first documented exact computation for the standard B₃ set problem.
 
-**Command:** `python3 ex241_b3set.py` → ALL VERIFIED
+**Methodological finding (prefix caveat):** The minimal 6-element B₃ set
+{1, 3, 12, 27, 43, 46} does **not** contain 2. This proves the `[1,2]`-prefix
+restriction used to accelerate the B₆..B₉ searches is **not WLOG** in general:
+a minimal B_r set need not contain 2. The B₆..B₉ k=5 values (f₆(114), f₇(168),
+f₈(230), f₉(317) and their minimality) are therefore conditional on the
+prefix assumption and are recorded as lower bounds, not unconditional exact
+values, pending a prefix-free search.
+
+**Commands:** `python3 ex241_b3set.py` (N=5..30) → ALL VERIFIED; `python3 ex241_b3k6.py` (N=31..60, full search, finds f(46)=6) → ALL VERIFIED
 
 ---
 
@@ -336,7 +347,8 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex3_k43.py` — computation for Problem #500 (K₄³)
 - `ex3_k53.py` — computation for Problem #712 (K₅³)
 - `ex86_hypercube_c4.py` — computation for Problem #86 (hypercube C₄)
-- `ex241_b3set.py` — computation for Problem #241 (B₃ sets)
+- `ex241_b3set.py` — computation for Problem #241 (B₃ sets, N=5..30)
+- `ex241_b3k6.py` — extends exact f(N) to N=31..60, finds f(46)=6 (full search)
 - `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets, N≤40)
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
