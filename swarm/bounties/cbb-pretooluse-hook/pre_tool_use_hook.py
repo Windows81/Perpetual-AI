@@ -95,7 +95,6 @@ def main() -> int:
     project_path = (
         payload.get("cwd")
         or payload.get("workspace")
-        or payload.get("cwd", "")
         or os.getcwd()
     )
 

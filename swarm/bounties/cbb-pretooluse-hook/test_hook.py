@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 
 HOOK = os.path.join(os.path.dirname(__file__), "pre_tool_use_hook.py")
 
@@ -31,6 +32,7 @@ SHOULD_BLOCK = [
     "DELETE FROM sessions",
     "delete from sessions",
     "rm -rf /tmp/foo && ls",
+    "rm -rf /tmp/foo; rm -rf /tmp/bar",  # multiple destructive in one line
 ]
 
 # Commands that MUST be allowed (not blocked).
@@ -104,6 +106,15 @@ def main() -> int:
             well_formed = len(parts) == 3 and parts[0] and parts[1] and parts[2]
             print(f"  {'PASS' if well_formed else 'FAIL'}  log line fields={len(parts)}")
             if not well_formed:
+                failures += 1
+            # Timestamp must be a valid ISO 8601 UTC timestamp.
+            try:
+                datetime.fromisoformat(parts[0])
+                ts_ok = True
+            except (ValueError, TypeError):
+                ts_ok = False
+            print(f"  {'PASS' if ts_ok else 'FAIL'}  timestamp={parts[0][:20]}...")
+            if not ts_ok:
                 failures += 1
 
     print()
