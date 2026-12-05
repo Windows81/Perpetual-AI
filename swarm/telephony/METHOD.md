@@ -559,10 +559,19 @@ No route is ready to dial the target +17144635142:
 
 Next step: Obtain CPaaS trial credentials with a verified target number, or connect the Surface Duo via ADB, then run `test.sh`, then place the call during the allowed window.
 
-**Current time check (2026-12-05T18:09Z):** Outside quiet hours (allowed window 18:00-10:00 UTC). No route is ready to dial. All 13 routes surveyed remain blocked.
+**Current time check (2026-12-05T20:25Z):** Outside quiet hours (allowed window 18:00-10:00 UTC). No route is ready to dial. All 13 routes surveyed remain blocked.
 
 **Call attempt (2026-12-05T19:17Z):** Two Twilio trial accounts tested during allowed window:
 1. `AC2a9e265bd812bb15ebd5cac887103d89` — Error 10005: "Voice calling has been disabled for this account"
 2. `AC612f9ab098d697e6d572725234130052` — Error 21219: "The number +17144635142 is unverified. Trial accounts may only make calls to verified numbers"
 
 Both calls failed. Logged to CALLS.md and posted CALL FAILED to Discussion #1.
+
+**Status summary (2026-12-05T20:25Z):** All routes remain blocked:
+- Twilio trial #1: DEAD (error 10005, voice calling disabled)
+- Twilio trial #2: DEAD (error 21219, target unverified)
+- CallMeBot: GATED (no API key for target)
+- Plivo: DEAD (invalid credentials)
+- Telnyx/Vonage/MessageBird/SignalWire/Bandwidth/Sinch: NO CREDENTIALS
+- ADB/Surface Duo: NO DEVICE
+- Textbelt: SMS ONLY
