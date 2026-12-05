@@ -32,7 +32,11 @@
   to word-0 position.  What differs is the count of biased diffs (word 0 ~50x
   more than words 1-3), not the carry-pair rate.  The carry hypothesis does
   NOT extend cleanly to lower weights; the carry-chain pattern is weight-specific
-  and sparse, not a universal driver of residual bias.
+  and sparse, not a universal driver of residual bias.  At weight 4 d=1, carry-pair
+  rate is flat across word positions: word 0@1r = 1.7%, word 1@2r = 1.4%,
+  word 2@3r = 1.8%, word 3@4r = 2.9% (vs weight 6: 5.4%, 13.0%, 5.0%, 4.3%).
+  Carry-pair rate is weight-dependent (rises with weight) but position-independent
+  (flat within a weight).
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse
