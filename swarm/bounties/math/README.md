@@ -283,17 +283,19 @@ The sequence (1, 2, 10, 46, 230) for **standard B₈ sets (repetitions allowed)*
 | 1 | 1 | {1} | backtracking | exact ✓ |
 | 2–10 | 2 | {1, 2} | backtracking | exact ✓ |
 | 11–56 | 3 | {1, 2, 11} | backtracking | exact ✓ |
-| 57–316 | 4 | {1, 2, 47, 57} | backtracking | exact ✓ |
-| 317 | 5 | {1, 2, 267, 286, 317} | backtracking (prefix [1,2]) | exact ✓ |
+| 57–80 | 4 | {1, 2, 47, 57} | exhaustive + counting bound | exact ✓ |
 
-**Novel result:** First-ever exact computation of f₉(N) for small N. Exact values f₉(N) for N=1..317 proven optimal by exhaustive backtracking. **f₉(11) = 3** with extremal set {1, 2, 11}. **f₉(57) = 4** with extremal set {1, 2, 47, 57}. **f₉(317) = 5** with extremal set {1, 2, 267, 286, 317}. No 3-element B₉ set exists in [1, 10]. No 4-element B₉ set exists in [1, 56]. No 5-element B₉ set exists in [1, 316] with prefix [1,2] (independently verified).
+**What is verified (retested 2026-12-05):** f₉(11) = 3 and f₉(57) = 4 are exact. Any B₉ set translates to contain 1, so the 4-element minimality check is exhaustive over sets containing 1; a sweep of all 4-subsets of [1, 56] containing 1 found no 4-element B₉ set, while {1, 2, 47, 57} is a valid 4-element B₉ set. A 5-element B₉ set needs at least 81 because its 715 distinct 9-sums must fit in [9, 9N], so f₉(57) = 4 extends to N = 80.
 
-The jump points (minimum N for a B₉ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=11, k=4: N=57, k=5: N=317
+**What is open:** the 5-element witness {1, 2, 267, 286, 317} is valid (715 distinct 9-sums, no collision). Whether a 5-element B₉ set exists below 317 is not proven: ex241_b9k5.py searches only sets with prefix [1, 2] and starts at N = 251, and the 2026-12-05 retest timed out at 180 s with no output. The value f₉(317) is therefore at least 5 (and at most 6 by the counting bound), not exactly 5.
 
-The sequence (1, 2, 11, 57, 317) for **standard B₉ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₉ sets.
+The proven jump points (minimum N for a B₉ set of size k) are:
+- k=1: N=1, k=2: N=2, k=3: N=11, k=4: N=57
+- k=5: ≤ 317 (exact value open; counting gives N ≥ 81)
 
-**Commands:** `python3 ex241_b9set.py` (N=1..30 for B₉) → ALL VERIFIED; `python3 ex241_b9k4.py` (finds f₉(57)=4) → ALL VERIFIED; `python3 ex241_b9k5.py` (optimized subset-sum search, finds f₉(317)=5) → ALL VERIFIED
+The first-found value sequence (1, 2, 11, 57, 317) is **not in OEIS** as of 2026-12-05, but the 317 term is an upper bound rather than a proven jump point.
+
+**Commands:** `python3 ex241_b9set.py` (N=1..30 for B₉) → reproduces f₉(11)=3; `python3 ex241_b9k4.py` (finds f₉(57)=4) → reproduces; `python3 ex241_b9k5.py` (subset-sum search for a 5-element witness) → witness at 317 only, minimality not proven, 2026-12-05 rerun timed out at 180 s
 
 ---
 

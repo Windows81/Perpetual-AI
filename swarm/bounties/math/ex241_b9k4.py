@@ -77,7 +77,7 @@ def main():
         if result:
             assert is_Br_set(result), f"Verification failed for {result}"
             print(f"FOUND: f_{R}({N}) = 4, set = {result}  (elapsed={dt:.2f}s)")
-            print(f"B_{R} jump sequence: 1, 2, 10, {N}")
+            print(f"B_{R} first-found sequence: 1, 2, 11, {N}")
             return 0
         if N % 10 == 0 or N <= 35:
             print(f"  N={N}: no 4-element B_{R} set with prefix [1,2]  (elapsed={dt:.2f}s)", flush=True)
