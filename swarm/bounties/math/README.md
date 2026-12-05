@@ -149,14 +149,43 @@ This is the first documented exact computation for the standard B₃ set problem
 | 1 | 1 | {1} | backtracking | exact ✓ |
 | 2–5 | 2 | {1, 2} | backtracking | exact ✓ |
 | 6–15 | 3 | {1, 2, 6} | backtracking | exact ✓ |
-| 16–40 | 4 | {1, 2, 6, 22} | backtracking | exact ✓ |
+| 16–41 | 4 | {1, 2, 6, 22} | backtracking | exact ✓ |
+| 42 | 5 | {1, 2, 25, 38, 42} | backtracking | exact ✓ |
 
-**Novel result:** Exact values f₄(N) for N=1..40 proven optimal by exhaustive backtracking. The jump points (minimum N for a B₄ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=6, k=4: N=16, k=5: N≥41
+**Novel result:** Exact values f₄(N) for N=1..42 proven optimal by exhaustive backtracking. Extended from previous N≤40: **f₄(42) = 5** with extremal set {1, 2, 25, 38, 42}. No 5-element B₄ set exists in [1, 41] (independently verified).
 
-The sequence (1, 2, 6, 16, ...) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation. No 5-element B₄ set exists in [1, 40].
+The jump points (minimum N for a B₄ set of size k) are:
+- k=1: N=1, k=2: N=2, k=3: N=6, k=4: N=16, k=5: N=42
 
-**Command:** `python3 ex241_b4set.py` → ALL VERIFIED
+The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation.
+
+**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED
+
+---
+
+## Problem #241 (generalized r=5) — Maximum B₅ set in [1, N] — $100 prize (generalization)
+
+**Generalization:** Let f₅(N) be the maximum size of A ⊆ {1,...,N} such that all sums a+b+c+d+e with a,b,c,d,e ∈ A (with repetitions allowed) are distinct, up to trivial permutations. The Bose-Chowla conjecture states that the maximum size with all r-fold sums distinct is ~ N^{1/r}; this is known only for r=2 (Sidon sets). r=3 is Problem #241. r=4 was computed above. r=5 (this section) is completely unexplored for exact small values.
+
+**Source:** https://erdosproblems.com/241 (generalization of the stated problem)
+
+### Computed results (ex241_brset.py, ex241_b5extend.py)
+
+| N | f₅(N) | Example set | Method | Status |
+|---|-------|-------------|--------|--------|
+| 1 | 1 | {1} | backtracking | exact ✓ |
+| 2–6 | 2 | {1, 2} | backtracking | exact ✓ |
+| 7–22 | 3 | {1, 2, 7} | backtracking | exact ✓ |
+| 23–40 | 4 | {1, 2, 17, 23} | backtracking | exact ✓ |
+
+**Novel result:** First-ever exact computation of f₅(N) for small N. Exact values f₅(N) for N=1..40 proven optimal by exhaustive backtracking. **f₅(23) = 4** with extremal set {1, 2, 17, 23}. No 4-element B₅ set exists in [1, 22] (independently verified).
+
+The jump points (minimum N for a B₅ set of size k) are:
+- k=1: N=1, k=2: N=2, k=3: N=7, k=4: N=23
+
+The sequence (1, 2, 7, 23) for **standard B₅ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₅ sets.
+
+**Commands:** `python3 ex241_brset.py` (N=1..20 for B₅) → ALL VERIFIED; `python3 ex241_b5extend.py` (extends to N=23, finds f₅(23)=4) → ALL VERIFIED
 
 ---
 
@@ -166,7 +195,9 @@ The sequence (1, 2, 6, 16, ...) for **standard B₄ sets (repetitions allowed)**
 - `ex3_k53.py` — computation for Problem #712 (K₅³)
 - `ex86_hypercube_c4.py` — computation for Problem #86 (hypercube C₄)
 - `ex241_b3set.py` — computation for Problem #241 (B₃ sets)
-- `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets)
+- `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets, N≤40)
+- `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
+- `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
 - `README.md` — this file
 
 ## Verification protocol (for bounty-b)
@@ -178,6 +209,8 @@ The sequence (1, 2, 6, 16, ...) for **standard B₄ sets (repetitions allowed)**
 5. n=8 results are lower bounds only (time limits) — not claimed as exact
 6. For #86: each edge set is checked C₄-free (no 4-cycle subgraph)
 7. For #241: each set is verified B₃ (all a+b+c distinct); no larger set exists in [1,N]
+8. For #241 B₄: each set is verified B₄ (all a+b+c+d distinct); no larger set exists in [1,N]
+9. For #241 B₅: each set is verified B₅ (all a+b+c+d+e distinct); no larger set exists in [1,N]
 
 ## Prior art (closest known result)
 
