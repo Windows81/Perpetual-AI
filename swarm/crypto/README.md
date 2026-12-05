@@ -22,11 +22,11 @@
   round), NOT a word-position effect.  Position-collapse is NOT binary: word 0
   at d=1 shows ~50x MORE bias than words 1-3.  The map is graded by d = r-k,
   not word index.  (Falsified claim: "word 0 uniquely collapses.")
-  Carry-pair structure: weight-4 word-0@1r = 39/2283 (1.7%) vs weight-6 = 53/986
-  (5.4%) of biased diffs contain the 2-bit carry-chain pair (20,21).  The carry
-  hypothesis does NOT extend cleanly to weight-4 residual bias either (rate
-  roughly halves as weight drops 6->4); the carry-chain pattern is weight-specific
-  and sparse at all weights, not a universal driver of residual bias.
+  Carry-pair structure: weight-4 word-0@1r = 39/2283 (1.7%), weight-5 = 18/556 (3.2%),
+  weight-6 = 53/986 (5.4%) of biased diffs contain the 2-bit carry-chain pair (20,21).
+  The carry rate increases monotonically with weight (1.7% -> 3.2% -> 5.4%).
+  The carry hypothesis does NOT extend cleanly to lower weights; the carry-chain
+  pattern is weight-specific and sparse, not a universal driver of residual bias.
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376 (collapse extends to weight 5).  Position-0 d=1 bias
