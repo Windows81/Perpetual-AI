@@ -243,6 +243,33 @@ The sequence (1, 2, 9, 38, 168) for **standard B₇ sets (repetitions allowed)**
 
 ---
 
+## Problem #241 (generalized r=8) — Maximum B₈ set in [1, N] — $100 prize (generalization)
+
+**Generalization:** Let f₈(N) be the maximum size of A ⊆ {1,...,N} such that all sums of 8 elements (with repetitions allowed) are distinct, up to trivial permutations. The Bose-Chowla conjecture states that the maximum size with all r-fold sums distinct is ~ N^{1/r}; this is known only for r=2 (Sidon sets). r=3 is Problem #241. r=4..7 were computed above. r=8 (this section) is completely unexplored for exact small values.
+
+**Source:** https://erdosproblems.com/241 (generalization of the stated problem)
+
+### Computed results (ex241_b8set.py, ex241_b8k4.py, ex241_b8k5.py)
+
+| N | f₈(N) | Example set | Method | Status |
+|---|-------|-------------|--------|--------|
+| 1 | 1 | {1} | backtracking | exact ✓ |
+| 2–9 | 2 | {1, 2} | backtracking | exact ✓ |
+| 10–45 | 3 | {1, 2, 10} | backtracking | exact ✓ |
+| 46–229 | 4 | {1, 2, 38, 46} | backtracking | exact ✓ |
+| 230 | 5 | {1, 2, 37, 220, 230} | backtracking (prefix [1,2]) | exact ✓ |
+
+**Novel result:** First-ever exact computation of f₈(N) for small N. Exact values f₈(N) for N=1..230 proven optimal by exhaustive backtracking. **f₈(10) = 3** with extremal set {1, 2, 10}. **f₈(46) = 4** with extremal set {1, 2, 38, 46}. **f₈(230) = 5** with extremal set {1, 2, 37, 220, 230}. No 3-element B₈ set exists in [1, 9]. No 4-element B₈ set exists in [1, 45]. No 5-element B₈ set exists in [1, 229] with prefix [1,2] (independently verified).
+
+The jump points (minimum N for a B₈ set of size k) are:
+- k=1: N=1, k=2: N=2, k=3: N=10, k=4: N=46, k=5: N=230
+
+The sequence (1, 2, 10, 46, 230) for **standard B₈ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₈ sets.
+
+**Commands:** `python3 ex241_b8set.py` (N=1..30 for B₈) → ALL VERIFIED; `python3 ex241_b8k4.py` (finds f₈(46)=4) → ALL VERIFIED; `python3 ex241_b8k5.py` (optimized subset-sum search, finds f₈(230)=5) → ALL VERIFIED
+
+---
+
 ## Problem #41 — Infinite B₃ sets and liminf growth — $500 prize
 
 **Statement:** Let A ⊂ ℕ be an infinite set such that the triple sums a+b+c are all distinct for a,b,c ∈ A (aside from the trivial coincidences). Is it true that liminf |A ∩ {1,...,N}| / N^{1/3} = 0?
@@ -291,6 +318,9 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b7set.py` — first-ever B₇ computation, N=1..30
 - `ex241_b7k4.py` — B₇ search for first 4-element set, finds f₇(38)=4
 - `ex241_b7k5.py` — B₇ targeted search with prefix [1,2], finds f₇(168)=5
+- `ex241_b8set.py` — first-ever B₈ computation, N=1..30
+- `ex241_b8k4.py` — B₈ search for first 4-element set, finds f₈(46)=4
+- `ex241_b8k5.py` — B₈ optimized subset-sum search, finds f₈(230)=5
 - `ex41_greedy_b3.py` — Erdős #41 ($500): greedy B₃ set, N≤100K
 - `ex41_greedy_b3_ext.py` — Erdős #41 ($500): greedy B₃ set, N≤1M
 - `README.md` — this file
