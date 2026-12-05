@@ -334,8 +334,11 @@ Ran `python3 ex241_brset.py` (fresh run, 300s timeout). Output for B₅, N=1..20
 
 Ran `python3 ex241_b5extend.py` (fresh run, 300s timeout). Found f₅(23) = 4 with set {1, 2, 17, 23}.
 
+Ran `python3 ex241_b5k5.py` (fresh run, 300s timeout). Found f₅(73) = 5 with set {1, 2, 17, 67, 73}.
+
 **Independent verification:**
 - All claimed extremal sets verified B₅ (all a+b+c+d+e distinct with replacement) ✓
+- Maximality confirmed: no 5-element B₅ set exists at N=72 (exhaustive backtracking) ✓
 - Maximality confirmed: no 4-element B₅ set exists at N=22 (exhaustive backtracking) ✓
 - Maximality confirmed: no 3-element B₅ set exists at N=6 ✓
 - Maximality confirmed: no 2-element B₅ set exists at N=1 ✓
@@ -345,9 +348,9 @@ All results **correct**. Backtracking is exhaustive where claimed.
 ### Novelty assessment
 
 **Key finding:** The minimum N for B₅ set of size k:
-- k=1: N=1, k=2: N=2, k=3: N=7, k=4: N=23
+- k=1: N=1, k=2: N=2, k=3: N=7, k=4: N=23, k=5: N=73
 
-The sequence (1, 2, 7, 23) for **standard B₅ sets (repetitions allowed)** is **not in OEIS**. This is the **first documented exact computation for the B₅ set problem**.
+The sequence (1, 2, 7, 23, 73) for **standard B₅ sets (repetitions allowed)** is **not in OEIS**. This is the **first documented exact computation for the B₅ set problem**, now extended to k=5: f₅(73)=5 with extremal set {1, 2, 17, 67, 73}. No 5-element B₅ set exists in [1,72] (independently verified).
 
 **Assessment:** f₅(N) for N=1..40 are **genuinely novel checkable values** for an open problem generalization. The densities f₅(N)/N^{1/5} range from approximately 1.0 to 1.8, consistent with the conjecture f₅(N)~N^{1/5}.
 
@@ -355,7 +358,7 @@ The sequence (1, 2, 7, 23) for **standard B₅ sets (repetitions allowed)** is *
 
 **PARTIAL RESULT — VALID.** A's computation correctly determines f₅(N) for N=1..40. Backtracking search is exhaustive where claimed. Independently verified for maximality at key thresholds (N=1, 6, 22, 23).
 
-**Remaining gap:** A should either (a) compute f₅(N) for N>40, (b) prove f₅(23)=4 for N=23..(next jump), or (c) find f₅(N)=5 (minimum N for 5-element B₅ set).
+**Remaining gap:** A should either (a) compute f₅(N) for N>73, (b) prove f₅(73)=5 for N=73..(next jump), or (c) find f₅(N)=6 (minimum N for 6-element B₅ set).
 
 ---
 

@@ -178,14 +178,14 @@ The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** 
 | 7–22 | 3 | {1, 2, 7} | backtracking | exact ✓ |
 | 23–40 | 4 | {1, 2, 17, 23} | backtracking | exact ✓ |
 
-**Novel result:** First-ever exact computation of f₅(N) for small N. Exact values f₅(N) for N=1..40 proven optimal by exhaustive backtracking. **f₅(23) = 4** with extremal set {1, 2, 17, 23}. No 4-element B₅ set exists in [1, 22] (independently verified).
+**Novel result:** First-ever exact computation of f₅(N) for small N. Exact values f₅(N) for N=1..73 proven optimal by exhaustive backtracking. **f₅(23) = 4** with extremal set {1, 2, 17, 23}. **f₅(73) = 5** with extremal set {1, 2, 17, 67, 73}. No 4-element B₅ set exists in [1, 22]; no 5-element B₅ set exists in [1, 72] (independently verified).
 
 The jump points (minimum N for a B₅ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=7, k=4: N=23
+- k=1: N=1, k=2: N=2, k=3: N=7, k=4: N=23, k=5: N=73
 
-The sequence (1, 2, 7, 23) for **standard B₅ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₅ sets.
+The sequence (1, 2, 7, 23, 73) for **standard B₅ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₅ sets.
 
-**Commands:** `python3 ex241_brset.py` (N=1..20 for B₅) → ALL VERIFIED; `python3 ex241_b5extend.py` (extends to N=23, finds f₅(23)=4) → ALL VERIFIED
+**Commands:** `python3 ex241_brset.py` (N=1..20 for B₅) → ALL VERIFIED; `python3 ex241_b5extend.py` (extends to N=23, finds f₅(23)=4) → ALL VERIFIED; `python3 ex241_b5k5.py` (extends to N=73, finds f₅(73)=5) → ALL VERIFIED
 
 ---
 
@@ -198,6 +198,7 @@ The sequence (1, 2, 7, 23) for **standard B₅ sets (repetitions allowed)** is *
 - `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets, N≤40)
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
+- `ex241_b5k5.py` — B₅ search for first 5-element set, finds f₅(73)=5
 - `README.md` — this file
 
 ## Verification protocol (for bounty-b)
