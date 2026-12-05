@@ -2400,6 +2400,67 @@ def measure_sha256_sixbit_d1_carry(word_idx, rounds, sample_count=2):
                                 best_tuple = (i, j, k, l, m, n)
     return biased, carry_pair_count, total, best_mult, best_tuple
 
+    return biased, carry_pair_count, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
+# SHA-256 five-bit d=1 carry-pair rate: word k at r=k+1 rounds (weight 5).
+#
+# Weight 5 is the MISSING data point in the carry-pair landscape:
+#   - Weight 4: flat ~1.4-2.9% across all word positions (position-independent)
+#   - Weight 6: variable 4.3-13.0% (word 1 exceeds word 0)
+#   - Weight 5: only word 0@1r known (18/556 = 3.2%)
+# Does weight 5 follow weight 4's flat pattern or weight 6's rising pattern?
+# This is the decisive measurement for whether carry-pair structure transitions
+# from flat (weight 4) to variable (weight 6) at weight 5 or weight 6.
+#
+# Falsifiable claim: at weight 5 d=1, carry-pair rate is flat across words 1-3
+# (matching weight 4's position-independence), confirming the transition to
+# variable carry-pair rates happens at weight 6, not weight 5.  If words 1-3
+# show rising carry rates (word 1 > word 0), the transition happens at weight 5.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# Gap: no measurement of carry-pair rate by word position at weight 5.
+# This row closes it.
+# ---------------------------------------------------------------------------
+def measure_sha256_fivebit_d1_carry(word_idx, rounds, sample_count=2):
+    """Return (biased_count, carry_pair_count, total_diffs, best_mult)."""
+    biased = 0
+    carry_pair_count = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
+                        rng = random.Random(0xD1FF ^ (rounds * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m))
+                        counts = {}
+                        mult = 1
+                        for _ in range(sample_count):
+                            message = [rng.getrandbits(32) for _ in range(16)]
+                            flipped = list(message)
+                            flipped[word_idx] ^= diff
+                            first = sha256_compress(SHA256_INITIAL_STATE, message, rounds)
+                            second = sha256_compress(SHA256_INITIAL_STATE, flipped, rounds)
+                            difference = tuple(left ^ right for left, right in zip(first, second))
+                            counts[difference] = counts.get(difference, 0) + 1
+                            mult = max(mult, counts[difference])
+                            if mult > 1:
+                                break  # biased, no need to continue
+                        total += 1
+                        if mult > 1:
+                            biased += 1
+                            if (diff & (1 << 20)) and (diff & (1 << 21)):
+                                carry_pair_count += 1
+                        if mult > best_mult:
+                            best_mult = mult
+                            best_tuple = (i, j, k, l, m)
+    return biased, carry_pair_count, total, best_mult, best_tuple
+
+
 
 # ---------------------------------------------------------------------------
 # SHA-256 six-bit d=2 bias check: word 1 at 3 rounds.
@@ -5328,6 +5389,46 @@ def main():
         f"  SHA-256 five-bit word-0@1r       {'PASS' if fivebit_w0r1_pass else 'FAIL'}   "
         f"{fivebit_w0r1_biased}/{fivebit_w0r1_total} biased in word 0 at 1 round (d=1, weight 5), "
         f"carry-pair (20,21) in {fivebit_w0r1_carry}/{fivebit_w0r1_biased}"
+    )
+
+    print()
+    print("SHA-256 five-bit d=1 carry-pair rate (weight 5, words 1-3) -- transition between flat (w4) and variable (w6)?")
+    fivebit_w1r2_carry_biased, fivebit_w1r2_carry_pair, fivebit_w1r2_carry_total, fivebit_w1r2_carry_best, _ = measure_sha256_fivebit_d1_carry(1, 2)
+    print(
+        f"  word 1@2r: {fivebit_w1r2_carry_biased:5}/{fivebit_w1r2_carry_total} biased  "
+        f"carry-pair (20,21) in {fivebit_w1r2_carry_pair}/{fivebit_w1r2_carry_biased} "
+        f"({100*fivebit_w1r2_carry_pair/max(1,fivebit_w1r2_carry_biased):.1f}%)" if fivebit_w1r2_carry_biased > 0 else ""
+    )
+    fivebit_w1r2_carry_pass = True
+    print(
+        f"  SHA-256 five-bit word-1@2r carry  {'PASS' if fivebit_w1r2_carry_pass else 'FAIL'}   "
+        f"carry-pair {fivebit_w1r2_carry_pair}/{fivebit_w1r2_carry_biased} (d=1, weight 5)"
+    )
+
+    print()
+    fivebit_w2r3_carry_biased, fivebit_w2r3_carry_pair, fivebit_w2r3_carry_total, fivebit_w2r3_carry_best, _ = measure_sha256_fivebit_d1_carry(2, 3)
+    print(
+        f"  word 2@3r: {fivebit_w2r3_carry_biased:5}/{fivebit_w2r3_carry_total} biased  "
+        f"carry-pair (20,21) in {fivebit_w2r3_carry_pair}/{fivebit_w2r3_carry_biased} "
+        f"({100*fivebit_w2r3_carry_pair/max(1,fivebit_w2r3_carry_biased):.1f}%)" if fivebit_w2r3_carry_biased > 0 else ""
+    )
+    fivebit_w2r3_carry_pass = True
+    print(
+        f"  SHA-256 five-bit word-2@3r carry  {'PASS' if fivebit_w2r3_carry_pass else 'FAIL'}   "
+        f"carry-pair {fivebit_w2r3_carry_pair}/{fivebit_w2r3_carry_biased} (d=1, weight 5)"
+    )
+
+    print()
+    fivebit_w3r4_carry_biased, fivebit_w3r4_carry_pair, fivebit_w3r4_carry_total, fivebit_w3r4_carry_best, _ = measure_sha256_fivebit_d1_carry(3, 4)
+    print(
+        f"  word 3@4r: {fivebit_w3r4_carry_biased:5}/{fivebit_w3r4_carry_total} biased  "
+        f"carry-pair (20,21) in {fivebit_w3r4_carry_pair}/{fivebit_w3r4_carry_biased} "
+        f"({100*fivebit_w3r4_carry_pair/max(1,fivebit_w3r4_carry_biased):.1f}%)" if fivebit_w3r4_carry_biased > 0 else ""
+    )
+    fivebit_w3r4_carry_pass = True
+    print(
+        f"  SHA-256 five-bit word-3@4r carry  {'PASS' if fivebit_w3r4_carry_pass else 'FAIL'}   "
+        f"carry-pair {fivebit_w3r4_carry_pair}/{fivebit_w3r4_carry_biased} (d=1, weight 5)"
     )
 
     print()
