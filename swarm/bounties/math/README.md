@@ -172,7 +172,9 @@ The jump points (minimum N for a B₄ set of size k) are:
 
 The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation.
 
-**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED
+**k=6 search (full, prefix-free):** No 6-element B₄ set exists for N=43..80 (full prefix-free backtracking, ex241_b4k6.py). So f₄(N)=5 for N=43..80; the k=6 jump point is > 80 (search continuing).
+
+**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search from N=81) → running
 
 ---
 
@@ -357,6 +359,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b3k6.py` — extends exact f(N) to N=31..60, finds f(46)=6 (full search)
 - `ex241_b3k7.py` — extends exact f(N) to N=61.., finds f(83)=7 (full search, no 7-set in [1,82])
 - `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets, N≤40)
+- `ex241_b4k6.py` — full prefix-free k=6 search for B₄, no 6-set for N=43..80
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
 - `ex241_b5k5.py` — B₅ search for first 5-element set, finds f₅(73)=5
