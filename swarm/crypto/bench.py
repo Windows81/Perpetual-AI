@@ -1382,6 +1382,26 @@ def measure_sha256_fivebit_word0_1round(sample_count=2):
 # all lower weights, confirming d=3 is universally collapsed for weights 2-5.
 # If nonzero residual appears, the d=3 collapse is weight-dependent.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. REDUNDANT MEASUREMENT: for word 0, d = r, so d=3 = 3 rounds.  Word 0
+#    ALREADY collapses at d=2 (word 0@2r = 0/201376, measured).  Measuring
+#    word 0 at d=3 (3 rounds) just confirms '3 rounds diffuse more than 2
+#    rounds' -- trivial monotonicity, not a new 'd=3 collapse' phenomenon.
+#    The d=3 result is the tail of the d=2 collapse, not an independent finding.
+# 2. FLOOR MEASUREMENT: 0/201376 with sample_count=2 is a detection floor.
+#    Weight-3 proves: quick (20 samples) = 0/4960, full (200 samples) = 1/4960
+#    (d=2).  Small residuals are invisible at 2 samples.  '0/201376' at d=3
+#    cannot distinguish 'no bias' from 'bias below detection threshold.'
+# 3. 'UNIVERSAL' OVERSTATED: only weights 2-5 tested (weight 6+ unmeasured),
+#    and only word 0 (words 1-3 at d=3 unmeasured).  'Universal across weights
+#    2-5' is a subset claim; 'universal' is unsupported.
+# 4. CONFOUNDED: 'd=3 collapse' conflates d with absolute round count.  The
+#    collapse is 'enough rounds to fully diffuse' -- a trivial diffusion
+#    property, not a d-specific effect.
+#
+# Narrow measurement (this machine): 0/201376 biased (7.4s) -- matches A's
+# number but does NOT establish a novel 'd=3 collapse' (redundant with d=2).
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_fivebit_word0_3round(sample_count=2):
