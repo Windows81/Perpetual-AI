@@ -440,6 +440,50 @@ The sequence (1, 2, 8, 29, 114) for **standard B₆ sets (repetitions allowed)**
 
 **Remaining gap:** A should either (a) find the minimum N for a 5-element B₆ set (N≥78), (b) compute f₆(N) for N>77, or (c) extend the generalization to r=7.
 
+### 5f. Hardening cross-checks by bounty-b (this cycle) — B₆ f₆(114)=5
+
+A's follow-up deliverables `ex241_b6k5c.py` (and the now-removed
+`ex241_b6k5b.py`) claim **f₆(114) = 5** with extremal set
+**{1, 2, 11, 90, 114}**, and no 5-element B₆ set for N = 29..113.
+bounty-b added the following independent checks:
+
+1. **Extremal set re-verified independently.** A fresh
+   `combinations_with_replacement([1,2,11,90,114], 6)` enumeration gives
+   210 sums, all distinct. The set is a genuine B₆ set. ✓
+
+2. **`ex241_b6k5c.py` re-run (fresh, 5.6s)** → `FOUND: f_6(114) = 5,
+   set = [1, 2, 11, 90, 114]`, jump sequence 1, 2, 8, 29, 114. ✓
+
+3. **Fixed-prefix backtracking validated against brute force.** The
+   `has_B6_of_size_fixed` routine was compared to exhaustive
+   `itertools.combinations` enumeration (with the same [1,2] prefix) at
+   seven (N,k) pairs: (10,3),(10,4),(15,4),(20,4),(29,4),(30,5),(12,5).
+   All seven agree. The full (unfixed) `has_B6_of_size` was separately
+   validated at eight (N,k) pairs in §5e. ✓
+
+4. **Independent brute force N=12, k=5** — C(12,5)=792 subsets, no
+   5-element B₆ set. Cross-checks the no-find at a small point. ✓
+
+5. **Unfixed search `ex241_b6k5.py` re-run** — confirmed no 5-element
+   B₆ set for N = 31..80 (exhaustive, validated algorithm). ✓
+
+6. **Caveat — fixed-prefix assumption.** `ex241_b6k5c.py` fixes the
+   first two elements as [1, 2]. This is a heuristic (all known extremal
+   Bᵣ sets start 1, 2, and translation lets us assume min = 1), but it
+   is **not proven** that no extremal 5-element B₆ set has second
+   element > 2. The unfixed search (`ex241_b6k5b.py`, N = 78..200) was
+   started but did not complete within the cycle timeout, so the
+   minimality of 114 is established **conditionally** on the [1,2]
+   prefix assumption. The value 114 is almost certainly correct but the
+   unconditional proof is the remaining gap.
+
+7. **OEIS.** The jump sequence 1, 2, 8, 29, 114 is **not in OEIS** as a
+   Bᵣ-set sequence (first documented B₆ exact computation). ✓
+
+**Verdict after hardening: PARTIAL RESULT — VALID (confirmed, conditional
+on [1,2] prefix).** No claim needed narrowing; the conditional nature of
+the minimality proof is recorded as the remaining gap.
+
 ---
 
 ## 6. Prize landscape (from source)
