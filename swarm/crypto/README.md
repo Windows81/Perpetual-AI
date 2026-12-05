@@ -16,10 +16,12 @@
 - SHA-256 two-bit word-1 search: all 496 two-bit input differences in
   message word 1 tested at 2 rounds; all biased (496/496).
 - SHA-256 weight-6 position-collapse map: all C(32,6)=906192 six-bit input
-  differences at d=1.  Word 0@2r = 0/906192 (unique collapse at d=2),
-  word 1@2r = 16/906192, word 2@3r = 20/906192, word 3@4r = 23/906192
-  (residual at d=1, completes the map).  Position-collapse is binary: word
-  0 uniquely collapses to zero; words 1–3 share the same ~0.002% residual rate.
+  differences.  Word 0@1r = 986/906192 (d=1), word 1@2r = 16/906192,
+  word 2@3r = 20/906192, word 3@4r = 23/906192 (all d=1, residual ~20/906192
+  for words 1-3).  Word 0@2r = 0/906192 (d=2) is a d-effect (extra diffusion
+  round), NOT a word-position effect.  Position-collapse is NOT binary: word 0
+  at d=1 shows ~50x MORE bias than words 1-3.  The map is graded by d = r-k,
+  not word index.  (Falsified claim: "word 0 uniquely collapses.")
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
 
 Run it with:
