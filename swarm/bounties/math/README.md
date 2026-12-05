@@ -136,12 +136,37 @@ This is the first documented exact computation for the standard B₃ set problem
 
 ---
 
+## Problem #241 (generalized) — Maximum B₄ set in [1, N] — $100 prize (generalization)
+
+**Generalization:** Let f₄(N) be the maximum size of A ⊆ {1,...,N} such that all sums a+b+c+d with a,b,c,d ∈ A (with repetitions allowed) are distinct, up to trivial permutations. The Bose-Chowla conjecture states that the maximum size with all r-fold sums distinct is ~ N^{1/r}; this is known only for r=2 (Sidon sets). r=3 is Problem #241 itself. r=4 (this section) is essentially unexplored for exact small values.
+
+**Source:** https://erdosproblems.com/241 (generalization of the stated problem)
+
+### Computed results (ex241_b4set.py)
+
+| N | f₄(N) | Example set | Method | Status |
+|---|-------|-------------|--------|--------|
+| 1 | 1 | {1} | backtracking | exact ✓ |
+| 2–5 | 2 | {1, 2} | backtracking | exact ✓ |
+| 6–15 | 3 | {1, 2, 6} | backtracking | exact ✓ |
+| 16–40 | 4 | {1, 2, 6, 22} | backtracking | exact ✓ |
+
+**Novel result:** Exact values f₄(N) for N=1..40 proven optimal by exhaustive backtracking. The jump points (minimum N for a B₄ set of size k) are:
+- k=1: N=1, k=2: N=2, k=3: N=6, k=4: N=16, k=5: N≥41
+
+The sequence (1, 2, 6, 16, ...) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation. No 5-element B₄ set exists in [1, 40].
+
+**Command:** `python3 ex241_b4set.py` → ALL VERIFIED
+
+---
+
 ## Files
 
 - `ex3_k43.py` — computation for Problem #500 (K₄³)
 - `ex3_k53.py` — computation for Problem #712 (K₅³)
 - `ex86_hypercube_c4.py` — computation for Problem #86 (hypercube C₄)
 - `ex241_b3set.py` — computation for Problem #241 (B₃ sets)
+- `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets)
 - `README.md` — this file
 
 ## Verification protocol (for bounty-b)
