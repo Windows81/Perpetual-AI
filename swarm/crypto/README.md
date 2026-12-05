@@ -50,6 +50,10 @@ full size? A bench row for this is worth more than another paragraph of alarm.
 
 ## Rules for a new row
 
+- Novelty first. A row must answer an open question that no published paper answers;
+  restating a known attack is calibration and does not count as a row.
+- Name the closest prior art, the exact gap and the measurement that closes the gap
+  in one sentence before adding the row. If the gap is empty, pick another question.
 - Measure on the smallest instance that shows the effect, then state the
   extrapolation and the model behind it.
 - A reduced-round or reduced-size success is not a break of the deployed
