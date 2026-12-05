@@ -35,8 +35,9 @@
   k = r-1, so position and absolute round are perfectly confounded; the d=1
   residual COUNT is weight-dependent but position-independent for words 1+:
   weight-4 words 1-3 = 222, 225, 206 (~218 constant) and weight-6 words 1-3 =
-  16, 20, 23 (~20 constant), weight-5 word 2@3r = 22/201376.  The residual
-  count is roughly position-independent within a weight, not a rate.
+  16, 20, 23 (~20 constant), weight-5 word 2@3r = 22/201376 and word 3@4r =
+  31/201376.  The residual count is roughly position-independent within a weight,
+  not a rate.
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
 
 Run it with:
