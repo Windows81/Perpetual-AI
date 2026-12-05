@@ -41,6 +41,12 @@
   with a dip at w1 (0%) vs w0 (3.2%).  At weight 6, carry-pair rate is variable
   (4.3-13.0%) with w1 exceeding w0.  The transition from flat (w4) to variable
   (w6) is NOT a simple step; weight 5 has its own rising structure.
+  At weight 3 d=1 (~4950 biased diffs/word, 200x more than weight 5),
+  carry-pair rate is 0.60-0.61% for ALL words 0-3 (exactly 30 carry-pair
+  diffs each) — extending the monotonic weight trend downward: 0.60% (w3)
+  < 1.7% (w4) < 3.2% (w5) < 5.4% (w6).  The exactly-30 invariant across
+  all four words is strong evidence of a deterministic structural quantity,
+  not Poisson noise (which would give 30±5.5 per word).
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse
