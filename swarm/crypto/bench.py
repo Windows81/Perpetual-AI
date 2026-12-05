@@ -1531,6 +1531,17 @@ def measure_sha256_sixbit_word1_3round(sample_count=2):
 # map is also binary (words 0-2 collapse; word 3 untested at d=2).  If a
 # non-zero residual appears, position interacts with d even at d=2.
 #
+# Decisive flaw in A's 'universal at d=2' claim: 0/906192 is a floor that
+# cannot distinguish 'position doesn't matter at d=2' from 'everything collapses
+# at 2+ absolute rounds regardless of position.'  The d=1 data already shows
+# position-dependence (word 0=986 vs words 1-3=16-23), so position DOES matter
+# at d=1.  At d=2, all three words (0@2r, 1@3r, 2@4r) show 0/906192, but
+# their absolute round counts differ (2, 3, 4) -- the collapse could be due to
+# absolute round count, not d or position.  To test position-dependence at d=2,
+# you'd need a measurement that detects non-zero bias (e.g. larger sample count).
+# With sample_count=2, everything collapses at d=2 regardless of position.
+# Closest prior art: Mendel et al., 'Finding SHA-2 Characteristics' (2009).
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_sixbit_word2_4round(sample_count=2):
