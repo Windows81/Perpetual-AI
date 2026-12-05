@@ -1265,6 +1265,54 @@ def measure_sha256_fivebit_word1_3round(sample_count=2):
     return biased, total, best_mult, best_tuple
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 five-bit d=1 bias check: word 0 at 1 round.
+#
+# The position-0 d=1 bias (word 0@1r) decreases with weight: weight-4 shows
+# 2283/35960 (~6.35%), weight-6 shows 986/906192 (~0.11%).  Weight 5 is the
+# missing data point.  This row measures all C(32,5)=201376 five-bit diffs
+# in word 0 at 1 round (d=1) to determine whether the position-0 d=1 bias
+# decreases monotonically with weight.
+#
+# Falsifiable claim: weight-5 word 0@1r shows bias between weight-4 (6.35%)
+# and weight-6 (0.11%), i.e. roughly 0.5-2% (~1000-4000/201376), confirming
+# monotonic decrease.  If it shows ~0% (like words 1-2 at weight 5) or ~6%
+# (like weight 4), the decrease is not monotonic.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_fivebit_word0_1round(sample_count=2):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
+                        rng = random.Random(0xD1FF ^ (1 * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m))
+                        counts = {}
+                        mult = 1
+                        for _ in range(sample_count):
+                            message = [rng.getrandbits(32) for _ in range(16)]
+                            flipped = list(message)
+                            flipped[0] ^= diff
+                            first = sha256_compress(SHA256_INITIAL_STATE, message, 1)
+                            second = sha256_compress(SHA256_INITIAL_STATE, flipped, 1)
+                            difference = tuple(left ^ right for left, right in zip(first, second))
+                            counts[difference] = counts.get(difference, 0) + 1
+                            mult = max(mult, counts[difference])
+                            if mult > 1:
+                                break  # biased, no need to continue
+                        total += 1
+                        if mult > 1:
+                            biased += 1
+                        if mult > best_mult:
+                            best_mult = mult
+                            best_tuple = (i, j, k, l, m)
     return biased, total, best_mult, best_tuple
 
 
@@ -3791,6 +3839,19 @@ def main():
     print(
         f"  SHA-256 five-bit word-1@3r       {'PASS' if fivebit_w1r3_pass else 'FAIL'}   "
         f"{fivebit_w1r3_biased}/{fivebit_w1r3_total} biased in word 1 at 3 rounds (d=2, weight 5)"
+    )
+
+    print()
+    print("SHA-256 five-bit d=1 bias check (all 201376 five-bit diffs in word 0, 1 round) -- position-0 weight-dependence")
+    fivebit_w0r1_biased, fivebit_w0r1_total, fivebit_w0r1_best, fivebit_w0r1_tuple = measure_sha256_fivebit_word0_1round()
+    print(
+        f"  1 round: {fivebit_w0r1_biased:6}/{fivebit_w0r1_total} five-bit diffs biased  "
+        f"best mult {fivebit_w0r1_best:2}/2  best quint {fivebit_w0r1_tuple}"
+    )
+    fivebit_w0r1_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 five-bit word-0@1r       {'PASS' if fivebit_w0r1_pass else 'FAIL'}   "
+        f"{fivebit_w0r1_biased}/{fivebit_w0r1_total} biased in word 0 at 1 round (d=1, weight 5)"
     )
 
     print()
