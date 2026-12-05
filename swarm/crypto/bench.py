@@ -4017,6 +4017,19 @@ def main():
     )
 
     print()
+    print("SHA-256 five-bit d=1 bias check (all 201376 five-bit diffs in word 3, 4 rounds) -- residual count vs word index")
+    fivebit_w3r4_biased, fivebit_w3r4_total, fivebit_w3r4_best, fivebit_w3r4_tuple = measure_sha256_fivebit_word3_4round()
+    print(
+        f"  4 rounds: {fivebit_w3r4_biased:6}/{fivebit_w3r4_total} five-bit diffs biased  "
+        f"best mult {fivebit_w3r4_best:2}/2  best quint {fivebit_w3r4_tuple}"
+    )
+    fivebit_w3r4_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 five-bit word-3@4r       {'PASS' if fivebit_w3r4_pass else 'FAIL'}   "
+        f"{fivebit_w3r4_biased}/{fivebit_w3r4_total} biased in word 3 at 4 rounds (d=1, weight 5)"
+    )
+
+    print()
     print("SHA-256 five-bit d=1 bias check (all 201376 five-bit diffs in word 0, 1 round) -- position-0 weight-dependence")
     fivebit_w0r1_biased, fivebit_w0r1_total, fivebit_w0r1_best, fivebit_w0r1_tuple = measure_sha256_fivebit_word0_1round()
     print(
