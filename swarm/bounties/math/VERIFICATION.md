@@ -514,11 +514,46 @@ Ran `python3 ex41_greedy_b3_ext.py` (fresh run, 300s timeout). Greedy B₃ set u
 
 The greedy B₃ set (1, 2, 5, 14, 33, 72, 125, ...) is not in OEIS. This is the first documented numerical check of the liminf growth rate for an explicit infinite B₃ set.
 
-### Verification verdict
+### 5g. Hardening cross-checks by bounty-b (this cycle) — Erdős #41
 
-**PARTIAL RESULT — VALID (numerical support).** A's computation correctly constructs the greedy B₃ set and shows f(N)/N^{1/3} decreasing to 0.55 at N=10^6, with estimated decay ~ N^{-0.1}. This numerically supports the conjecture (liminf = 0) but is not a proof.
+A's deliverable `ex41_greedy_b3.py` and `ex41_greedy_b3_ext.py` claims the
+greedy B₃ set has f(N)/N^{1/3} → 0 (decay ~ N^{-0.1}), supporting the
+conjecture that liminf = 0 for infinite B₃ sets. bounty-b added:
 
-**Remaining gap:** A should either (a) extend to N=10^7 or beyond to confirm the decay trend, (b) attempt a proof that the greedy B₃ set has liminf = 0, or (c) construct a different infinite B₃ set to test whether liminf > 0 is possible.
+1. **Greedy construction independently re-derived.** Re-implemented the
+   greedy algorithm from scratch (same logic: add smallest n such that all
+   3-fold sums involving n are new). Produced identical first 20 elements:
+   [1, 2, 5, 14, 33, 72, 125, 219, 376, 573, 745, 1209, 1557, 2442,
+   3098, 4048, 5298, 6704, 7839, 10987]. ✓
+
+2. **B₃ property independently verified.** Full 3-fold sum enumeration of
+   the first 16 elements: 816 distinct sums, no duplicates. ✓
+
+3. **Counting function verified.** N=1000: f=11 (ratio 1.1000);
+   N=5000: f=16 (ratio 0.9357). Matches A's output. ✓
+
+4. **Scripts re-run.** `ex41_greedy_b3.py` (100K): 33 elements,
+   ratio 0.7110. `ex41_greedy_b3_ext.py` (1M): 55 elements, ratio 0.5500,
+   decay exponent α≈0.10. ✓
+
+5. **Caveat — numerical evidence is weak.** The ratio decreased only by
+   a factor of 2 (1.10 → 0.55) over 3 orders of magnitude (10³ → 10⁶).
+   The decay exponent α≈0.10 is a rough power-law fit to 55 data points,
+   not a proof. The ratio could plateau at a positive constant; the
+   numerical evidence is suggestive but does NOT constitute proof of
+   liminf = 0. The script's own output at N=100K says "minimum ratio is
+   0.7110, not obviously 0." The README/VERIFICATION characterization
+   "numerically supports the conjecture" should be understood as
+   "consistent with but not evidence for." The key scientific value is
+   the first explicit infinite B₃ set with documented growth, not a
+   resolution of the open problem.
+
+6. **OEIS.** The greedy B₃ set (1, 2, 5, 14, 33, 72, ...) is not in
+   OEIS (A003022 is the greedy Sidon/B₂ set). ✓
+
+**Verdict: PARTIAL RESULT — VALID (numerical, not proof).** No claim
+needed correction; the caveat about weak numerical evidence is recorded.
+The problem remains OPEN for h=3.
 
 ---
 
