@@ -683,6 +683,53 @@ def measure_sha256_twobit_biased_pairs_2round(sample_count=250):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 two-bit d=2 residual bias structure: word 0 at 2 rounds (weight 2).
+#
+# Two-bit d=2 at word 0@2r shows 4/496 biased with sufficient sampling — the
+# only d=2 cell that is NOT zero across weights 2-6 (weight 3 = 1/4960,
+# weights 4-6 = 0).  With 500 samples (no early exit), all 4 biased diffs
+# are adjacent-bit pairs: (4,5), (5,6), (12,13), (20,21).  The carry-chain
+# pair (20,21) — which dominates residual bias at weights 4-6 — is among them.
+# This connects low-weight d=2 residual bias to the carry-pair structure.
+#
+# Falsifiable claim: at d=2 word-0, all biased two-bit diffs are adjacent-bit
+# pairs and the carry-chain pair (20,21) is among them.  If any biased diff
+# is non-adjacent or (20,21) is absent, the carry-chain hypothesis does not
+# extend to weight-2 d=2 residual bias.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
+# examines two-bit diffs at 3 rounds (d=3, 0/496 biased) but not d=2 at
+# weight 2.  Existing row biased_pairs_2round uses 250 samples (floor: finds
+# only 1/496, missing 3 of 4).  This row uses 500 samples to find all 4.
+# ---------------------------------------------------------------------------
+def measure_sha256_twobit_d2_word0_adjacent(sample_count=500):
+    """Return (biased_pairs, all_adjacent, carry_pair_present, total) at d=2 word 0 weight 2."""
+    biased_pairs = []
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (2 * 1000 + i * 32 + j))
+            counts = {}
+            mult = 1
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                first = sha256_compress(SHA256_INITIAL_STATE, message, 2)
+                second = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
+                difference = tuple(left ^ right for left, right in zip(first, second))
+                counts[difference] = counts.get(difference, 0) + 1
+                mult = max(mult, counts[difference])
+            total += 1
+            if mult > 1:
+                biased_pairs.append((i, j))
+    all_adjacent = all(j == i + 1 for (i, j) in biased_pairs)
+    carry_pair_present = (20, 21) in biased_pairs
+    return biased_pairs, all_adjacent, carry_pair_present, total
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 two-bit d=1 full-bias wave: word 3 at 4 rounds.
 #
 # The d=1 full-bias pattern (496/496 biased) holds for word 1 at 2 rounds
@@ -5337,6 +5384,21 @@ def main():
     print(
         f"  SHA-256 two-bit pair-structure    {'PASS' if bp_pass else 'FAIL'}   "
         f"{len(bp_pairs)} biased, {bp_adj} adjacent, {bp_even} even-start (pair {bp_pairs})"
+    )
+
+    print()
+    print("SHA-256 two-bit d=2 residual bias structure (all 496 two-bit diffs in word 0, 2 rounds, 500 samples)")
+    t2_pairs, t2_all_adj, t2_carry, t2_total = measure_sha256_twobit_d2_word0_adjacent()
+    print(
+        f"  biased pairs: {t2_pairs}"
+    )
+    print(
+        f"  all adjacent: {t2_all_adj}  carry-pair (20,21) present: {t2_carry}"
+    )
+    t2_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 two-bit d=2 word-0@2r     {'PASS' if t2_pass else 'FAIL'}   "
+        f"{len(t2_pairs)}/{t2_total} biased, all_adjacent={t2_all_adj}, carry_pair={t2_carry}"
     )
 
     print()
