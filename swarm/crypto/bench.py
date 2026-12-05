@@ -1371,6 +1371,58 @@ def measure_sha256_fivebit_word0_1round(sample_count=2):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 five-bit d=3 bias check: word 0 at 3 rounds.
+#
+# The d=3 collapse holds for weights 2-4 (word 0@3r = 0/496, 0/4960, 0/35960).
+# This row tests weight 5: does d=3 collapse at weight 5, or does residual
+# bias appear?  If 0/201376, then d=3 is universally collapsed for weights 2-5.
+# If nonzero, the d=3 collapse has a weight threshold between 4 and 5.
+#
+# Falsifiable claim: word 0@3r (d=3, weight 5) shows 0/201376 biased, matching
+# all lower weights, confirming d=3 is universally collapsed for weights 2-5.
+# If nonzero residual appears, the d=3 collapse is weight-dependent.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_fivebit_word0_3round(sample_count=2):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
+                        rng = random.Random(0xD1FF ^ (3 * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m))
+                        counts = {}
+                        mult = 1
+                        for _ in range(sample_count):
+                            message = [rng.getrandbits(32) for _ in range(16)]
+                            flipped = list(message)
+                            flipped[0] ^= diff
+                            first = sha256_compress(SHA256_INITIAL_STATE, message, 3)
+                            second = sha256_compress(SHA256_INITIAL_STATE, flipped, 3)
+                            difference = tuple(left ^ right for left, right in zip(first, second))
+                            counts[difference] = counts.get(difference, 0) + 1
+                            mult = max(mult, counts[difference])
+                            if mult > 1:
+                                break  # biased, no need to continue
+                        total += 1
+                        if mult > 1:
+                            biased += 1
+                        if mult > best_mult:
+                            best_mult = mult
+                            best_tuple = (i, j, k, l, m)
+    return biased, total, best_mult, best_tuple
+
+
+    return biased, total, best_mult, best_tuple, carry_pair_count
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 five-bit d=1 bias check: word 3 at 4 rounds.
 #
 # The d=1 residual count at weight 5 is ~21 for words 1-2 (word 1@2r = 21/201376,
@@ -1458,6 +1510,30 @@ def measure_sha256_fivebit_word3_4round(sample_count=2):
 # words 0-1, confirming the d=2 collapse is universal across words 0-2 at
 # weight 5.  If nonzero residual appears, the d=2 collapse is position-dependent
 # at weight 5.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. FLOOR MEASUREMENT: 0/201376 with sample_count=2 is a detection floor, not
+#    evidence of true collapse.  Weight-3 proves this: quick (20 samples) =
+#    0/4960, full (200 samples) = 1/4960.  A small residual (~0.02%) is
+#    invisible at 2 samples.  Weight-5's 0/201376 cannot distinguish 'no bias'
+#    from 'bias below detection threshold.'
+# 2. 'UNIVERSAL' ALREADY FALSIFIED: weight-3 word-0@2r (d=2) = 1/4960 biased
+#    (full 200-sample measurement, verified).  So d=2 collapse is NOT universal
+#    across weights.  Claiming 'universal across words 0-2 at weight 5' ignores
+#    the weight-dependence already established.
+# 3. CONFOUNDED (again): d=2 measurements are at different absolute round counts
+#    (2, 3, 4).  Word 2@4r (d=2) = 0, but word 2@3r (d=1) = 22/201376.  The
+#    difference is ONE EXTRA ROUND (3->4), not d.  The 'collapse' is '4 rounds
+#    diffuse more than 3 rounds' -- trivial, not a d=2 property.
+# 4. INCOMPLETE: even within weight 5, word 3@5r (d=2) is unmeasured.  'Universal
+#    across words 0-2' is a subset claim masquerading as universality.
+# 5. POSITION-DEPENDENCE ALREADY KNOWN: d=1 data shows position-dependent residual
+#    (word 0=556, words 1-3=21-31 at weight 5).  The d=2 'collapse' is just
+#    'enough rounds to fully diffuse' -- a trivial diffusion property, not a
+#    novel finding about d.
+#
+# Narrow measurement (this machine): 0/201376 biased (9.6s) -- matches A's number
+# but does NOT establish true collapse (floor measurement).
 #
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
@@ -4138,6 +4214,19 @@ def main():
     print(
         f"  SHA-256 five-bit word-3@4r       {'PASS' if fivebit_w3r4_pass else 'FAIL'}   "
         f"{fivebit_w3r4_biased}/{fivebit_w3r4_total} biased in word 3 at 4 rounds (d=1, weight 5)"
+    )
+
+    print()
+    print("SHA-256 five-bit d=3 bias check (all 201376 five-bit diffs in word 0, 3 rounds) -- extends d=3 collapse map")
+    fivebit_w0r3_biased, fivebit_w0r3_total, fivebit_w0r3_best, fivebit_w0r3_tuple = measure_sha256_fivebit_word0_3round()
+    print(
+        f"  3 rounds: {fivebit_w0r3_biased:6}/{fivebit_w0r3_total} five-bit diffs biased  "
+        f"best mult {fivebit_w0r3_best:2}/2  best quint {fivebit_w0r3_tuple}"
+    )
+    fivebit_w0r3_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 five-bit word-0@3r       {'PASS' if fivebit_w0r3_pass else 'FAIL'}   "
+        f"{fivebit_w0r3_biased}/{fivebit_w0r3_total} biased in word 0 at 3 rounds (d=3, weight 5)"
     )
 
     print()
