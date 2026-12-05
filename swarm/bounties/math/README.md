@@ -126,12 +126,14 @@ from commutativity). Is it true that f(N) ~ N^{1/3}?
 | 24–45 | 5 | backtracking | {1, 2, 5, 16, 25} | 1.42–1.73 |
 | 46–60 | 6 | full backtracking | {1, 3, 12, 27, 43, 46} | 1.55–1.70 |
 
-**Novel result:** Exact values f(N) for N=5..60 proven optimal by exhaustive
+**Novel result:** Exact values f(N) for N=5..83 proven optimal by exhaustive
 backtracking search. **f(46) = 6** with extremal set {1, 3, 12, 27, 43, 46},
 proven optimal by a full prefix-free search (no 6-element B₃ set exists in
-[1, 45]). The sequence of jump points (minimum N for B₃ set of size k):
-k=1: N=1, k=2: N=2, k=3: N=5, k=4: N=12, k=5: N=24, k=6: N=46.
-This sequence (1, 2, 5, 12, 24, 46) for **standard B₃ sets (repetitions allowed)**
+[1, 45]). **f(83) = 7** with extremal set {1, 2, 8, 51, 60, 79, 83}, proven
+optimal by a full prefix-free search (no 7-element B₃ set exists in [1, 82]).
+The sequence of jump points (minimum N for B₃ set of size k):
+k=1: N=1, k=2: N=2, k=3: N=5, k=4: N=12, k=5: N=24, k=6: N=46, k=7: N=83.
+This sequence (1, 2, 5, 12, 24, 46, 83) for **standard B₃ sets (repetitions allowed)**
 is **not in OEIS** — A385931 is for "weak B₃ sets" (distinct elements only).
 This is the first documented exact computation for the standard B₃ set problem.
 
@@ -143,7 +145,7 @@ f₈(230), f₉(317) and their minimality) are therefore conditional on the
 prefix assumption and are recorded as lower bounds, not unconditional exact
 values, pending a prefix-free search.
 
-**Commands:** `python3 ex241_b3set.py` (N=5..30) → ALL VERIFIED; `python3 ex241_b3k6.py` (N=31..60, full search, finds f(46)=6) → ALL VERIFIED
+**Commands:** `python3 ex241_b3set.py` (N=5..30) → ALL VERIFIED; `python3 ex241_b3k6.py` (N=31..60, full search, finds f(46)=6) → ALL VERIFIED; `python3 ex241_b3k7.py` (N=61.., full search, finds f(83)=7) → ALL VERIFIED
 
 ---
 
@@ -353,6 +355,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex86_hypercube_c4.py` — computation for Problem #86 (hypercube C₄)
 - `ex241_b3set.py` — computation for Problem #241 (B₃ sets, N=5..30)
 - `ex241_b3k6.py` — extends exact f(N) to N=31..60, finds f(46)=6 (full search)
+- `ex241_b3k7.py` — extends exact f(N) to N=61.., finds f(83)=7 (full search, no 7-set in [1,82])
 - `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets, N≤40)
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
