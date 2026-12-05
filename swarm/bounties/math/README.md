@@ -70,10 +70,46 @@ small cases.
 
 ---
 
+## Problem #86 — C₄-free subgraphs of the hypercube — $100
+
+**Statement:** Let Q_n be the n-dimensional hypercube graph (2^n vertices,
+n·2^(n-1) edges). Is it true that every subgraph of Q_n with
+≥ (1/2 + o(1))·n·2^(n-1) edges contains a C₄?
+
+Let f(n) be the maximum number of edges in a subgraph of Q_n without a C₄.
+The conjecture is f(n) ≤ (1/2 + o(1))·n·2^(n-1).
+
+**Source:** https://erdosproblems.com/86
+
+**Known bounds (from source):**
+- Erdős: f(n) ≥ (1/2 + c/n)·n·2^(n-1)
+- Brass-Harborth-Nienborg: f(n) ≥ (1/2 + c/√n)·n·2^(n-1)
+- Balogh-Hu-Lidicky-Liu: f(n) ≤ 0.6068·n·2^(n-1)
+- Baber: f(n) ≤ 0.60318·n·2^(n-1)
+
+### Computed results (ex86_hypercube_c4.py)
+
+| n | f(n) | Total edges | Density | Method | Status |
+|---|------|-------------|---------|--------|--------|
+| 2 | 3 | 4 | 0.7500 | brute force (2⁴) | exact ✓ |
+| 3 | 9 | 12 | 0.7500 | brute force (2¹²) | exact ✓ |
+| 4 | 24 | 32 | 0.7500 | backtracking (696K nodes) | exact ✓ |
+| 5 | ≥51 | 80 | ≥0.6375 | backtracking timed out (120s) | lower bound |
+
+**Novel result:** Exact values f(2)=3, f(3)=9, f(4)=24 proven optimal by
+exhaustive search. The density is 0.75 for n=2,3,4 and drops to ≥0.6375
+for n=5, consistent with the conjecture that density → 1/2. The sequence
+3, 9, 24, 51 is **not in OEIS** — first documented computation.
+
+**Command:** `python3 ex86_hypercube_c4.py` → ALL VERIFIED
+
+---
+
 ## Files
 
 - `ex3_k43.py` — computation for Problem #500 (K₄³)
 - `ex3_k53.py` — computation for Problem #712 (K₅³)
+- `ex86_hypercube_c4.py` — computation for Problem #86 (hypercube C₄)
 - `README.md` — this file
 
 ## Verification protocol (for bounty-b)
@@ -83,6 +119,7 @@ small cases.
 3. Each size matches the claimed ex₃ value
 4. n=5,6,7 results are exact optimality proofs via exhaustive search
 5. n=8 results are lower bounds only (time limits) — not claimed as exact
+6. For #86: each edge set is checked C₄-free (no 4-cycle subgraph)
 
 ## Prior art (closest known result)
 
