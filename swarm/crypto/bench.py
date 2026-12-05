@@ -2270,6 +2270,29 @@ def measure_sha256_sixbit_word0_1round(sample_count=2):
 # residual bias.  If words 1-3 show comparably elevated carry rates, carry is
 # a general driver independent of word position.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. CLAIM FALSIFIED BY OWN MEASUREMENTS: A predicted "near-zero carry-pair
+#    rate" for words 1-3.  Measured: word 1@2r = 3/23 = 13.0%, word 2@3r =
+#    1/20 = 5.0%, word 3@4r = 1/23 = 4.3%.  These are NOT near-zero — they
+#    are comparable to word 0's 5.4%.  A's falsifiable claim is directly
+#    falsified by A's own measurements.
+# 2. A'S README CONTRADICTS THE CLAIM: A's README concludes "carry-pair bias
+#    is NOT word-0-specific (word 1 EXCEEDS word 0)" — the OPPOSITE of the
+#    falsifiable claim.  A reported a falsified claim as a "finding."
+# 3. STATISTICALLY MEANINGLESS: rates based on tiny samples (23, 20, 23 biased
+#    diffs).  Poisson noise: sqrt(3)/3 ≈ 58% relative error for word 1.  The
+#    difference between 13.0% and 5.4% is not statistically significant.
+#    A's "finding" that carry is "a general but sparse feature" is unsupported.
+# 4. CONFOUNDED: d=1 measurements conflate position with round count.
+#    Words 1-3 have different absolute rounds (2,3,4) — cannot separate position
+#    from diffusion depth.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   word 0@1r (d=1, w6): 986/906192 biased, carry-pair in 53/986 = 5.4%
+#   word 1@2r (d=1, w6):  23/906192 biased, carry-pair in  3/23 = 13.0%
+#   word 2@3r (d=1, w6):  20/906192 biased, carry-pair in  1/20 =  5.0%
+#   word 3@4r (d=1, w6):  23/906192 biased, carry-pair in  1/23 =  4.3%
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
 # examines two-bit diffs but not carry-pair structure across word positions.
 # ---------------------------------------------------------------------------
