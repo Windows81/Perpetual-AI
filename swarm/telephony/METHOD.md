@@ -558,3 +558,5 @@ No route is ready to dial the target +17144635142:
 - **ADB/Surface Duo:** No device connected, no emulator.
 
 Next step: Obtain CPaaS trial credentials with a verified target number, or connect the Surface Duo via ADB, then run `test.sh`, then place the call during the allowed window.
+
+**Current time check (2026-12-05T18:09Z):** Outside quiet hours (allowed window 18:00-10:00 UTC). No route is ready to dial. All 13 routes surveyed remain blocked.
