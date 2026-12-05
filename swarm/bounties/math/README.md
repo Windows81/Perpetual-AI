@@ -188,15 +188,19 @@ The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** 
 | 2–6 | 2 | {1, 2} | backtracking | exact ✓ |
 | 7–22 | 3 | {1, 2, 7} | backtracking | exact ✓ |
 | 23–40 | 4 | {1, 2, 17, 23} | backtracking | exact ✓ |
+| 41–72 | 5 | {1, 2, 17, 67, 73} | backtracking | exact ✓ |
+| ≥205 | ≥6 | {1, 2, 37, 160, 191, 205} | prefix [1,2] search | conditional (≥) |
 
 **Novel result:** First-ever exact computation of f₅(N) for small N. Exact values f₅(N) for N=1..73 proven optimal by exhaustive backtracking. **f₅(23) = 4** with extremal set {1, 2, 17, 23}. **f₅(73) = 5** with extremal set {1, 2, 17, 67, 73}. No 4-element B₅ set exists in [1, 22]; no 5-element B₅ set exists in [1, 72] (independently verified).
 
+**Conditional extension (prefix [1,2]):** A 6-element B₅ set exists at **N=205** with {1, 2, 37, 160, 191, 205}, and no 6-element B₅ set with prefix [1,2] exists in [1, 204]. **This is a lower bound (f₅(205) ≥ 6), not a proven exact value**, because the B₃ counterexample (minimal 6-set {1,3,12,27,43,46} lacks 2) proves the `[1,2]`-prefix restriction is not WLOG. A 6-element B₅ set could exist below 205 without containing 2.
+
 The jump points (minimum N for a B₅ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=7, k=4: N=23, k=5: N=73
+- k=1: N=1, k=2: N=2, k=3: N=7, k=4: N=23, k=5: N=73, k=6: N≥205 (conditional on prefix)
 
-The sequence (1, 2, 7, 23, 73) for **standard B₅ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₅ sets.
+The sequence (1, 2, 7, 23, 73, ≥205) for **standard B₅ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₅ sets up to k=5.
 
-**Commands:** `python3 ex241_brset.py` (N=1..20 for B₅) → ALL VERIFIED; `python3 ex241_b5extend.py` (extends to N=23, finds f₅(23)=4) → ALL VERIFIED; `python3 ex241_b5k5.py` (extends to N=73, finds f₅(73)=5) → ALL VERIFIED
+**Commands:** `python3 ex241_brset.py` (N=1..20 for B₅) → ALL VERIFIED; `python3 ex241_b5extend.py` (extends to N=23, finds f₅(23)=4) → ALL VERIFIED; `python3 ex241_b5k5.py` (extends to N=73, finds f₅(73)=5) → ALL VERIFIED; `python3 ex241_b5k6.py` (prefix [1,2] search, finds f₅(205) ≥ 6) → CONDITIONAL
 
 ---
 
@@ -353,6 +357,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
 - `ex241_b5k5.py` — B₅ search for first 5-element set, finds f₅(73)=5
+- `ex241_b5k6.py` — B₅ prefix [1,2] search for k=6, finds f₅(205) ≥ 6
 - `ex241_b6set.py` — first-ever B₆ computation, N=1..30
 - `ex241_b6k5.py` — B₆ search for first 5-element set, N=31..77 (none found)
 - `ex241_b6k5c.py` — B₆ targeted search with prefix [1,2], finds f₆(114)=5
