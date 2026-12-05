@@ -2598,6 +2598,29 @@ def measure_sha256_fourbit_word2_4round(sample_count=5):
 # the floor critique is validated for weight 4 and the d=2 collapse map needs
 # revision.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. 50 SAMPLES IS NOT COMPARABLE DEPTH: weight-3 floor/full comparison used
+#    20 samples (quick) vs 200 samples (full) - 10x ratio.  Weight-4 uses
+#    5 vs 50 - also 10x, but the ABSOLUTE depth is 1/4 of weight-3 full depth.
+#    Weight-3 bias was 1/4960 (0.02%).  At 50 samples, expected collisions
+#    for a 0.02% bias is near zero.  50 samples is still a FLOOR, just a
+#    slightly higher one.
+# 2. WEIGHT-3 ALREADY FALSIFIES UNIVERSAL COLLAPSE: weight-3 word-0@2r (d=2)
+#    = 1/4960 (full 200 samples).  d=2 collapse is NOT universal across
+#    weights.  Finding 0 at weight-4 doesn't prove "genuine collapse" - it
+#    likely means residual bias at weight-4 is SMALLER (more diffusion) and
+#    needs EVEN MORE samples to detect.
+# 3. ABSENCE OF EVIDENCE != EVIDENCE OF ABSENCE: 0/35960 at 50 samples is
+#    consistent with BOTH "no bias" AND "bias below 50-sample detection
+#    threshold."  The null hypothesis (small residual bias) is equally
+#    supported.
+# 4. BUDGET CONSTRAINT ADMITS INSUFFICIENCY: A's own comment notes 200
+#    samples = 134s (over budget).  The depth needed to match weight-3's
+#    full measurement IS known and A admits it's not reached.
+#
+# Narrow measurement (this machine): 0/35960 at 50 samples (20.2s) -- matches
+# A's number but does NOT falsify the floor critique (insufficient depth).
+#
 # Closest prior art: crypto-b's weight-3 floor/full comparison (0/4960 at 20
 # samples vs 1/4960 at 200 samples) and Mendel et al. (2009).
 # ---------------------------------------------------------------------------
