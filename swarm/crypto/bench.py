@@ -2736,6 +2736,23 @@ def measure_sha256_fourbit_word0_2round_50(sample_count=50):
 # words 0-2 and completing the d=2 collapse map for weight 4.  If non-zero,
 # the d=2 collapse is position-dependent at weight 4.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. COMPLETED MAP IS A MAP OF FLOORS: all four cells (words 0-3) are
+#    sample_count=5 early-exit measurements (0/35960 each).  Weight-3 proves
+#    '0 at quick samples' hides real bias: quick (20 samples) = 0/4960, full
+#    (200 samples) = 1/4960 (d=2).  The 'complete four-word map' is four
+#    detection floors, not four true collapses.
+# 2. 'UNIVERSAL' FALSE ACROSS WEIGHTS: weight-3 word-0@2r (d=2) = 1/4960
+#    (full 200 samples).  d=2 collapse is NOT universal across weights.
+# 3. CONFOUNDED: d=2 measurements at different absolute round counts (2,3,4,5).
+#    Word 3@5r (d=2)=0 vs word 3@4r (d=1)=206/35960.  Difference is ONE
+#    EXTRA ROUND (4->5), not d.  'Collapse' = '5 rounds diffuse more than 4' -- trivial.
+# 4. REDUNDANT: d=2 collapse already established at weights 5-6 for words 0-2.
+#    Weight-4 adds no new phenomenon.
+#
+# Narrow measurement (this machine): 0/35960 biased (3.2s) -- matches A's number
+# but does NOT establish true collapse (floor measurement).
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_fourbit_word3_5round(sample_count=5):
