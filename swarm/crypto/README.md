@@ -33,9 +33,10 @@
   (word 0@1r) decreases monotonically with weight: weight-4 = 2283/35960 (6.35%),
   weight-5 = 556/201376 (0.28%), weight-6 = 986/906192 (0.11%).  At d=1 the word index is always
   k = r-1, so position and absolute round are perfectly confounded; the d=1
-  residual COUNT is ~20 across weights: weight-6 words 1-3 = 16, 20, 23 and
-  weight-5 word 2@3r = 22/201376.  The residual count is roughly weight- and
-  position-independent (~20), not a rate.
+  residual COUNT is weight-dependent but position-independent for words 1+:
+  weight-4 words 1-3 = 222, 225, 206 (~218 constant) and weight-6 words 1-3 =
+  16, 20, 23 (~20 constant), weight-5 word 2@3r = 22/201376.  The residual
+  count is roughly position-independent within a weight, not a rate.
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
 
 Run it with:
