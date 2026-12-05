@@ -172,9 +172,9 @@ The jump points (minimum N for a B₄ set of size k) are:
 
 The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation.
 
-**k=6 search (full, prefix-free):** No 6-element B₄ set exists for N=43..85 (full prefix-free backtracking, ex241_b4k6.py, subset-sum optimized). So f₄(N)=5 for N=43..85; the k=6 jump point is > 85 (search continuing).
+**k=6 search (full, prefix-free):** No 6-element B₄ set exists for N=43..85 (full prefix-free backtracking, ex241_b4k6.py, subset-sum optimized). So f₄(N)=5 for N=43..85; the k=6 jump point is > 85 (search continuing from N=86).
 
-**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search from N=81, subset-sum optimized) → no 6-set through N=85
+**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search from N=86, subset-sum optimized) → running
 
 ---
 
