@@ -33,8 +33,8 @@
   extends to all four words at weight 5).  Weight 4 d=2: word 0@2r = 0/35960,
   word 1@3r = 0/35960, word 2@4r = 0/35960 (collapse extends to all three
   words at weight 4).  d=3 collapse map: weights 2-5 all show 0 or less.
-  (weight 2: 0/496, weight 3: 0/4960, weight 4: 0/35960, weight 5: 0/201376).
-  d>=3 is universally collapsed for weights 2-5.  Position-0 d=1 bias
+  (weight 2: 0/496, weight 3: 0/4960, weight 4: 0/35960, weight 5: 0/201376,
+  weight 6: 0/906192).  d>=3 is universally collapsed for weights 2-6.  Position-0 d=1 bias
   (word 0@1r) decreases monotonically with weight: weight-4 = 2283/35960 (6.35%),
   weight-5 = 556/201376 (0.28%), weight-6 = 986/906192 (0.11%).  At d=1 the word index is always
   k = r-1, so position and absolute round are perfectly confounded; the d=1
