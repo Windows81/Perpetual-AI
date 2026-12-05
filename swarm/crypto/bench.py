@@ -1349,6 +1349,59 @@ def measure_sha256_fivebit_word0_1round(sample_count=2):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 five-bit d=1 bias check: word 3 at 4 rounds.
+#
+# The d=1 residual count at weight 5 is ~21 for words 1-2 (word 1@2r = 21/201376,
+# word 2@3r = 22/201376).  This row tests word 3@4r (d=1) to determine whether
+# the weight-5 d=1 residual count is constant across word positions 1-3 (like
+# weight 6: 16, 20, 23) or whether it changes at word 3.
+#
+# Falsifiable claim: word 3@4r (d=1, weight 5) shows ~21/201376 biased, matching
+# words 1-2, confirming the weight-5 d=1 residual count is position-independent
+# for words 1-3.  If it drops to ~0 or rises to ~500, the residual count is
+# position-dependent at weight 5.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_fivebit_word3_4round(sample_count=2):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
+                        rng = random.Random(0xD1FF ^ (4 * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m + 3))
+                        counts = {}
+                        mult = 1
+                        for _ in range(sample_count):
+                            message = [rng.getrandbits(32) for _ in range(16)]
+                            flipped = list(message)
+                            flipped[3] ^= diff
+                            first = sha256_compress(SHA256_INITIAL_STATE, message, 4)
+                            second = sha256_compress(SHA256_INITIAL_STATE, flipped, 4)
+                            difference = tuple(left ^ right for left, right in zip(first, second))
+                            counts[difference] = counts.get(difference, 0) + 1
+                            mult = max(mult, counts[difference])
+                            if mult > 1:
+                                break  # biased, no need to continue
+                        total += 1
+                        if mult > 1:
+                            biased += 1
+                        if mult > best_mult:
+                            best_mult = mult
+                            best_tuple = (i, j, k, l, m)
+    return biased, total, best_mult, best_tuple
+
+
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 six-bit d=1 bias check: word 1 at 2 rounds.
 #
 # The d=1 bias collapses with input weight: 2-bit ~100%, 3-bit ~99.8%,
@@ -2003,6 +2056,30 @@ def measure_sha256_fourbit_word2_3round(sample_count=5):
 # matching words 1-2, confirming the weight-4 d=1 residual count is constant
 # across word positions.  If it drops to ~20, the residual count depends on
 # word index even at fixed weight.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. CHERRY-PICKED POSITIONS: A's 'position-independent' only holds for words
+#    1-3 (222, 225, 206) while IGNORING position 0, which shows 2283/35960
+#    (6.35%) -- ~10x higher.  Full weight-4 d=1 data:
+#      word 0@1r: 2283/35960 (6.35%)  -- 10x
+#      word 1@2r:  222/35960 (0.617%)
+#      word 2@3r:  225/35960 (0.626%)
+#      word 3@4r:  206/35960 (0.573%)
+#    The residual is STRONGLY position-dependent: position 0 >> positions 1-3.
+#    Calling words 1-3 'position-independent' is a cherry-pick that ignores the
+#    dominant position-0 effect.
+# 2. CONFOUNDED (again): at d=1, position = r-1, so positions 1-3 have
+#    different round counts (2, 3, 4).  The 'constancy' among words 1-3 could
+#    be because 2+ rounds all diffuse to the same residual level, not because
+#    position doesn't matter.  Position 0 at 1 round shows 10x more because
+#    1 round hasn't diffused enough.  The residual is a function of ROUND COUNT,
+#    not position.
+# 3. sample_count=5 with early exit: the ~218 counts are detection floors, not
+#    true bias probabilities.
+#
+# Narrow measurement (this machine): 206/35960 = 0.573% (2.8s) -- matches A's
+# reported 206.  A's 'position-independent' claim is falsified by the
+# position-0 data (2283/35960) already in the bench.
 #
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
