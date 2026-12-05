@@ -172,9 +172,11 @@ The jump points (minimum N for a B₄ set of size k) are:
 
 The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation.
 
-**k=6 search (full, prefix-free):** No 6-element B₄ set exists for N=43..85 (full prefix-free backtracking, ex241_b4k6.py, subset-sum optimized). So f₄(N)=5 for N=43..85; the k=6 jump point is > 85 (search continuing from N=86).
+**k=6 search (full, prefix-free):** No 6-element B₄ set exists for N=43..85 (full prefix-free backtracking, ex241_b4k6.py, subset-sum optimized). So f₄(N)=5 for N=43..85; the k=6 jump point is > 85 (full search continuing from N=86).
 
-**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search from N=86, subset-sum optimized) → running
+**k=6 search (conditional, prefix [1,2]):** A 6-element B₄ set with prefix [1,2] exists at **N=101** with {1, 2, 18, 71, 96, 101}, and no such set exists in [1, 100]. **This is a lower bound (f₄(101) ≥ 6), not a proven exact value**, because the B₃ counterexample (minimal 6-set {1,3,12,27,43,46} lacks 2) proves the `[1,2]`-prefix restriction is not WLOG. A 6-element B₄ set could exist below 101 without containing 2.
+
+**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search from N=86, subset-sum optimized) → running; `python3 ex241_b4k6_cond.py` (prefix [1,2] search, finds f₄(101) ≥ 6) → CONDITIONAL
 
 ---
 
@@ -359,7 +361,8 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b3k6.py` — extends exact f(N) to N=31..60, finds f(46)=6 (full search)
 - `ex241_b3k7.py` — extends exact f(N) to N=61.., finds f(83)=7 (full search, no 7-set in [1,82])
 - `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets, N≤40)
-- `ex241_b4k6.py` — full prefix-free k=6 search for B₄, no 6-set for N=43..80
+- `ex241_b4k6.py` — full prefix-free k=6 search for B₄, no 6-set for N=43..85
+- `ex241_b4k6_cond.py` — prefix [1,2] conditional k=6 search, finds f₄(101) ≥ 6
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
 - `ex241_b5k5.py` — B₅ search for first 5-element set, finds f₅(73)=5
