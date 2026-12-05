@@ -55,7 +55,11 @@
   extends to all four words at weight 4).  Weight 3 d=2: word 0@2r = 1/4960 (full 200 samples,
   unique to word 0), word 1@3r = 0/4960, word 2@4r = 0/4960, word 3@5r =
   0/4960 (full 200 samples each; words 1-3 all collapse, the 1/4960 residual
-  is unique to word 0).  Weight 2 d=2: word 0@2r = 4/496 (500 samples) — ALL
+  is unique to word 0).  Weight-3 d=2 carry-pair test: the single biased
+  diff at word 0@2r is (10,11,12) -- an adjacent-bit trio, NOT the carry
+  pair (20,21).  The carry-chain hypothesis (that (20,21) drives residual
+  bias) holds at weight 2 d=2 but FAILS at weight 3 d=2.  Weight 2 d=2:
+  word 0@2r = 4/496 (500 samples) — ALL
   four biased diffs are adjacent-bit pairs (4,5),(5,6),(12,13),(20,21);
   carry-chain pair (20,21) among them, connecting low-weight d=2 residual
   bias to the weight-4..6 carry-pair structure (rate rises 1.7% -> 3.2% -> 5.4%).
