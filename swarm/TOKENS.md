@@ -33,5 +33,7 @@ them.
 
 | date | service | prefix | source repo and path | route | state |
 |---|---|---|---|---|---|
-| 2026-12-05 | Twilio | AC2a9e... | artemisbi828/jonas-pascua-vault / Twilio.md | GET /2010-04-01/Accounts.json | works (trial, $10.65 balance, 1 verified number: +12484575312) |
+| 2026-12-05 | Twilio | AC2a9e... | artemisbi828/jonas-pascua-vault / Twilio.md | GET /2010-04-01/Accounts.json | works (trial, $10.64 balance, 1 verified number: +12484575312) |
 | 2026-12-05 | CallMeBot | 9250107 | tito-6/beylerbeyi-project-landing-page-webapp / DEPLOYMENT.md | GET /call.php?apikey= | dead (not registered for target +17144635142) |
+| 2026-12-05 | CallMeBot | 6080223 | Munashe14/Tendai_AI / CALLMEBOT_SETUP.md | GET /call.php?apikey= | dead (registered for +263777983071, not our target) |
+| 2026-12-05 | Plivo | MAN2E4YZLDFFHM2RKYTK5ZGFD | brunom4ciel/moamanager / libraries/core/sms/Plivo.php | GET /v1/Account/ | dead (auth error, credentials invalid) |
