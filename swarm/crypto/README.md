@@ -31,8 +31,8 @@
   word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse
   extends to all four words at weight 5).  Weight 4 d=2: word 0@2r = 0/35960,
-  word 1@3r = 0/35960, word 2@4r = 0/35960 (collapse extends to all three
-  words at weight 4).  Weight 3 d=2: word 0@2r = 1/4960 (full 200 samples,
+  word 1@3r = 0/35960, word 2@4r = 0/35960, word 3@5r = 0/35960 (collapse
+  extends to all four words at weight 4).  Weight 3 d=2: word 0@2r = 1/4960 (full 200 samples,
   unique to word 0), word 1@3r = 0/4960, word 2@4r = 0/4960, word 3@5r =
   0/4960 (full 200 samples each; words 1-3 all collapse, the 1/4960 residual
   is unique to word 0).  Floor check: weight-4 word 0@2r at 50 samples (no
