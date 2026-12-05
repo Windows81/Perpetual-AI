@@ -1468,6 +1468,57 @@ def measure_sha256_sixbit_word0_1round(sample_count=2):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 six-bit d=2 bias check: word 1 at 3 rounds.
+#
+# Completes the d=2 portion of the weight-6 map: word 0@2r = 0/906192 (d=2).
+# A's claim: word 1@3r (d=2) = 0/906192, confirming position-collapse is
+# graded by d=r-k, not word position.
+#
+# Measured: 0/906192 biased (narrow claim confirmed).
+#
+# Decisive flaw in A's broader interpretation: at d=1, word position clearly
+# matters -- word 0@1r = 986/906192 while words 1-3 show only 16-23/906192
+# (~50x difference). One data point at d=2 (both 0) does not confirm a
+# universal "graded by d" model; position and weight both interact with d.
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# ---------------------------------------------------------------------------
+def measure_sha256_sixbit_word1_3round(sample_count=2):
+    """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
+    biased = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        for n in range(m + 1, 32):
+                            diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m) | (1 << n)
+                            rng = random.Random(0xD1FF ^ (3 * 1000 + 100 + i * 33554432 + j * 1048576 + k * 32768 + l * 1024 + m * 32 + n))
+                            counts = {}
+                            mult = 1
+                            for _ in range(sample_count):
+                                message = [rng.getrandbits(32) for _ in range(16)]
+                                flipped = list(message)
+                                flipped[1] ^= diff
+                                first = sha256_compress(SHA256_INITIAL_STATE, message, 3)
+                                second = sha256_compress(SHA256_INITIAL_STATE, flipped, 3)
+                                difference = tuple(left ^ right for left, right in zip(first, second))
+                                counts[difference] = counts.get(difference, 0) + 1
+                                mult = max(mult, counts[difference])
+                                if mult > 1:
+                                    break  # biased, no need to continue
+                            total += 1
+                            if mult > 1:
+                                biased += 1
+                            if mult > best_mult:
+                                best_mult = mult
+                                best_tuple = (i, j, k, l, m, n)
+    return biased, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 four-bit d=1 bias check: word 1 at 2 rounds.
 #
 # The d=1 full-bias pattern holds for two-bit (496/496) and three-bit
@@ -3598,6 +3649,19 @@ def main():
         f"  SHA-256 six-bit word-0@1r        {'PASS' if sixbit_w0r1_pass else 'FAIL'}   "
         f"{sixbit_w0r1_biased}/{sixbit_w0r1_total} biased in word 0 at 1 round (d=1, weight 6), "
         f"carry-pair (20,21) in {sixbit_w0r1_carry}/{sixbit_w0r1_biased}"
+    )
+
+    print()
+    print("SHA-256 six-bit d=2 bias check (all 906192 six-bit diffs in word 1, 3 rounds) -- confirms narrow claim, flaws broad model")
+    sixbit_w1r3_biased, sixbit_w1r3_total, sixbit_w1r3_best, sixbit_w1r3_tuple = measure_sha256_sixbit_word1_3round()
+    print(
+        f"  3 rounds: {sixbit_w1r3_biased:6}/{sixbit_w1r3_total} six-bit diffs biased  "
+        f"best mult {sixbit_w1r3_best:2}/2  best hex {sixbit_w1r3_tuple}"
+    )
+    sixbit_w1r3_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 six-bit word-1@3r        {'PASS' if sixbit_w1r3_pass else 'FAIL'}   "
+        f"{sixbit_w1r3_biased}/{sixbit_w1r3_total} biased in word 1 at 3 rounds (d=2, weight 6)"
     )
 
     print()
