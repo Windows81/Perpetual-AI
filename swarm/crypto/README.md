@@ -27,8 +27,9 @@
   hypothesis does NOT extend cleanly to weight-4 residual bias either (rate
   roughly halves as weight drops 6->4); the carry-chain pattern is weight-specific
   and sparse at all weights, not a universal driver of residual bias.
-  d=2 collapse map: word 0@2r = 0/906192, word 1@3r = 0/906192,
-  word 2@4r = 0/906192 (all collapse at d=2).  At d=1 the word index is always
+  d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
+  word 2@4r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
+  word 1@3r = 0/201376 (collapse extends to weight 5).  At d=1 the word index is always
   k = r-1, so position and absolute round are perfectly confounded; the d=1
   residual COUNT is ~20 across weights: weight-6 words 1-3 = 16, 20, 23 and
   weight-5 word 2@3r = 22/201376.  The residual count is roughly weight- and
