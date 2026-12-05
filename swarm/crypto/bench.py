@@ -697,10 +697,30 @@ def measure_sha256_twobit_biased_pairs_2round(sample_count=250):
 # is non-adjacent or (20,21) is absent, the carry-chain hypothesis does not
 # extend to weight-2 d=2 residual bias.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. FLOOR MEASUREMENT: the biased count grows with sample depth:
+#    500 samples → 4/496, 1000 → 9/496, 2000 → 19/496, 5000 → 31/496.
+#    The "4/496" count is NOT a true count — it's a floor artifact that keeps
+#    rising as depth increases.  There is no evidence it stabilizes.
+# 2. "ALL ADJACENT" IS FALSE: at 2000 samples, non-adjacent pairs appear:
+#    (10,31), (12,30), (18,31).  At 5000 samples, 8 non-adjacent pairs exist:
+#    (3,23), (7,18), (9,31), (10,31), (12,30), (18,31), (19,21), (29,31).
+#    The "all adjacent" conclusion is a floor artifact of insufficient depth.
+# 3. CARRY-CHAIN CONNECTION UNSUPPORTED: since the biased set keeps growing
+#    with depth and includes many non-adjacent pairs, attributing bias to the
+#    carry-chain pair (20,21) is unsupported.  (20,21) is just one of 31 pairs
+#    at 5000 samples.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   500 samples:  4/496 biased, all_adj=True, carry=True   (2.8s)
+#   1000 samples: 9/496 biased, all_adj=True, carry=True   (5.5s)
+#   2000 samples: 19/496 biased, all_adj=False             (11.2s)
+#   5000 samples: 31/496 biased, all_adj=False             (27.8s)
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
 # examines two-bit diffs at 3 rounds (d=3, 0/496 biased) but not d=2 at
 # weight 2.  Existing row biased_pairs_2round uses 250 samples (floor: finds
-# only 1/496, missing 3 of 4).  This row uses 500 samples to find all 4.
+# only 1/496).  This row uses 500 samples — still insufficient depth.
 # ---------------------------------------------------------------------------
 def measure_sha256_twobit_d2_word0_adjacent(sample_count=500):
     """Return (biased_pairs, all_adjacent, carry_pair_present, total) at d=2 word 0 weight 2."""
