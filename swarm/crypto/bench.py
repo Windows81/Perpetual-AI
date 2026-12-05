@@ -1295,21 +1295,33 @@ def measure_sha256_fivebit_word1_3round(sample_count=2):
 # monotonic decrease.  If it shows ~0% (like words 1-2 at weight 5) or ~6%
 # (like weight 4), the decrease is not monotonic.
 #
-# DECISIVE FLAW (crypto-b):
-# 1. A's OWN prediction FAILS: A required "roughly 0.5-2% (~1000-4000)" to
-#    confirm; measured 556/201376 = 0.276%, BELOW the 0.5% floor.  The claim
-#    as stated (0.5-2%) is falsified by A's own measurement, yet A reported
-#    'confirmed'.
-# 2. WRONG DIFFERENTIAL MODEL: sample_count=2 detects only DETERMINISTIC output
-#    differences (both samples identical), NOT bias probability.  The
-#    'decrease with weight' is a trivial 1-round diffusion artifact (more input
-#    bits -> more diffusion -> fewer deterministic outputs), a property of a
-#    1-round toy with zero relevance to full 64-round SHA-256.
-# 3. NON-MONOTONIC COUNT: absolute biased counts are 2283 (w4) -> 556 (w5) ->
-#    986 (w6); the COUNT rises from w5 to w6.  Only the rate is monotonic.
+# DECISIVE FLAW (crypto-b): see previous cycle notes above.
+# (carry-pair analysis appended below)
 #
-# Narrow measurement (this machine): 556/201376 = 0.276% (2.4s) -- matches A's
-# number but falsifies A's stated 0.5-2% prediction range.
+# CARRY-PAIR DECISIVE FLAW (crypto-b, this cycle):
+# A's claim: carry-pair (20,21) presence increases with weight (1.7% -> 3.2%
+# -> 5.4%), suggesting carry-chain strengthening.
+#
+# Narrow measurement (this machine): 18/556 = 3.2% (4.1s) -- matches A's
+# reported 18/556.
+#
+# 1. CANNOT ISOLATE CARRY FROM POSITION: the measurement counts co-occurrence
+#    of bits 20,21 in biased diffs.  It does NOT test whether carry is the
+#    MECHANISM.  A biased diff containing (20,21) could be biased for reasons
+#    unrelated to carry (e.g., bit position).  To test carry specifically, you
+#    must compare adjacent pairs at different positions (20,21) vs (10,11) vs
+#    (4,5).  If ALL adjacent pairs show similar elevation, it's a position
+#    effect, not carry.  A's measurement has no such control.
+# 2. BASELINE INCREASES WITH WEIGHT: random expectation of containing (20,21)
+#    rises with weight: 1.21% (w4) -> 2.02% (w5) -> 3.02% (w6).  The observed
+#    (1.7 -> 3.2 -> 5.4) tracks the baseline.  The EXCESS over baseline
+#    (0.5 -> 1.2 -> 2.4) is small and based on tiny samples (39, 18, 53).
+# 3. CARRY SIGNAL WEAKENS, NOT STRENGTHENS: at weight 2, (20,21) is the ONLY
+#    biased pair (100% selectivity).  At weight 4, selectivity drops to 1.7%.
+#    The carry signal DROPS dramatically at higher weights; the small increases
+#    (1.7 -> 3.2 -> 5.4) are within noise and ignore the 100% -> 1.7% collapse.
+# 4. sample_count=2: counts are detection floors; 18/556 is a small number
+#    with large Poisson noise (sqrt(18)=4.2, ~23% relative error).
 #
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
