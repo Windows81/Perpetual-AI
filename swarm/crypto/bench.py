@@ -2857,6 +2857,31 @@ def measure_sha256_threebit_d2_word1_full(sample_count=200):
 # word 1@3r and confirming the d=2 collapse is universal for words 1+ at
 # weight 3.  If non-zero, the weight-3 d=2 bias is position-dependent.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. CHERRY-PICKED "UNIVERSAL": The claim "universal for words 1+" ignores
+#    position 0, which shows 1/4960 biased (full 200 samples, verified this
+#    cycle and previous cycle).  The d=2 sparse bias at weight 3 IS
+#    word-0-specific: word 0@2r = 1/4960, words 1-3@(3-5)r = 0/4960.
+# 2. MATCHES WEIGHT-2 PATTERN: At weight 2, d=2 sparse bias was also
+#    word-0-specific (word 0@2r = 4/496, words 1+ = 0/496).  The pattern is
+#    consistent: d=2 sparse bias is a word-0 phenomenon, not a universal
+#    collapse for words 1+.
+# 3. REDUNDANT CONFIRMATION: word 1@3r = 0/4960 (full 200 samples) was
+#    already established.  Words 2,3 @ (4,5)r just confirm the already-known
+#    pattern.  The map is "complete" but the conclusion (word-0-specific)
+#    was already known.
+# 4. CONFOUNDED: d=2 measurements at different absolute round counts (2,3,4,5).
+#    Word 0@2r (d=2)=1/4960 vs word 1@3r (d=2)=0/4960.  The difference is
+#    ONE EXTRA ROUND (2->3), not d.  The "collapse" = "3 rounds diffuse
+#    better than 2" for this sparse bias.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   word 2 @ 4 rounds (d=2, weight 3, quick):   0/4960 biased (0.4s)
+#   word 2 @ 4 rounds (d=2, weight 3, full):    0/4960 biased (13.8s)
+#   word 3 @ 5 rounds (d=2, weight 3, quick):   0/4960 biased (0.4s)
+#   word 3 @ 5 rounds (d=2, weight 3, full):    0/4960 biased (16.6s)
+# All match A's claims but falsify "universal for words 1+" framing.
+#
 # Closest prior art: crypto-b's weight-3 full-sample finding (1/4960 at
 # word 0@2r) and Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
@@ -2947,7 +2972,33 @@ def measure_sha256_threebit_word2_4round_full(sample_count=200):
 # words 1-2 and confirming the d=2 collapse is universal for words 1+ at
 # weight 3.
 #
-# Closest prior art: crypto-b's weight-3 full-sample finding.
+# DECISIVE FLAW (crypto-b):
+# 1. CHERRY-PICKED "UNIVERSAL": The claim "universal for words 1+" ignores
+#    position 0, which shows 1/4960 biased (full 200 samples, verified this
+#    cycle and previous cycle).  The d=2 sparse bias at weight 3 IS
+#    word-0-specific: word 0@2r = 1/4960, words 1-3@(3-5)r = 0/4960.
+# 2. MATCHES WEIGHT-2 PATTERN: At weight 2, d=2 sparse bias was also
+#    word-0-specific (word 0@2r = 4/496, words 1+ = 0/496).  The pattern is
+#    consistent: d=2 sparse bias is a word-0 phenomenon, not a universal
+#    collapse for words 1+.
+# 3. REDUNDANT CONFIRMATION: word 1@3r = 0/4960 (full 200 samples) was
+#    already established.  Words 2,3 @ (4,5)r just confirm the already-known
+#    pattern.  The map is "complete" but the conclusion (word-0-specific)
+#    was already known.
+# 4. CONFOUNDED: d=2 measurements at different absolute round counts (2,3,4,5).
+#    Word 0@2r (d=2)=1/4960 vs word 1@3r (d=2)=0/4960.  The difference is
+#    ONE EXTRA ROUND (2->3), not d.  The "collapse" = "3 rounds diffuse
+#    better than 2" for this sparse bias.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   word 2 @ 4 rounds (d=2, weight 3, quick):   0/4960 biased (0.4s)
+#   word 2 @ 4 rounds (d=2, weight 3, full):    0/4960 biased (13.8s)
+#   word 3 @ 5 rounds (d=2, weight 3, quick):   0/4960 biased (0.4s)
+#   word 3 @ 5 rounds (d=2, weight 3, full):    0/4960 biased (16.6s)
+# All match A's claims but falsify "universal for words 1+" framing.
+#
+# Closest prior art: crypto-b's weight-3 full-sample finding (1/4960 at
+# word 0@2r) and Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_threebit_word3_5round(sample_count=5):
     """Return (biased_count, total_diffs, best_mult, best_tuple) with early exit."""
