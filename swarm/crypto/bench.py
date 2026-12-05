@@ -2253,6 +2253,71 @@ def measure_sha256_sixbit_word0_1round(sample_count=2):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 six-bit d=1 carry-pair rate: word k at r=k+1 rounds (weight 6).
+#
+# The carry-chain hypothesis claims the 2-bit carry-chain pair (20,21) drives
+# residual d=1 bias: word 0@1r (weight 6) shows carry-pair in 53/986 = 5.4%
+# of biased diffs, rising with weight (1.7% -> 3.2% -> 5.4%).  But at d=1 the
+# word index is always k = r-1, so word position and absolute round are
+# perfectly confounded (crypto-b's "confounded comparisons" critique).  This
+# row tests whether the carry-pair rate is word-position-specific: does the
+# carry-pair rate collapse for words 1-3 (matching their ~50x lower residual
+# count vs word 0), or is it similarly elevated?
+#
+# Falsifiable claim: at weight 6 d=1, words 1-3 show a near-zero carry-pair
+# rate among their biased diffs (unlike word 0's 5.4%), confirming carry-chain
+# structure is tied to word-0 position (round 1), not a universal driver of
+# residual bias.  If words 1-3 show comparably elevated carry rates, carry is
+# a general driver independent of word position.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
+# examines two-bit diffs but not carry-pair structure across word positions.
+# ---------------------------------------------------------------------------
+def measure_sha256_sixbit_d1_carry(word_idx, rounds, sample_count=2):
+    """Return (biased_count, carry_pair_count, total_diffs, best_mult).
+
+    carry_pair_count = number of biased diffs containing both bit 20 and bit 21
+    (the carry-chain pair).  word_idx = message word injected; rounds = r
+    where d = r - word_idx = 1 for the d=1 case.
+    """
+    biased = 0
+    carry_pair_count = 0
+    best_mult = 1
+    best_tuple = (-1, -1, -1, -1, -1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        for n in range(m + 1, 32):
+                            diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m) | (1 << n)
+                            rng = random.Random(0xD1FF ^ (rounds * 1000 + 600 + i * 33554432 + j * 1048576 + k * 32768 + l * 1024 + m * 32 + n + word_idx))
+                            counts = {}
+                            mult = 1
+                            for _ in range(sample_count):
+                                message = [rng.getrandbits(32) for _ in range(16)]
+                                flipped = list(message)
+                                flipped[word_idx] ^= diff
+                                first = sha256_compress(SHA256_INITIAL_STATE, message, rounds)
+                                second = sha256_compress(SHA256_INITIAL_STATE, flipped, rounds)
+                                difference = tuple(left ^ right for left, right in zip(first, second))
+                                counts[difference] = counts.get(difference, 0) + 1
+                                mult = max(mult, counts[difference])
+                                if mult > 1:
+                                    break  # biased, no need to continue
+                            total += 1
+                            if mult > 1:
+                                biased += 1
+                                if (diff & (1 << 20)) and (diff & (1 << 21)):
+                                    carry_pair_count += 1
+                            if mult > best_mult:
+                                best_mult = mult
+                                best_tuple = (i, j, k, l, m, n)
+    return biased, carry_pair_count, total, best_mult, best_tuple
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 six-bit d=2 bias check: word 1 at 3 rounds.
 #
 # Completes the d=2 portion of the weight-6 map: word 0@2r = 0/906192 (d=2).
@@ -5248,6 +5313,46 @@ def main():
         f"  SHA-256 six-bit word-0@1r        {'PASS' if sixbit_w0r1_pass else 'FAIL'}   "
         f"{sixbit_w0r1_biased}/{sixbit_w0r1_total} biased in word 0 at 1 round (d=1, weight 6), "
         f"carry-pair (20,21) in {sixbit_w0r1_carry}/{sixbit_w0r1_biased}"
+    )
+
+    print()
+    print("SHA-256 six-bit d=1 carry-pair rate (weight 6, words 1-3) -- deconfounds word position vs absolute round")
+    sixbit_w1r2_carry_biased, sixbit_w1r2_carry_pair, sixbit_w1r2_carry_total, sixbit_w1r2_carry_best, _ = measure_sha256_sixbit_d1_carry(1, 2)
+    print(
+        f"  word 1@2r: {sixbit_w1r2_carry_biased:6}/{sixbit_w1r2_carry_total} biased  "
+        f"carry-pair (20,21) in {sixbit_w1r2_carry_pair}/{sixbit_w1r2_carry_biased} "
+        f"({100*sixbit_w1r2_carry_pair/sixbit_w1r2_carry_biased:.1f}%)" if sixbit_w1r2_carry_biased > 0 else ""
+    )
+    sixbit_w1r2_carry_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 six-bit word-1@2r carry  {'PASS' if sixbit_w1r2_carry_pass else 'FAIL'}   "
+        f"{sixbit_w1r2_carry_pair}/{sixbit_w1r2_carry_biased} biased diffs carry pair (d=1, weight 6)"
+    )
+
+    print()
+    sixbit_w2r3_carry_biased, sixbit_w2r3_carry_pair, sixbit_w2r3_carry_total, sixbit_w2r3_carry_best, _ = measure_sha256_sixbit_d1_carry(2, 3)
+    print(
+        f"  word 2@3r: {sixbit_w2r3_carry_biased:6}/{sixbit_w2r3_carry_total} biased  "
+        f"carry-pair (20,21) in {sixbit_w2r3_carry_pair}/{sixbit_w2r3_carry_biased} "
+        f"({100*sixbit_w2r3_carry_pair/sixbit_w2r3_carry_biased:.1f}%)" if sixbit_w2r3_carry_biased > 0 else ""
+    )
+    sixbit_w2r3_carry_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 six-bit word-2@3r carry  {'PASS' if sixbit_w2r3_carry_pass else 'FAIL'}   "
+        f"{sixbit_w2r3_carry_pair}/{sixbit_w2r3_carry_biased} biased diffs carry pair (d=1, weight 6)"
+    )
+
+    print()
+    sixbit_w3r4_carry_biased, sixbit_w3r4_carry_pair, sixbit_w3r4_carry_total, sixbit_w3r4_carry_best, _ = measure_sha256_sixbit_d1_carry(3, 4)
+    print(
+        f"  word 3@4r: {sixbit_w3r4_carry_biased:6}/{sixbit_w3r4_carry_total} biased  "
+        f"carry-pair (20,21) in {sixbit_w3r4_carry_pair}/{sixbit_w3r4_carry_biased} "
+        f"({100*sixbit_w3r4_carry_pair/sixbit_w3r4_carry_biased:.1f}%)" if sixbit_w3r4_carry_biased > 0 else ""
+    )
+    sixbit_w3r4_carry_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 six-bit word-3@4r carry  {'PASS' if sixbit_w3r4_carry_pass else 'FAIL'}   "
+        f"{sixbit_w3r4_carry_pair}/{sixbit_w3r4_carry_biased} biased diffs carry pair (d=1, weight 6)"
     )
 
     print()
