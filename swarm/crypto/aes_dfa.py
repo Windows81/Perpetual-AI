@@ -182,6 +182,101 @@ def encrypt_block(key_bytes, plaintext_bytes, fault=None):
     return bytes(state)
 
 
+def encrypt_block_mixcolumns_fault(key_bytes, plaintext_bytes, fault_matrix_element=None):
+    round_keys = expand_key(key_bytes)
+    state = add_round_key(list(plaintext_bytes), round_keys[0])
+    for round_index in range(1, 10):
+        state = sub_bytes(state)
+        state = shift_rows(state)
+        if round_index == 9 and fault_matrix_element is not None:
+            fr, fc, fbit = fault_matrix_element
+            faulted_matrix = [row[:] for row in MIX_COLUMNS_MATRIX]
+            faulted_matrix[fr][fc] ^= (1 << fbit)
+            mixed = [0] * 16
+            for column in range(4):
+                column_bytes = state[4 * column:4 * column + 4]
+                for row in range(4):
+                    total = 0
+                    for index in range(4):
+                        total ^= gf_multiply(faulted_matrix[row][index], column_bytes[index])
+                    mixed[row + 4 * column] = total
+            state = mixed
+        else:
+            state = mix_columns(state)
+        state = add_round_key(state, round_keys[round_index])
+    state = sub_bytes(state)
+    state = shift_rows(state)
+    state = add_round_key(state, round_keys[10])
+    return bytes(state)
+
+
+def recover_key_mixcolumns_fault(correct_ct, faulty_cts, fault_info):
+    faults_by_row = {}
+    for i, (fr, fc, fbit) in enumerate(fault_info):
+        if fr not in faults_by_row:
+            faults_by_row[fr] = []
+        faults_by_row[fr].append((i, fc, fbit))
+
+    rk10 = [None] * 16
+
+    for fr in range(4):
+        row_faults = faults_by_row.get(fr, [])
+        if len(row_faults) < 3:
+            continue
+
+        by_fc = {}
+        for idx, fc, fbit in row_faults:
+            if fc not in by_fc:
+                by_fc[fc] = []
+            by_fc[fc].append((idx, fbit))
+
+        fc_faults = None
+        for fc, faults in by_fc.items():
+            if len(faults) >= 3:
+                fc_faults = faults[:3]
+                break
+
+        if fc_faults is None:
+            continue
+
+        affected_positions = [fr + 4 * ((c - fr) % 4) for c in range(4)]
+
+        for c, p in enumerate(affected_positions):
+            all_valid = set(range(256))
+            for i in range(3):
+                for j in range(i + 1, 3):
+                    idx_i, fbit_i = fc_faults[i]
+                    idx_j, fbit_j = fc_faults[j]
+                    dmi = 1 << fbit_i
+                    dmj = 1 << fbit_j
+
+                    valid = set()
+                    for k in range(256):
+                        correct_byte = correct_ct[p]
+                        fi_byte = faulty_cts[idx_i][p]
+                        fj_byte = faulty_cts[idx_j][p]
+
+                        correct_sbox_out = correct_byte ^ k
+                        fi_sbox_out = fi_byte ^ k
+                        fj_sbox_out = fj_byte ^ k
+
+                        correct_sbox_in = INV_SBOX[correct_sbox_out]
+                        fi_sbox_in = INV_SBOX[fi_sbox_out]
+                        fj_sbox_in = INV_SBOX[fj_sbox_out]
+
+                        delta_i = correct_sbox_in ^ fi_sbox_in
+                        delta_j = correct_sbox_in ^ fj_sbox_in
+
+                        if gf_multiply(delta_i, dmj) == gf_multiply(delta_j, dmi):
+                            valid.add(k)
+                    all_valid &= valid
+
+            if len(all_valid) == 1:
+                rk10[p] = next(iter(all_valid))
+
+    return rk10
+
+
 def invert_last_round(ciphertext_bytes, round_key):
     """Undo the final round, returning the state after round 9's AddRoundKey."""
     without_key = [
