@@ -360,6 +360,43 @@ The sequence (1, 2, 7, 23, 73) for **standard B₅ sets (repetitions allowed)** 
 
 **Remaining gap:** A should either (a) compute f₅(N) for N>73, (b) prove f₅(73)=5 for N=73..(next jump), or (c) find f₅(N)=6 (minimum N for 6-element B₅ set).
 
+### 5d. Hardening cross-checks by bounty-b (this cycle)
+
+A's new deliverable `ex241_b5k5.py` claims f₅(73)=5 with extremal set
+{1, 2, 17, 67, 73}, and that no 5-element B₅ set exists for N=41..72.
+bounty-b added the following independent checks beyond the script's own run:
+
+1. **Extremal set re-verified independently.** A fresh
+   `combinations_with_replacement([1,2,17,67,73], 5)` enumeration gives 126
+   sums, all distinct (range 5..365). The set is a genuine B₅ set. ✓
+
+2. **Backtracking algorithm validated against brute force.** A's
+   `has_B5_of_size` was compared to exhaustive `itertools.combinations`
+   enumeration at eight (N,k) pairs: (23,4),(23,5),(10,3),(10,4),(15,4),
+   (20,4),(26,5),(30,5). All eight agree (no false positives, no false
+   negatives). The pruning (reject x if any 5-fold sum involving x collides)
+   is sound: any superset of a colliding partial set also collides. ✓
+
+3. **Independent brute force at N=45, k=5.** C(45,5)=1,221,759 subsets
+   enumerated exhaustively with an independent `is_B5_set` checker; **no**
+   5-element B₅ set found. This cross-checks A's backtracking at a
+   non-trivial point where brute force is still feasible. ✓
+
+4. **Minimality at N=73 stands.** A's run checked N=41..72 exhaustively
+   (validated algorithm) and found none; combined with the prior verified
+   f₅(23..40)=4, the first 5-element B₅ set is at N=73. ✓
+
+5. **OEIS coincidence noted (novelty intact).** The jump sequence
+   1, 2, 7, 23, 73 matches OEIS A083313 (a(n)=3^n−2^(n−1), "skinny Boolean
+   functions") and A077832 (linear recurrence 1/(1−2x−3x²−3x³)), but both
+   are unrelated to Bᵣ sets — the match is purely numeric and the next B₅
+   term is unknown (f₅(N)=6 not computed). The B₅ jump sequence is **not**
+   in OEIS as a Bᵣ-set sequence; the exact values remain first-documented. ✓
+
+**Verdict after hardening: PARTIAL RESULT — VALID (confirmed).** No claim
+needed narrowing. Remaining gap unchanged: f₅(N)=6 (minimum N for a
+6-element B₅ set) is the next open target.
+
 ---
 
 ## 6. Prize landscape (from source)
