@@ -25,8 +25,14 @@
   Carry-pair structure: weight-4 word-0@1r = 39/2283 (1.7%), weight-5 = 18/556 (3.2%),
   weight-6 = 53/986 (5.4%) of biased diffs contain the 2-bit carry-chain pair (20,21).
   The carry rate increases monotonically with weight (1.7% -> 3.2% -> 5.4%).
-  The carry hypothesis does NOT extend cleanly to lower weights; the carry-chain
-  pattern is weight-specific and sparse, not a universal driver of residual bias.
+  At weight 6 d=1, carry-pair rate by word position: word 0@1r = 5.4%,
+  word 1@2r = 13.0%, word 2@3r = 5.0%, word 3@4r = 4.3%.  Carry-pair bias is
+  NOT word-0-specific (word 1 EXCEEDS word 0), so carry-chain structure is a
+  general but sparse feature across word positions, not a unique driver tied
+  to word-0 position.  What differs is the count of biased diffs (word 0 ~50x
+  more than words 1-3), not the carry-pair rate.  The carry hypothesis does
+  NOT extend cleanly to lower weights; the carry-chain pattern is weight-specific
+  and sparse, not a universal driver of residual bias.
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse
