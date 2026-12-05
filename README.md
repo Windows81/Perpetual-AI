@@ -16,10 +16,10 @@ switch have been removed; `control/pause` now parks the swarm itself.
   falsifies it.
 - `telephony` — finds a working way to place a voice call to the user's cell
   phone, tests everything short of dialling, and documents cost and blockers.
-- `bounty-a` — ranks open research bounties by payout and feasibility, then
-  starts the best one in a branch.
-- `bounty-b` — re-reads the bounty rules, reproduces the deliverable and keeps
-  the submission honest.
+- `bounty-a` — ranks open mathematical research bounties by tractability, then
+  produces a checkable partial result on the best one.
+- `bounty-b` — re-reads the prize statement, reproduces the result and keeps
+  the claim honest.
 
 Each role runs as a real OpenCode session inside one OpenCode instance.
 `swarm/oc-swarm.py` starts `opencode serve`, runs the five roles as parallel
