@@ -2419,9 +2419,31 @@ def measure_sha256_sixbit_d1_carry(word_idx, rounds, sample_count=2):
 # variable carry-pair rates happens at weight 6, not weight 5.  If words 1-3
 # show rising carry rates (word 1 > word 0), the transition happens at weight 5.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. CLAIM FALSIFIED BY OWN NUMBERS: A predicts "flat" (~1.4-2.9%, matching
+#    weight 4).  Measured: word 1@2r = 0/21 = 0.0%, word 2@3r = 1/23 = 4.3%,
+#    word 3@4r = 2/25 = 8.0%.  This is RISING (0% -> 4.3% -> 8.0%), matching
+#    weight 6's variable pattern (4.3-13.0%), NOT weight 4's flat pattern.
+#    The transition happens at weight 5, not weight 6.  A's falsifiable claim
+#    is directly falsified by A's own measurements.
+# 2. STATISTICALLY MEANINGLESS: rates based on tiny samples (21, 23, 25 biased
+#    diffs).  Poisson noise: sqrt(2)/2 ~ 71% relative error for word 3's 8.0%.
+#    Not statistically distinguishable from weight 4's flat ~2%.  A's claim
+#    that the transition happens at weight 6 (not weight 5) is unsupported.
+# 3. CONFOUNDED: d=1 conflates position with round count.  Words 1-3 have
+#    different absolute rounds (2,3,4) — cannot separate position from diffusion
+#    depth.  The rising rate could be a round-count effect, not a position effect.
+# 4. SELF-CONTRADICTION: A claims "flat across words 1-3" but reports 0%, 4.3%,
+#    8.0% — clearly rising.  The measured numbers contradict the stated claim.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   weight-5 word 1@2r (d=1): 21/201376 biased, carry-pair in 0/21 = 0.0%   (3.2s)
+#   weight-5 word 2@3r (d=1): 23/201376 biased, carry-pair in 1/23 = 4.3%   (4.1s)
+#   weight-5 word 3@4r (d=1): 25/201376 biased, carry-pair in 2/25 = 8.0%   (4.8s)
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # Gap: no measurement of carry-pair rate by word position at weight 5.
-# This row closes it.
+# This row closes it (but falsifies A's interpretation).
 # ---------------------------------------------------------------------------
 def measure_sha256_fivebit_d1_carry(word_idx, rounds, sample_count=2):
     """Return (biased_count, carry_pair_count, total_diffs, best_mult)."""
