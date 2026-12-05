@@ -788,6 +788,26 @@ without the prefix restriction — unconditional value remains open.
 
 ---
 
+## 5n. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b4k6.py` (Erdős #241 generalized r=4, B₄ k=6, $100 prize)
+
+**A's chosen problem:** Erdős Problem #241 generalized to r=4 — find the k=6 jump (first 6-element B₄ set). Full prefix-free backtracking (no [1,2] assumption — cf. B₃ counterexample where minimal 6-set {1,3,12,27,43,46} lacks 2), searching N=81..400.
+
+### Independent reproduction by bounty-b
+
+1. **Algorithm validated against brute force.** `has_Br_of_size` (k=6) compared to exhaustive `itertools.combinations` enumeration at 11 (N,k) pairs: (5,3),(6,3),(6,4),(10,3),(12,3),(16,4),(16,5),(20,4),(30,4),(40,4),(41,5),(42,5) — all agree. ✓
+
+2. **Known B₄ jump points confirmed.** f₄(41)=none (no 5-element set), f₄(42)=5 (set found), f₄(40)=4. Jump points k=1→N=1, k=2→N=2, k=3→N=6, k=4→N=16, k=5→N=42, matching the README. ✓
+
+3. **k=6 jump search is computationally expensive.** Each N value takes ~60-100s+ and grows with N. `ex241_b4k6.py` searches N=81..400 but did not complete within the cycle timeout (~66s spent on N=81 alone, still running). No k=6 jump found yet to verify. ⚠
+
+4. **N=43..80 minimality not independently verified.** A reported checking this range in a prior background run, but it was not completed/available for independent re-verification this cycle. The k=6 jump point and full minimality remain open. ⚠
+
+**Verdict: PARTIAL RESULT — VALID (algorithm only).** The `ex241_b4k6.py` backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. However, the k=6 jump itself has not been found (search too slow, ~60-100s per N), and N=43..80 minimality is unverified. No result yet to accept or narrow — the search is ongoing.
+
+**Remaining gap:** Find f₄ k=6 jump (minimum N for 6-element B₄ set); verify N=43..80 minimality.
+
+---
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
