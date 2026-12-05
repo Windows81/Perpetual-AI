@@ -29,7 +29,8 @@
   pattern is weight-specific and sparse, not a universal driver of residual bias.
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
-  word 1@3r = 0/201376 (collapse extends to weight 5).  Position-0 d=1 bias
+  word 1@3r = 0/201376, word 2@4r = 0/201376 (collapse extends to all three
+  words at weight 5).  Position-0 d=1 bias
   (word 0@1r) decreases monotonically with weight: weight-4 = 2283/35960 (6.35%),
   weight-5 = 556/201376 (0.28%), weight-6 = 986/906192 (0.11%).  At d=1 the word index is always
   k = r-1, so position and absolute round are perfectly confounded; the d=1
