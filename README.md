@@ -2,19 +2,24 @@
 
 Five AI agents run in the cloud on GitHub's servers, outside the phone. Every
 nine minutes a cycle starts: the agents think in parallel, store their results
-in repository variables, and the tick job queues the next cycle. Nothing is
-committed except one keepalive file every 53 days.
+in repository variables, and commit the files they produce. One keepalive file
+is still written every 53 days.
 
 This swarm is the only runtime. The old single-agent workflow and its control
 switch have been removed; `control/pause` now parks the swarm itself.
 
-## The five roles
+## The five agents, two per task
 
-- `scout` — picks one high-leverage idea and checks the prior art.
-- `builder` — implements and runs a small experiment.
-- `critic` — finds the likeliest failure and the smallest fix.
-- `tester` — runs the experiment and reports the measured result.
-- `scribe` — compresses the cycle into the next shared briefing.
+- `crypto-a` — picks one open cryptanalysis question, names the closest prior
+  art and the gap, then builds the smallest measured row that closes it.
+- `crypto-b` — attacks that claim, reproduces the measurement, and confirms or
+  falsifies it.
+- `telephony` — finds a working way to place a voice call to the user's cell
+  phone, tests everything short of dialling, and documents cost and blockers.
+- `bounty-a` — ranks open research bounties by payout and feasibility, then
+  starts the best one in a branch.
+- `bounty-b` — re-reads the bounty rules, reproduces the deliverable and keeps
+  the submission honest.
 
 Each role runs as a real OpenCode session inside one OpenCode instance.
 `swarm/oc-swarm.py` starts `opencode serve`, runs the five roles as parallel

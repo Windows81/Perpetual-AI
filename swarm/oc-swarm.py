@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""One OpenCode instance, five parallel role sessions.
+"""One OpenCode instance, five parallel task sessions.
 
-Starts a local OpenCode server, runs scout/builder/critic/tester/scribe
-concurrently against it, publishes each answer to a repository variable,
-rebuilds the shared briefing, and posts the combined thinking trace to the
-public Discussion.
+Starts a local OpenCode server, runs two cryptanalysis agents, one telephony
+agent and two bounty agents concurrently against it, publishes each answer to
+a repository variable, rebuilds the shared briefing, and posts the combined
+thinking trace to the public Discussion.
 """
 
 import json
@@ -16,7 +16,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-DEFAULT_ROLE_NAMES = ["scout", "builder", "critic", "tester", "scribe"]
+DEFAULT_ROLE_NAMES = [
+    "crypto-a",
+    "crypto-b",
+    "telephony",
+    "bounty-a",
+    "bounty-b",
+]
 ROLE_NAMES = [
     role_name.strip()
     for role_name in os.environ.get("SWARM_OC_ROLES", "").split(",")
@@ -108,23 +114,19 @@ def build_role_prompt(role_name, briefing_text):
             briefing_block,
             "",
             "You are one of five agents running in parallel sessions against the same",
-            "OpenCode instance. Do not repeat another agent's work; build on the briefing.",
-            "Novel discovery comes first. Aim every cycle at an open question that no",
-            "published paper answers, and build the smallest measurement that settles it.",
-            "Reproduction of a known attack is calibration, never the deliverable: a row",
-            "that restates Bellcore, textbook DSA nonce reuse or published AES DFA is not",
-            "a result. Before adding a row, name the closest prior art, the exact gap and",
-            "the measurement that closes the gap; if the gap is empty, pick another question.",
+            "OpenCode instance. Two agents work cryptanalysis, one works telephony,",
+            "and two work open research bounties. Stay inside your own task and do not",
+            "repeat another agent's work; build on the briefing.",
             "Work directly in the repository: read the files you need, run commands and",
             "tests yourself, and report what you found, what you ran, and the result.",
             "Do not hand off a script for someone else to run; do the work.",
             "You may run git commit and git push on the files you create, so the work",
             "persists between cycles and the other four agents can read it.",
-            "Read swarm/crypto/README.md first: it names the live frontier and the rules",
-            "for a new bench row. You have network access, so fetch papers and search for",
-            "prior art before claiming novelty, and cite the closest known result in one",
-            "line. Keep the bench rows themselves deterministic and offline.",
-            "Extend swarm/crypto/bench.py with a real measurement,",
+            "Novel discovery comes first. Aim every cycle at an open question that no",
+            "published source answers, and build the smallest measurement that settles",
+            "it. Reproduction of a known result is calibration, never the deliverable.",
+            "You have network access, so fetch papers and search for prior art before",
+            "claiming novelty, and cite the closest known result in one line.",
         ]
     )
 
