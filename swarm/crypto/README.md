@@ -28,7 +28,7 @@
   The carry hypothesis does NOT extend cleanly to lower weights; the carry-chain
   pattern is weight-specific and sparse, not a universal driver of residual bias.
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
-  word 2@4r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
+  word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse
   extends to all four words at weight 5).  Weight 4 d=2: word 0@2r = 0/35960,
   word 1@3r = 0/35960, word 2@4r = 0/35960 (collapse extends to all three
