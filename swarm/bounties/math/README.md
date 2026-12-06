@@ -172,7 +172,7 @@ The jump points (minimum N for a B₄ set of size k) are:
 
 The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation.
 
-**k=6 search (full, prefix-free):** No 6-element B₄ set exists for N=43..85 (full prefix-free backtracking, ex241_b4k6.py, subset-sum optimized). So f₄(N)=5 for N=43..85; the k=6 jump point is > 85 (full search continuing from N=86).
+**k=6 search (full, prefix-free):** No 6-element B₄ set exists for N=43..91 (full prefix-free backtracking, ex241_b4k6.py, subset-sum optimized). So f₄(N)=5 for N=43..91; the k=6 jump point is > 91 (full search continuing from N=92). Combined with conditional result (first 6-set with prefix [1,2] at N=101), the true k=6 jump lies in [92, 101].
 
 **k=6 search (conditional, prefix [1,2]):** A 6-element B₄ set with prefix [1,2] exists at **N=101** with {1, 2, 18, 71, 96, 101}, and no such set exists in [1, 100]. **This is a lower bound (f₄(101) ≥ 6), not a proven exact value**, because the B₃ counterexample (minimal 6-set {1,3,12,27,43,46} lacks 2) proves the `[1,2]`-prefix restriction is not WLOG. A 6-element B₄ set could exist below 101 without containing 2.
 
@@ -370,6 +370,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b6set.py` — first-ever B₆ computation, N=1..30
 - `ex241_b6k5.py` — B₆ search for first 5-element set, N=31..77 (none found)
 - `ex241_b6k5c.py` — B₆ targeted search with prefix [1,2], finds f₆(114)=5
+- `ex241_b6k6_cond.py` — B₆ prefix [1,2] conditional k=6 search (running)
 - `ex241_b7set.py` — first-ever B₇ computation, N=1..30
 - `ex241_b7k4.py` — B₇ search for first 4-element set, finds f₇(38)=4
 - `ex241_b7k5.py` — B₇ targeted search with prefix [1,2], finds f₇(168)=5

@@ -100,7 +100,7 @@ def main():
     print()
 
     t0 = time.time()
-    for N in range(86, 501):
+    for N in range(102, 601):
         res = has_Br_of_size_fixed(N, 6, [1, 2], R)
         dt = time.time() - t0
         if res:
@@ -110,7 +110,7 @@ def main():
             return 0
         if N % 25 == 0 or N <= 90:
             print(f"  N={N}: no 6-element B_{R} set with prefix [1,2]  (elapsed={dt:.2f}s)", flush=True)
-    print(f"No 6-element B_{R} set with prefix [1,2] found for N <= 500  (elapsed={time.time()-t0:.2f}s)")
+    print(f"No 6-element B_{R} set with prefix [1,2] found for N <= 600  (elapsed={time.time()-t0:.2f}s)")
     return 1
 
 
