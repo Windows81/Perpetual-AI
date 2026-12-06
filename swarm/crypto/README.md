@@ -55,9 +55,14 @@
   effect, not a carry-specific mechanism.
   Adjacent-pair control at weight 4 d=1 word 0@1r: carry-pair (20,21)
   appears in 3/253 = 1.19% of biased diffs, but adjacent pair (30,31)
-  appears in 16/253 = 6.32% — the SAME pair (30,31) dominates at both
-  weights 4 and 6.  The adjacent-pair enrichment pattern is weight-independent
-  and position-dependent (top of word), NOT carry-specific.
+  appears in 16/253 = 6.32% — (30,31) dominates at weight 4.
+  Adjacent-pair control at weight 5 d=1 word 0@1r: carry-pair (20,21)
+  appears in 18/556 = 3.24% of biased diffs, but adjacent pair (0,1)
+  appears in 40/556 = 7.19% — the BOTTOM pair (0,1) dominates at weight 5,
+  NOT (30,31).  The dominant adjacent pair is weight-dependent: (30,31) at
+  weights 4 and 6, but (0,1) at weight 5.  Carry-chain is not a uniquely
+  special driver at any weight; adjacent-pair enrichment is a broader
+  position effect whose dominant position varies with input weight.
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse

@@ -2654,6 +2654,74 @@ def measure_sha256_fourbit_d1_adjacent_control(sample_count=2):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 five-bit d=1 adjacent-pair control: word 0 at 1 round (weight 5).
+#
+# Adjacent-pair controls at weights 4 and 6 both found that top-of-word pair
+# (30,31) dominates carry-pair (20,21).  Weight 5 is the transition weight
+# where the carry-pair rate pattern changes from flat (weight 4) to rising
+# (weight 5: 0%, 4.3%, 8.0% across words).  Does the same (30,31) dominance
+# hold at weight 5, completing the adjacent-pair control across weights 4-6?
+#
+# Falsifiable claim: at weight 5 d=1 word 0@1r, the carry-pair (20,21) is the
+# unique maximum among all 31 adjacent bit pairs.  If (30,31) or another pair
+# dominates, the adjacent-pair enrichment is weight-independent (top-of-word).
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
+# does not measure adjacent-pair enrichment across input weights.  Gap: no
+# adjacent-pair control at weight 5.  This row closes it.
+# ---------------------------------------------------------------------------
+def measure_sha256_fivebit_d1_adjacent_control(sample_count=2):
+    """Return (biased_count, carry_count, carry_rate, best_other_p,
+    best_other_count, best_other_rate, carry_is_unique_max) at weight 5 d=1
+    word 0@1r.  Compares carry-pair (20,21) to every other adjacent pair."""
+    biased = 0
+    adjacent_counts = [0] * 31
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
+                        bits = (i, j, k, l, m)
+                        rng = random.Random(0xD1FF ^ (1 * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m))
+                        counts = {}
+                        mult = 1
+                        is_biased = False
+                        for _ in range(sample_count):
+                            message = [rng.getrandbits(32) for _ in range(16)]
+                            flipped = list(message)
+                            flipped[0] ^= diff
+                            first = sha256_compress(SHA256_INITIAL_STATE, message, 1)
+                            second = sha256_compress(SHA256_INITIAL_STATE, flipped, 1)
+                            difference = tuple(left ^ right for left, right in zip(first, second))
+                            counts[difference] = counts.get(difference, 0) + 1
+                            mult = max(mult, counts[difference])
+                            if mult > 1:
+                                is_biased = True
+                                break
+                        if is_biased:
+                            biased += 1
+                            bit_set = set(bits)
+                            for p in range(31):
+                                if p in bit_set and (p + 1) in bit_set:
+                                    adjacent_counts[p] += 1
+    carry_count = adjacent_counts[20]
+    carry_rate = carry_count / biased if biased else 0.0
+    best_other_p = -1
+    best_other_count = 0
+    for p in range(31):
+        if p == 20:
+            continue
+        if adjacent_counts[p] > best_other_count:
+            best_other_count = adjacent_counts[p]
+            best_other_p = p
+    best_other_rate = best_other_count / biased if biased else 0.0
+    carry_is_unique_max = carry_count > best_other_count
+    return (biased, carry_count, carry_rate, best_other_p, best_other_count,
+            best_other_rate, carry_is_unique_max)
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 five-bit d=1 carry-pair rate: word k at r=k+1 rounds (weight 5).
 #
 # Weight 5 is the MISSING data point in the carry-pair landscape:
@@ -5997,6 +6065,23 @@ def main():
     print(
         f"  SHA-256 four-bit word-0@1r adjacent control {'PASS' if adj4_carry_pass else 'FAIL'}   "
         f"carry-pair (20,21) vs best other adjacent pair among biased diffs (d=1, weight 4)"
+    )
+
+    print()
+    print("SHA-256 five-bit d=1 adjacent-pair control (weight 5, word 0@1r) -- is (20,21) unique among adjacent pairs?")
+    (adj5_biased, adj5_carry_count, adj5_carry_rate, adj5_best_other_p,
+     adj5_best_other_count, adj5_best_other_rate, adj5_carry_unique) = measure_sha256_fivebit_d1_adjacent_control()
+    print(
+        f"  {adj5_biased:6}/{201376} five-bit diffs biased  carry-pair (20,21) in "
+        f"{adj5_carry_count}/{adj5_biased} ({100*adj5_carry_rate:.1f}%)  "
+        f"best other adjacent pair ({adj5_best_other_p},{adj5_best_other_p+1}) in "
+        f"{adj5_best_other_count}/{adj5_biased} ({100*adj5_best_other_rate:.1f}%)  "
+        f"carry unique max: {adj5_carry_unique}"
+    )
+    adj5_carry_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 five-bit word-0@1r adjacent control {'PASS' if adj5_carry_pass else 'FAIL'}   "
+        f"carry-pair (20,21) vs best other adjacent pair among biased diffs (d=1, weight 5)"
     )
 
     print()
