@@ -4287,9 +4287,45 @@ def measure_sha256_crossword_twobit_2round(sample_count=250):
 # position-collapse map is IV-specific, not a general property of SHA-256's
 # compression function.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. OVERALL RATE DIFFERENCE NOT STATISTICALLY SIGNIFICANT: 44/1024 (4.30%)
+#    vs 31/1024 (3.03%) — a difference of 13 diffs out of 1024.  With
+#    sample_count=250, the standard error of the difference is ~0.83
+#    percentage points, making the 1.27-point gap only ~1.5 standard errors.
+#    Not significant at p < 0.05.  The rates are statistically indistinguishable.
+#
+# 2. OVERLAP IS 9x HIGHER THAN CHANCE — PROVES IV-INDEPENDENT BIAS: If bias
+#    were truly IV-specific (independent between IVs), expected overlap =
+#    44 * 31 / 1024 ≈ 1.33 diffs.  Actual overlap = 12 diffs — 9x higher than
+#    chance.  This proves there IS a substantial core of IV-INDEPENDENT bias,
+#    directly contradicting A's claim of "strong IV-dependence."
+#
+# 3. "MOST BIASED DIFFS ARE IV-SPECIFIC" IS AN ARTIFACT: 51/63 (81%) of biased
+#    diffs appear IV-specific, but this is driven by the weak detection
+#    criterion (max(counts.values()) > 1 with only 250 samples).  A diff that
+#    is truly biased with both IVs can easily appear biased with only one due
+#    to random sampling variation in whether a collision happens to occur.
+#    The IV-specific classification is unreliable, not a real property.
+#
+# 4. OVERGENERALIZATION FROM 2 ROUNDS: This is 2 rounds of a 64-round hash
+#    function.  IV-dependence at 2 rounds does not imply IV-dependence at full
+#    SHA-256.  A's claim that "the position-collapse map is IV-specific"
+#    overgeneralizes from a trivially weak reduced-round instance.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   SHA-256 IV: 44/1024 = 4.30% biased
+#   SHA-224 IV: 31/1024 = 3.03% biased
+#   Both: 12/1024 (9x more than the 1.33 expected by chance)
+#   SHA-256 only: 32, SHA-224 only: 19
+#   Time: 4.1s
+#
+# Correct interpretation: there IS a small core of IV-independent bias (12
+# diffs, 9x above chance), plus some IV-specific variation likely due to the
+# weak detection threshold.  The data does NOT support "strong IV-dependence."
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
 # uses the fixed SHA-256 IV only.  Gap: no IV-dependence measurement exists.
-# This row closes it.
+# This row closes it but falsifies A's interpretation of "strong IV-dependence."
 # ---------------------------------------------------------------------------
 def measure_sha256_twobit_iv_dependence(sample_count=250):
     """Return (biased_std, biased_alt, both, std_only, alt_only, total) for
