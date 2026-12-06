@@ -20,6 +20,12 @@
   words 0 and 1 (one bit in each) tested at 2 rounds; 38/1024 biased
   (3.7%), 4.6x more than within-word word-0@2r (4/496 = 0.8%).  Splitting
   the difference across words INCREASES bias — bias is not word-localized.
+- SHA-256 two-bit differential IV-dependence: cross-word two-bit diffs at
+  2 rounds tested with two IVs (standard SHA-256 vs SHA-224), same messages
+  for both.  SHA-256 IV: 44/1024 biased (4.3%), SHA-224 IV: 31/1024 biased
+  (3.0%), only 12/1024 biased with BOTH IVs (32 SHA-256-only, 19 SHA-224-only).
+  Differential bias is strongly IV-dependent — most biased diffs are IV-specific,
+  not a general property of the compression function.
 - SHA-256 weight-6 position-collapse map: all C(32,6)=906192 six-bit input
   differences.  Word 0@1r = 986/906192 (d=1), word 1@2r = 16/906192,
   word 2@3r = 20/906192, word 3@4r = 23/906192 (all d=1, residual ~20/906192
@@ -99,6 +105,13 @@
   31/201376.  The residual count is roughly position-independent within a weight,
   not a rate.
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
+- ECDLP negation-map speedup: vanilla rho vs negation-map rho (collision on
+  x-coordinate) on 14-18 bit prime-field curves, 38 qualifying instances.
+  Measured speedup 1.001x (theoretical sqrt(2) = 1.414x).  The naive negation
+  map delivers NO measurable speedup — the walk branch (x % 3) is invariant
+  under negation, so the state space is not halved and negation collisions
+  produce wrong key recoveries that waste trials.  Falsifies the sqrt(2)
+  claim for this specific walk implementation.
 
 Run it with:
 

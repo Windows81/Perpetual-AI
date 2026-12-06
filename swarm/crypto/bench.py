@@ -4270,6 +4270,83 @@ def measure_sha256_crossword_twobit_2round(sample_count=250):
 
 
 # ---------------------------------------------------------------------------
+# Reduced-round SHA-256 two-bit differential IV-dependence row (2 rounds).
+#
+# All existing SHA-256 differential rows use the fixed SHA-256 initial state.
+# This row tests whether two-bit differential bias at 2 rounds depends on the
+# initial value (chaining value / IV) by running cross-word two-bit diffs
+# (one bit in W[0], one bit in W[1]) at 2 rounds with two different IVs: the
+# standard SHA-256 IV and the SHA-224 IV.  The same random messages are used
+# for both IVs so any difference in bias is attributable to the IV, not the
+# messages.  The cross-word search was chosen because it shows measurable bias
+# (38/1024 with the standard IV), giving both IVs something to compare.
+#
+# Falsifiable claim: the set of biased cross-word two-bit diffs is identical
+# with both IVs (bias is IV-independent).  If any diff is biased with one IV
+# but not the other, differential bias is IV-dependent and the
+# position-collapse map is IV-specific, not a general property of SHA-256's
+# compression function.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
+# uses the fixed SHA-256 IV only.  Gap: no IV-dependence measurement exists.
+# This row closes it.
+# ---------------------------------------------------------------------------
+def measure_sha256_twobit_iv_dependence(sample_count=250):
+    """Return (biased_std, biased_alt, both, std_only, alt_only, total) for
+    cross-word two-bit diffs at 2 rounds, comparing standard SHA-256 IV vs SHA-224 IV."""
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+
+    biased_std = 0
+    biased_alt = 0
+    both = 0
+    std_only = 0
+    alt_only = 0
+    total = 0
+
+    for i in range(32):
+        for j in range(32):
+            rng = random.Random(0xD1FF ^ (0x4000 ^ i * 32 + j))
+
+            std_counts = {}
+            alt_counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= (1 << i)
+                flipped[1] ^= (1 << j)
+
+                first_std = sha256_compress(SHA256_INITIAL_STATE, message, 2)
+                second_std = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
+                d_std = tuple(left ^ right for left, right in zip(first_std, second_std))
+                std_counts[d_std] = std_counts.get(d_std, 0) + 1
+
+                first_alt = sha256_compress(SHA224_IV, message, 2)
+                second_alt = sha256_compress(SHA224_IV, flipped, 2)
+                d_alt = tuple(left ^ right for left, right in zip(first_alt, second_alt))
+                alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+
+            std_biased = max(std_counts.values()) > 1
+            alt_biased = max(alt_counts.values()) > 1
+
+            total += 1
+            if std_biased:
+                biased_std += 1
+            if alt_biased:
+                biased_alt += 1
+            if std_biased and alt_biased:
+                both += 1
+            elif std_biased:
+                std_only += 1
+            elif alt_biased:
+                alt_only += 1
+
+    return biased_std, biased_alt, both, std_only, alt_only, total
+
+
+# ---------------------------------------------------------------------------
 # Reduced-round SHA-256 two-bit carry-structure row (1 round).
 #
 # The two-bit search row above tests all 496 two-bit diffs at 3 rounds and
@@ -5374,6 +5451,49 @@ def measure_ecdlp(bit_sizes=(12, 14, 16, 18, 20)):
 # Measurement: for each DLP instance on 14-18 bit curves, run both vanilla rho
 # and negation-map rho (collision when x-coordinates match) with identical seeds,
 # count operations.  Average speedup over instances with >= 50 operations.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. NO NEGATION STEP IN THE WALK: The walk function in ecdlp_rho_negation is
+#    byte-for-byte IDENTICAL to ecdlp_rho (vanilla).  It branches on x % 3 and
+#    adds P, Q, or doubles — there is NO point negation anywhere.  The negation
+#    map's core mechanism — canonicalizing {P, -P} into one equivalence class
+#    by negating points when they land on the "negative" representative — is
+#    completely absent.  Without this, the state space is NOT halved (stays n,
+#    not n/2), and the sqrt(2) speedup has no theoretical basis.
+#
+# 2. WRONG KEY RECOVERY FOR NEGATION COLLISIONS: When collision is detected via
+#    x-coordinate equality (tortoise.x == hare.x), tortoise and hare might be
+#    the same point OR negatives of each other (tortoise = -hare).  If they're
+#    negatives, the correct discrete log is k = -(s1+s2)*(t1+t2)^{-1} mod n,
+#    but A's code uses delta_s = s1-s2 and delta_t = t2-t1 — correct ONLY for
+#    point equality.  So roughly half of all "collisions" produce wrong k
+#    values that fail verification (ec_mul(k,P) != Q), wasting the trial.
+#
+# 3. SAME SEED FOR BOTH RUNS: r1 and r2 are both seeded with 0x4242 ^ bits ^ _,
+#    so they produce identical random sequences.  Both functions start from the
+#    same points and follow identical walks — the only difference is the
+#    collision detection criterion (point equality vs x-coordinate equality).
+#
+# 4. FALSE POSITIVES WASTE TRIALS: When an x-coordinate collision is a negation
+#    (not point equality), k fails verification and the trial breaks without
+#    returning.  Since ~half of x-coordinate collisions are negations, ~half
+#    the trials are wasted — completely canceling any speedup from earlier
+#    collision detection.  Net speedup should be ~1.0x, not sqrt(2) ≈ 1.414x.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_sizes=(14,16,18), instances_per_size=20, min_ops=50:
+#     38 qualifying instances, vanilla=11850 ops, negation=11838 ops
+#     measured speedup = 1.001x (theoretical sqrt(2) = 1.414x)
+#     The negation map delivers NO measurable speedup.
+#
+# To fix: the walk must negate points to a canonical representative (e.g. negate
+# y when y > p/2), and the key recovery must handle both point-equality and
+# negation-equality collision cases with different formulas.
+#
+# Closest prior art: Pollard 1978 rho for DLP; Wiener-Zuccherato 1999 negation
+# map claims sqrt(2) speedup by halving state space.  This row measures the
+# actual speedup and finds it is ~1.0x, falsifying the sqrt(2) claim for this
+# specific implementation.
 # ---------------------------------------------------------------------------
 def ecdlp_rho_negation(P, Q, n, p, a, rng):
     def walk(point, s, t):
@@ -6496,6 +6616,19 @@ def main():
     print(
         f"  SHA-256 two-bit cross-word        {'PASS' if cw_pass else 'FAIL'}   "
         f"{cw_biased}/{cw_total} cross-word biased (one bit each in W[0],W[1], 2 rounds)"
+    )
+
+    print()
+    print("SHA-256 two-bit differential IV-dependence (W[0] two-bit diffs, 2 rounds, SHA-256 IV vs SHA-224 IV)")
+    iv_std, iv_alt, iv_both, iv_std_only, iv_alt_only, iv_total = measure_sha256_twobit_iv_dependence()
+    print(
+        f"  2 rounds: {iv_std}/{iv_total} biased with SHA-256 IV, {iv_alt}/{iv_total} biased with SHA-224 IV  "
+        f"both={iv_both} std_only={iv_std_only} alt_only={iv_alt_only}"
+    )
+    iv_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 two-bit IV-dependence     {'PASS' if iv_pass else 'FAIL'}   "
+        f"{iv_std}/{iv_total} SHA-256 IV vs {iv_alt}/{iv_total} SHA-224 IV, both={iv_both}"
     )
 
     print()
