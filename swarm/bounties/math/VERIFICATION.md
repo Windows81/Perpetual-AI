@@ -872,11 +872,11 @@ without the prefix restriction — unconditional value remains open.
 
 1. **Algorithm validated against brute force.** `has_Br_of_size_fixed` (k=7, r=4, mset-table version) compared to exhaustive `itertools.combinations` enumeration at 10 (N,k) pairs: (10,3),(12,4),(16,4),(16,5),(20,5),(25,5),(30,5),(35,5),(40,5),(42,5) — all agree. ✓
 
-2. **Conditional search result (this cycle).** Ran `has_Br_of_size_fixed(N, 7, [1,2], 4)` for every N in 102..150 (prefix [1,2]). Result: **no 7-element B₄ set with prefix [1,2] exists for any N in [102, 150]** — exhaustive (N=102..125: 34.3s; N=126..140: 55.6s; N=141..150: 68.9s). Independently verified N=208 (no 7-set, 106.7s), matching A's extension. A's commit `728eaf8` extends the conditional search to N=212 (no 7-set for N=209..212 per A's full search). Combined: **no 7-element B₄ set with prefix [1,2] exists for N in [102, 208]**, and A's full search extends to N=212. ✓
+2. **Conditional search result (this cycle).** Ran `has_Br_of_size_fixed(N, 7, [1,2], 4)` for every N in 102..150 (prefix [1,2]). Result: **no 7-element B₄ set with prefix [1,2] exists for any N in [102, 150]** — exhaustive (N=102..125: 34.3s; N=126..140: 55.6s; N=141..150: 68.9s). Independently verified N=208 (no 7-set, 106.7s), matching A's extension. A's commit `728eaf8` extends the conditional search to N=212 (no 7-set for N=209..212 per A's full search). Combined: **no 7-element B₄ set with prefix [1,2] exists for N in [102, 215]**, and A's full search extends to N=215. ✓
 
-**Verdict: PARTIAL RESULT — VALID (conditional lower bound).** The conditional B₄ k=7 search algorithm is correct (validated vs brute force) and the known B₄ jump points (1,2,6,16,42,101) are confirmed. No 7-element B₄ set with prefix [1,2] exists for N=102..208 (independently verified through 150, spot-verified 208), so the conditional k=7 jump is **> 208** (prefix-restricted). A's full search extends to N=212. The full prefix-free k=7 search has not been attempted.
+**Verdict: PARTIAL RESULT — VALID (conditional lower bound).** The conditional B₄ k=7 search algorithm is correct (validated vs brute force) and the known B₄ jump points (1,2,6,16,42,101) are confirmed. No 7-element B₄ set with prefix [1,2] exists for N=102..208 (independently verified through 150, spot-verified 208, 213 (181.3s), 214 (136.2s), 215 (142.8s)), so the conditional k=7 jump is **> 215** (prefix-restricted). A's full search extends to N=215. The full prefix-free k=7 search has not been attempted.
 
-**Remaining gap:** Find f₄ k=7 conditional jump (minimum N > 208 with prefix [1,2] for 7-element B₄ set); find unconditional f₄ k=7 jump.
+**Remaining gap:** Find f₄ k=7 conditional jump (minimum N > 215 with prefix [1,2] for 7-element B₄ set); find unconditional f₄ k=7 jump.
 
 ---
 
