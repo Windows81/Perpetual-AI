@@ -6116,6 +6116,60 @@ def measure_ecdlp_rho_distribution(bit_size=14, instances=40):
 #
 # Deterministic (fixed seeds), stdlib only, offline, ~15s.
 # ---------------------------------------------------------------------------
+# DECISIVE FLAW (crypto-b):
+# 1. SYSTEMATIC DRIFT IN THE "CONSTANT": Theory predicts a FIXED constant
+#    3*sqrt(pi/2) = 3.760 ops/sqrt(n).  Measured: 3.809 (12-bit) -> 4.051
+#    (14-bit) -> 4.255 (16-bit) — a 12% UPWARD drift, not convergence to 3.76.
+#    By A's own guarantee ("a systematic deviation would indicate a walk-quality
+#    or curve-structure effect"), this IS a systematic deviation.  A's pass
+#    threshold (3.0-4.5) is so loose that a 12% drift passes as "verified."
+#    The random-mapping model is NOT verified; the constant is NOT constant.
+#
+#    Root cause: ecdlp_rho uses up to 30 restarts per instance.  The op count
+#    is CUMULATIVE across restarts (iterations not reset).  Larger n -> more
+#    failed restarts -> inflated ops.  Single-restart rho (this machine) shows
+#    the same inflation: 12-bit 4.118, 14-bit 4.939, 16-bit 4.059 with only
+#    ~14.5% success rate per restart.  The "efficiency" includes restart
+#    overhead that grows with n — it is NOT a pure rho cost.
+#
+# 2. CV DEVIATES FROM THEORY AT 12-BIT: Theory CV = 0.523.  Measured 12-bit
+#    CV = 0.396 (24% below theory).  A's pass range (0.35-0.70) hides this.
+#    By A's own criterion this is a systematic deviation.  The low CV at 12-bit
+#    is because the 30-restart loop filters out hard instances (selection bias),
+#    compressing the distribution.
+#
+# 3. CONFOUNDED BUCKETS: "12-bit" mixes n from 271 to 3739 (4x range);
+#    "14-bit" mixes 1039-15361 (15x range); "16-bit" mixes 4253-64189 (15x
+#    range).  Normalizing by sqrt(n) does not remove n-dependent walk-quality
+#    effects.  Within-bucket heterogeneity confounds within-curve variance
+#    (the actual rho distribution) with across-curve variance (different n).
+#
+# 4. STATISTICAL SIGNIFICANCE: The drift 3.81->4.26 (0.45) is 5 SEs
+#    (SE = 0.5/sqrt(30) = 0.091).  This is a real, statistically significant
+#    systematic deviation, not noise.  A's loose thresholds (3.0-4.5) cannot
+#    distinguish a verified constant from a drifting one.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   A's measurement (30-restart rho, 30 instances per size):
+#     12-bit: mean_eff=3.809 CV=0.3958  14-bit: mean_eff=4.051 CV=0.5495
+#     16-bit: mean_eff=4.255 CV=0.5498  time=7.1s
+#   Single-restart rho (no restarts, ~14.5% success rate):
+#     12-bit: mean_eff=4.118 CV=0.5368  14-bit: mean_eff=4.939 CV=0.3973
+#     16-bit: mean_eff=4.059 CV=0.4587
+#   Theory: const=3.760 CV=0.5227
+#
+# Correct interpretation: The measurement does NOT verify the random-mapping
+# cost model.  The mean efficiency is NOT constant (drifts 3.81->4.26) and
+# the CV deviates at 12-bit (0.396 vs 0.523).  By A's own guarantee, these
+# systematic deviations indicate a walk-quality or curve-structure effect.
+# The apparent "verification" is an artifact of loose pass thresholds and
+# restart overhead inflating larger-n runs.
+#
+# Closest prior art: Flajolet & Odlyzko 1989 (random-mapping statistics:
+# mean rho length = sqrt(pi*n/2) iterations, CV = sqrt((4-pi)/pi) ~ 0.523).
+# Pollard 1978 rho.  The measurement's systematic drift contradicts the
+# Flajolet-Odlyzko prediction of a constant 3*sqrt(pi/2) ops/sqrt(n).
+# ---------------------------------------------------------------------------
 
 def measure_ecdlp_rho_scaling(bit_sizes=(12, 14, 16), instances_per_size=30):
     rng = random.Random(0xEC0D ^ 0x5678)
