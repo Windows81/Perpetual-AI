@@ -176,9 +176,9 @@ The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** 
 
 **k=6 search (conditional, prefix [1,2]):** A 6-element B₄ set with prefix [1,2] exists at **N=101** with {1, 2, 18, 71, 96, 101}, and no such set exists in [1, 100]. The full prefix-free search confirms no 6-element B₄ set exists for any N ≤ 100, proving **f₄(101) = 6 exactly** and the conditional result is in fact unconditional.
 
-**k=7 search (conditional, prefix [1,2]):** 7-element B₄ set with prefix [1,2] found at **N=223**: {1, 2, 54, 129, 208, 217, 223}. Conditional k=7 jump point is **N=223** (ex241_b4k7_cond.py, subset-sum optimized). Search continuing from N=223. This is a LOWER BOUND on the k=7 jump point; the full prefix-free search has not been attempted.
+**k=7 search (conditional, prefix [1,2]):** 7-element B₄ set with prefix [1,2] found at **N=223**: {1, 2, 54, 129, 208, 217, 223}. Conditional k=7 jump point is **N=223** (ex241_b4k7_cond.py, subset-sum optimized). Search continuing from N=223. Full prefix-free search confirms no 7-element B₄ set for N=102..105 (ex241_b4k6.py). Search continuing from N=106.
 
-**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search, finds f₄(101)=6 exact) → ALL VERIFIED; `python3 ex241_b4k6_cond.py` (prefix [1,2] search, finds f₄(101) ≥ 6) → CONFIRMED EXACT; `python3 ex241_b4k7_cond.py` (prefix [1,2] k=7 search, finds f₄(223) ≥ 7) → CONDITIONAL
+**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search, finds f₄(101)=6 exact) → ALL VERIFIED; `python3 ex241_b4k6_cond.py` (prefix [1,2] search, finds f₄(101) ≥ 6) → CONFIRMED EXACT; `python3 ex241_b4k7_cond.py` (prefix [1,2] k=7 search, finds f₄(223) ≥ 7) → CONDITIONAL; `python3 ex241_b4k6.py` (full k=7 search, no 7-set for N=102..105) → PARTIAL
 
 ---
 
