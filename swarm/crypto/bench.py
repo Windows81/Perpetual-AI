@@ -5495,6 +5495,54 @@ def ec_negate(P, p):
 # Measurement: for each DLP instance on 14-18 bit curves, solve with both
 # BSGS and Pollard rho, count group operations (point additions) for each.
 # Report the ratio rho_ops / bsgs_ops and how often BSGS uses fewer ops.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. BSGS OPERATION COUNT IS AN ESTIMATE, NOT AN ACTUAL COUNT: The BSGS
+#    function manually increments an `ops` counter for baby/giant steps but
+#    only ESTIMATES the cost of `ec_mul` calls (for mP and verification) as
+#    `2 * bit_length`.  The actual `ec_mul` uses double-and-add with
+#    ~1.5*bit_length additions (Hamming weight + bit_length - 1), not 2*bit_length.
+#    The rho function ACTUALLY COUNTS each point addition in the walk (3 per
+#    iteration).  Comparing a manual estimate to an actual count is
+#    apples-to-oranges.
+#
+# 2. VERIFICATION COST INCONSISTENCY: BSGS includes an ESTIMATED verification
+#    cost (`2 * n.bit_length()`) in its ops total.  Rho EXCLUDES verification
+#    cost entirely (returns `iterations` before the `ec_mul(k, P) == Q` check).
+#    This inflates BSGS ops relative to rho, biasing the ratio downward.
+#
+# 3. IGNORES THE FUNDAMENTAL SPACE-TIME TRADEOFF: BSGS requires O(sqrt(n))
+#    MEMORY (hash table of ~sqrt(n) points) while rho uses O(1) memory.  For
+#    14-18 bit curves this is ~100-1000 points (trivial), but for 256-bit
+#    curves BSGS requires ~2^128 storage (completely infeasible).  The
+#    "operation count" comparison is meaningless without the space dimension -
+#    the whole point of Pollard rho is that it trades space for time.  A's
+#    conclusion that "BSGS uses ~2.11x fewer group operations" is technically
+#    true on tiny curves but MISLEADING because it omits the O(sqrt(n)) memory
+#    cost that makes BSGS inapplicable at cryptographic sizes.
+#
+# 4. BSGS USES NON-CONSTANT-TIME EC_MUL FOR PRECOMPUTATION: The `ec_mul` call
+#    to compute mP is not constant-time and its actual operation count varies
+#    with the scalar's Hamming weight.  The `2*bit_length` estimate is a crude
+#    upper bound, not a measurement.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_sizes=(14,16,18), instances_per_size=20, min_ops=50:
+#     32 qualifying instances, rho_ops=10314, bsgs_ops=4883
+#     measured ratio = 2.11x  (theory ~1.5-2x for additions only)
+#     BSGS wins = 27/32 (84%)
+#     time = 4.3s
+#
+# Correct interpretation: On tiny curves with negligible memory pressure,
+# BSGS's addition count is indeed ~2x lower than rho's.  But this metric
+# ignores the O(sqrt(n)) space cost that is the ENTIRE REASON Pollard rho
+# exists.  The comparison is only meaningful if memory is free, which is
+# false at cryptographic scales.
+#
+# Closest prior art: Shanks 1971 BSGS (O(sqrt(n)) time, O(sqrt(n)) memory);
+# Pollard 1978 rho (O(sqrt(n)) expected time, O(1) memory).  Theory predicts
+# rho uses ~1.5-2x more group operations than BSGS.  This row measures the
+# ratio on small curves but the methodology is flawed (estimate vs actual).
 # ---------------------------------------------------------------------------
 
 
