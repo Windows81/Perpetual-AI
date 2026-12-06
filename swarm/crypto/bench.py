@@ -5742,6 +5742,57 @@ def measure_ecdlp_distinguished(thresholds=(4, 6), bit_size=12, instances=80):
     return out
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Pollard rho cost for a = -3 (P-256 family) vs random-a
+# curves of the same subgroup order.
+#
+# Closest prior art: Pollard 1978 (rho, O(sqrt(n)) expected time); generic
+# group model (Shoup 1997; Maurer-Wolf) -- rho cost depends only on the
+# subgroup order n, not on the curve equation coefficients, so an a = -3
+# curve (as in P-256) should have the same realized cost as a random curve.
+#
+# Gap: the generic model is a theory; no published small-curve measurement
+# gives the *realized* rho operation count for a = -3 versus random-a curves
+# with real key recovery.
+#
+# Measurement: on 14-bit prime-field curves, solve the DLP with Pollard rho
+# on 25 curves with a = -3 (P-256 family) and 25 curves with random a, each
+# with a large prime-order subgroup.  Normalize the group-operation count by
+# sqrt(n) (the generic-model cost is sqrt(pi/2)*sqrt(n) group ops, ~3.76
+# walk iterations per sqrt(n) with 3 additions per iteration) and compare the
+# efficiency between the two groups.  The guarantee to beat: efficiency
+# ratio random / a=-3 should be ~1.0 (no curve-specific speedup).
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~1.5s generation plus
+# rho runs (well under the 60s bench budget).
+# ---------------------------------------------------------------------------
+
+def measure_ecdlp_curve_coefficient(bit_size=14, instances=25):
+    rng = random.Random(0xEC0D ^ 0xC0FF)
+    results = {'minus3': [], 'random': []}
+    for amode in ('minus3', 'random'):
+        got = 0
+        tries = 0
+        while got < instances and tries < instances * 40:
+            tries += 1
+            p = random_prime_mod3_mod4(bit_size, rng)
+            a = (p - 3) % p if amode == 'minus3' else rng.randrange(0, p)
+            b = rng.randrange(0, p)
+            if (4 * a * a * a + 27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, a, b, rng)
+            if P is None or n.bit_length() < 11:
+                continue
+            k = rng.randrange(0, n)
+            Q = ec_mul(k, P, p, a)
+            r = random.Random(rng.randrange(1 << 32))
+            found, ops = ecdlp_rho(P, Q, n, p, a, r)
+            if found == k:
+                results[amode].append((ops, n.bit_length(), ops / math.sqrt(n)))
+                got += 1
+    return results
+
+
 def main():
     print("attack                              verdict   measured cost")
     print("-" * 66)
@@ -7083,6 +7134,33 @@ def main():
     print(f"  best threshold t={best[0]} with avg {best[1][2]:.1f} ops")
     dp_pass = any(v[1] >= 5 for v in dp.values())
     print(f"  ECDLP distinguished threshold    {'PASS' if dp_pass else 'FAIL'}   best t={best[0]} avg={best[1][2]:.1f} ops")
+
+    print()
+    print("ECDLP: Pollard rho cost, a = -3 (P-256 family) vs random-a curves")
+    cc = measure_ecdlp_curve_coefficient()
+    for mode in ('minus3', 'random'):
+        rows = cc[mode]
+        if rows:
+            ops = [r[0] for r in rows]
+            nbs = [r[1] for r in rows]
+            eff = [r[2] for r in rows]
+            print(f"  {mode:7s}: n={len(rows)} avg_ops={sum(ops)/len(ops):.0f} avg_nbits={sum(nbs)/len(nbs):.2f} "
+                  f"avg_eff=ops/sqrt(n)={sum(eff)/len(eff):.3f}")
+        else:
+            print(f"  {mode:7s}: no instances")
+    if cc['minus3'] and cc['random']:
+        e3 = sum(r[2] for r in cc['minus3']) / len(cc['minus3'])
+        er = sum(r[2] for r in cc['random']) / len(cc['random'])
+        ratio = er / e3
+        print(f"  efficiency ratio random / a=-3 = {ratio:.3f}  (generic group model: ~1.0, no curve-specific speedup)")
+        cc_pass = 0.6 < ratio < 1.4 and len(cc['minus3']) >= 10 and len(cc['random']) >= 10
+    else:
+        ratio = float('nan')
+        cc_pass = False
+    print(
+        f"  ECDLP rho curve coefficient      {'PASS' if cc_pass else 'FAIL'}   "
+        f"a=-3 vs random efficiency ratio {ratio:.3f}"
+    )
     return 0
 
 
