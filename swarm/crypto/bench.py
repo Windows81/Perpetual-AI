@@ -5988,6 +5988,62 @@ def measure_ecdlp_negation_xcollision(bit_size=16, instances=40):
     return pairs
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Pollard rho step-count distribution on a single curve.
+#
+# Closest prior art: Pollard 1978 (rho, O(sqrt(n)) expected time); the
+# expected number of group operations is ~3*sqrt(pi*n/2) (3 additions per
+# iteration, tortoise + 2*hare, with birthday-paradox cycle length
+# sqrt(pi*n/2)).
+#
+# Gap: the expected value is published, but the *realized distribution* (mean,
+# median, min, max, std) on small prime-field curves is not measured.  The
+# variance matters for the 2^128 extrapolation: a single 256-bit rho run might
+# take 3x-9x more or fewer steps than the mean.
+#
+# Measurement: on a single 14-bit curve with a prime-order subgroup of n, run
+# Pollard rho 40 times with different secret keys k (and independent random
+# starts), count group operations for each successful recovery.  Report mean,
+# median, min, max, std, and compare mean to theoretical 3*sqrt(pi*n/2).
+#
+# Guarantee to beat: theoretical mean ~3*sqrt(pi*n/2) group ops; the
+# measurement must show the realized mean is within a constant factor of
+# theory and report the observed spread (min/max ratio).
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~5s.
+# ---------------------------------------------------------------------------
+
+def measure_ecdlp_rho_distribution(bit_size=14, instances=40):
+    rng = random.Random(0xEC0D ^ 0x1234)
+    # Find one good curve
+    while True:
+        p = random_prime_mod3_mod4(bit_size, rng)
+        a = rng.randrange(0, p); b = rng.randrange(0, p)
+        if (4 * a * a * a + 27 * b * b) % p == 0:
+            continue
+        P, n = find_large_prime_order_point(p, a, b, rng)
+        if P is not None and n.bit_length() >= bit_size - 2:
+            break
+    ops_list = []
+    for trial in range(instances * 3):
+        if len(ops_list) >= instances:
+            break
+        k = rng.randrange(0, n)
+        Q = ec_mul(k, P, p, a)
+        found, o = ecdlp_rho(P, Q, n, p, a, random.Random(0x4242 ^ trial))
+        if found == k:
+            ops_list.append(o)
+    theoretical = 3.0 * math.sqrt(math.pi * n / 2.0)
+    if not ops_list:
+        return p, n, [], theoretical, float('nan'), float('nan'), float('nan')
+    ops_list.sort()
+    mean = sum(ops_list) / len(ops_list)
+    median = ops_list[len(ops_list) // 2]
+    variance = sum((x - mean) ** 2 for x in ops_list) / len(ops_list)
+    std = math.sqrt(variance)
+    return p, n, ops_list, theoretical, mean, median, std
+
+
 def main():
     print("attack                              verdict   measured cost")
     print("-" * 66)
@@ -7378,6 +7434,23 @@ def main():
     print(
         f"  ECDLP negation x-collision       {'PASS' if neg_pass else 'FAIL'}   "
         f"median {median_r:.3f}x over {len(neg_pairs)} instances (theory sqrt2={math.sqrt(2):.3f})"
+    )
+
+    print()
+    print("ECDLP: Pollard rho step-count distribution on a single curve")
+    p, n, ops_list, theoretical, mean, median, std = measure_ecdlp_rho_distribution()
+    if ops_list:
+        print(f"  curve: p={p} n={n} ({n.bit_length()} bits), {len(ops_list)} instances")
+        print(f"  mean={mean:.0f}  median={median:.0f}  min={min(ops_list)}  max={max(ops_list)}  std={std:.0f}")
+        print(f"  theoretical 3*sqrt(pi*n/2) = {theoretical:.0f}  mean/theory = {mean/theoretical:.3f}")
+        print(f"  spread (max/min) = {max(ops_list)/min(ops_list):.1f}x")
+        dist_pass = len(ops_list) >= 20 and 0.5 < mean / theoretical < 2.0
+    else:
+        mean = float('nan'); median = float('nan'); std = float('nan')
+        dist_pass = False
+    print(
+        f"  ECDLP rho step distribution      {'PASS' if dist_pass else 'FAIL'}   "
+        f"mean {mean:.0f} vs theory {theoretical:.0f} over {len(ops_list)} instances"
     )
     return 0
 
