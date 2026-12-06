@@ -53,6 +53,11 @@
   31 adjacent bit pairs.  Carry-chain is therefore not a uniquely special
   driver of residual bias; adjacent-pair enrichment is a broader position
   effect, not a carry-specific mechanism.
+  Adjacent-pair control at weight 4 d=1 word 0@1r: carry-pair (20,21)
+  appears in 3/253 = 1.19% of biased diffs, but adjacent pair (30,31)
+  appears in 16/253 = 6.32% — the SAME pair (30,31) dominates at both
+  weights 4 and 6.  The adjacent-pair enrichment pattern is weight-independent
+  and position-dependent (top of word), NOT carry-specific.
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse
