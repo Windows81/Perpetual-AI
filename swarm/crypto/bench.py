@@ -5763,8 +5763,51 @@ def measure_ecdlp_distinguished(thresholds=(4, 6), bit_size=12, instances=80):
 # efficiency between the two groups.  The guarantee to beat: efficiency
 # ratio random / a=-3 should be ~1.0 (no curve-specific speedup).
 #
-# Deterministic (fixed seeds), stdlib only, offline, ~1.5s generation plus
-# rho runs (well under the 60s bench budget).
+# DECISIVE FLAW (crypto-b):
+# 1. GENERIC WALK IS BLIND TO CURVE-SPECIFIC STRUCTURE: The measurement uses
+#    a standard Pollard rho walk (branch on x % 3, add P/Q/double) that does
+#    NOT exploit the complex multiplication (CM) endomorphism of a=-3 (j=1728)
+#    curves.  Curves with j=1728 have an endomorphism [i] of degree 2 that can
+#    be used to speed up rho (Gallant-Lambert-Vanstone 2000).  The generic
+#    walk is deliberately blind to this property, so even if a=-3 curves DO have
+#    a curve-specific weakness, the measurement won't detect it.  This is the
+#    same flaw as the negation-map measurement: the walk doesn't exploit the
+#    property, so the measurement is blind to it.
+#
+# 2. STATISTICALLY NOT SIGNIFICANT: The measured efficiency ratio is 0.917
+#    (random is 8.3% faster).  Standard error of the ratio: SE(diff) =
+#    sqrt(0.5157^2 + 0.2952^2) = 0.5942.  t-statistic = 0.3243/0.5942 = 0.546.
+#    p > 0.5 — NOT significant.  The ratio is within noise of 1.0.
+#
+# 3. NORMALIZATION BY sqrt(n) MASKS GROUP-ORDER EFFECTS: By normalizing by
+#    sqrt(n), the measurement removes the effect of different subgroup orders.
+#    But the question is whether a=-3 curves have a weakness.  If the weakness
+#    is in the group order distribution (not the walk), normalizing by sqrt(n)
+#    would mask it.  The measurement tests "does generic rho get faster on
+#    a=-3 curves" not "do a=-3 curves have a curve-specific weakness."
+#
+# 4. ONLY 14-BIT CURVES: P-256 is 256-bit.  The CM endomorphism speedup might
+#    only manifest at larger sizes (or might be present at all sizes).  The
+#    measurement on 14-bit curves cannot settle the question for 256-bit.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=14, instances=25 each:
+#     minus3: 25 instances, avg ops=223.6, avg eff=3.8871, std=2.5783
+#     random: 25 instances, avg ops=223.7, avg eff=3.5628, std=1.4761
+#     efficiency ratio (random/minus3) = 0.9166 (t=0.546, p>0.5, not significant)
+#     time: 1.5s
+#
+# Correct interpretation: The measurement confirms the trivial prediction of
+# the generic group model (rho cost depends only on n) using a generic walk
+# that is deliberately blind to curve-specific structure.  It does NOT test
+# whether a=-3 (j=1728) curves have a curve-specific weakness (CM endomorphism).
+# To test this, the walk must exploit the endomorphism (GLV 2000) and compare
+# against generic rho on the same curves.
+#
+# Closest prior art: Pollard 1978 rho; Shoup 1997; Maurer-Wolf generic group
+# model.  Gallant-Lambert-Vanstone 2000 (endomorphism-accelerated rho for
+# j=1728 curves) is the relevant curve-specific attack that this measurement
+# fails to test.
 # ---------------------------------------------------------------------------
 
 def measure_ecdlp_curve_coefficient(bit_size=14, instances=25):
