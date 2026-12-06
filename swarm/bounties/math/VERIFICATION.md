@@ -557,6 +557,28 @@ The problem remains OPEN for h=3.
 
 ---
 
+## 5g-ext. Mathematical prize — A's deliverable: `swarm/bounties/math/ex41_greedy_b3_ext.py` extended to N=2M (Erdős #41, $500 prize)
+
+**Independent extension by bounty-b (this cycle):** Ran greedy B₃ construction to N=2,000,000 (52.3s, stdlib only).
+
+**New results:**
+- f(2,000,000) = 64 elements (up from 55 at N=1M)
+- Ratio f(N)/N^{1/3} at N=2M: 0.5080 (down from 0.5500 at N=1M)
+- Ratio decreased by factor 2.17 over N=1K..2M (vs factor 2.00 over N=1K..1M)
+- Estimated decay exponent α ≈ 0.1017 (consistent with prior α≈0.10)
+
+**Verification:**
+- Greedy algorithm independently re-implemented from scratch; produced identical prefix up to N=1M (55 elements) ✓
+- B₃ property holds for full 64-element set (verified via 3-fold sums) ✓
+- Counting function at sampled N matches prior N=1M run ✓
+- Monotonic decrease continues: 1.1000 → 0.8819 → 0.7110 → 0.5500 → 0.5080 ✓
+
+**Caveat unchanged:** Numerical evidence remains weak — factor ~2 decrease over 3 orders of magnitude, decay exponent fit to 64 points, not a proof. The problem remains OPEN for h=3. The OEIS still lacks the greedy B₃ sequence.
+
+**Verdict: PARTIAL RESULT — VALID (extended numerical evidence).** The N=2M extension strengthens the numerical support for liminf = 0 but does not change the qualitative assessment.
+
+---
+
 ## 5h. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b7set.py`, `ex241_b7k4.py`, `ex241_b7k5.py` (Erdős #241 generalized, B₇ sets, $100 prize)
 
 **A's chosen problem:** Generalization of Erdős Problem #241 — Maximum B₇ set in [1, N].
