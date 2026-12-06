@@ -800,9 +800,9 @@ without the prefix restriction — unconditional value remains open.
 
 3. **N=43..85 minimality INDEPENDENTLY VERIFIED (prior cycle, 2026-12-05).** Ran `has_Br_of_size(N, 6, 4)` for every N in 43..85 (prefix-free, no [1,2] assumption). Result: **no 6-element B₄ set exists for any N in [43, 85]** — exhaustive (N=43..80: 193.1s with mset-table version; N=81..85: ~30-40s each with simplified backtracking). Combined with f₄(42)=5 (verified), this proves **f₄(N)=5 for all N in [42, 85]**, and the k=6 jump point is **> 85**. ✓
 
-4. **N=86+ full search ongoing.** N=86 takes ~45s with mset-table optimized search; no 6-set found yet. Search range N=86..800 is computationally expensive (~45s/N and growing). No result to verify yet. ⚠
+4. **N=86..87 full search ongoing.** N=86 takes ~45s, N=87 takes ~68s with mset-table optimized search (growing with N). **N=87: no 6-element B₄ set** — confirmed this cycle. N=86 was confirmed in prior cycle. Search range N=86..800 is computationally expensive (~45-70s/N and growing). No k=6 jump found yet to verify. ⚠
 
-**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..85 minimality).** The `ex241_b4k6.py` mset-table backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..85 minimality is independently verified: no 6-element B₄ set exists in [43,85]. The k=6 jump itself has not been found (search N=86.. too slow).
+**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..85 minimality + N=87 confirmed).** The `ex241_b4k6.py` mset-table backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..85 minimality is independently verified: no 6-element B₄ set exists in [43,85]. N=87 confirmed no 6-set (N=86 confirmed prior cycle). The k=6 jump itself has not been found (search N=88+ too slow, ~70s/N and growing).
 
 **Remaining gap:** Find f₄ k=6 jump (minimum N > 85 for 6-element B₄ set) — search ongoing, computationally expensive.
 
