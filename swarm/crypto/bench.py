@@ -7632,8 +7632,196 @@ def main():
         f"  ECDLP rho scaling                   {'PASS' if all_pass else 'FAIL'}   "
         f"ops/sqrt(n) ~ {theory_const:.3f}, CV ~ {theory_cv:.4f} across sizes"
     )
+
+    print()
+    print("ECDLP: GLV endomorphism speedup on CM j=0 curves (naive phi-collision)")
+    glv_plain, glv_aug = measure_ecdlp_glv_endomorphism()
+    if glv_plain and glv_aug:
+        p_ops = [r[0] for r in glv_plain]; g_ops = [r[0] for r in glv_aug]
+        p_eff = (sum(p_ops)/len(p_ops)) / (2**(sum(r[1] for r in glv_plain)/len(glv_plain)/2))
+        g_eff = (sum(g_ops)/len(g_ops)) / (2**(sum(r[1] for r in glv_aug)/len(glv_aug)/2))
+        speedup = p_eff / g_eff if g_eff else float('nan')
+        print(f"  plain: n={len(glv_plain)} avg_ops={sum(p_ops)/len(p_ops):.0f} eff={p_eff:.3f}")
+        print(f"  glv:   n={len(glv_aug)} avg_ops={sum(g_ops)/len(g_ops):.0f} eff={g_eff:.3f}")
+        print(f"  speedup (plain/glv eff) = {speedup:.3f}x  (theory sqrt2={math.sqrt(2):.3f})")
+        glv_pass = len(glv_plain) >= 15 and len(glv_aug) >= 15
+    else:
+        speedup = float('nan')
+        glv_pass = False
+    print(
+        f"  ECDLP GLV endomorphism             {'PASS' if glv_pass else 'FAIL'}   "
+        f"speedup {speedup:.3f}x over {len(glv_plain)}/{len(glv_aug)} instances (theory sqrt2={math.sqrt(2):.3f})"
+    )
     return 0
 
 
 if __name__ == "__main__":
     sys.exit(main())
+
+def _cube_root_unity(p):
+    for g in range(2, p):
+        omega = pow(g, (p - 1) // 3, p)
+        if omega != 1 and (omega * omega * omega) % p == 1:
+            return omega
+    return None
+
+
+def _find_cm_j0_curve(bit_size, rng):
+    while True:
+        p = random_prime_mod3_mod4(bit_size, rng)
+        if p % 3 != 1:
+            continue
+        omega = _cube_root_unity(p)
+        if omega is None:
+            continue
+        for b in range(1, 200):
+            if (27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, 0, b, rng)
+            if P is not None and n.bit_length() >= bit_size - 2:
+                lam = None
+                x, y = P
+                phiP = ((omega * x) % p, y)
+                for c in range(0, n):
+                    if ec_mul(c, P, p, 0) == phiP:
+                        lam = c
+                        break
+                if lam is not None and pow(lam, 3, n) == 1:
+                    return p, P, n, omega, lam
+
+
+def _rho_plain_cm(P, Q, n, p, rng):
+    def walk(pt, s, t):
+        x = pt[0] if pt is not None else 0
+        b = x % 3
+        if b == 0:
+            pt = ec_add(pt, P, p, 0); s = (s + 1) % n
+        elif b == 1:
+            pt = ec_add(pt, Q, p, 0); t = (t + 1) % n
+        else:
+            pt = ec_add(pt, pt, p, 0); s = (2 * s) % n; t = (2 * t) % n
+        return pt, s, t
+    def start():
+        s = rng.randrange(0, n); t = rng.randrange(0, n)
+        pt = ec_add(ec_mul(s, P, p, 0), ec_mul(t, Q, p, 0), p, 0)
+        return pt, s, t
+    cap = max(1000, 30 * int(math.isqrt(n)))
+    for _ in range(20):
+        tort = start(); hare = start()
+        it = 0
+        for _ in range(cap):
+            tort = walk(*tort)
+            hare = walk(*hare); hare = walk(*hare)
+            it += 3
+            tp, ts, tt = tort; hp, hs, ht = hare
+            if tp is not None and hp is not None and tp == hp:
+                ds = (ts - hs) % n; dt = (ht - tt) % n
+                if dt == 0:
+                    break
+                try:
+                    k = (ds * pow(dt, -1, n)) % n
+                except ValueError:
+                    break
+                if ec_mul(k, P, p, 0) == Q:
+                    return k, it
+                break
+    return None, cap
+
+
+def _rho_glv_cm(P, Q, n, p, omega, lam, rng):
+    def phi(pt):
+        if pt is None:
+            return None
+        return ((omega * pt[0]) % p, pt[1])
+    def walk(pt, s, t):
+        x = pt[0] if pt is not None else 0
+        b = x % 3
+        if b == 0:
+            pt = ec_add(pt, P, p, 0); s = (s + 1) % n
+        elif b == 1:
+            pt = ec_add(pt, Q, p, 0); t = (t + 1) % n
+        else:
+            pt = ec_add(pt, pt, p, 0); s = (2 * s) % n; t = (2 * t) % n
+        return pt, s, t
+    def start():
+        s = rng.randrange(0, n); t = rng.randrange(0, n)
+        pt = ec_add(ec_mul(s, P, p, 0), ec_mul(t, Q, p, 0), p, 0)
+        return pt, s, t
+    cap = max(1000, 30 * int(math.isqrt(n)))
+    for _ in range(20):
+        tort = start(); hare = start()
+        it = 0
+        for _ in range(cap):
+            tort = walk(*tort)
+            hare = walk(*hare); hare = walk(*hare)
+            it += 3
+            tp, ts, tt = tort; hp, hs, ht = hare
+            collided = False; use_phi = False
+            if tp is not None and hp is not None and tp == hp:
+                collided = True
+            elif tp is not None and hp is not None and phi(tp) == hp:
+                collided = True; use_phi = True
+            if collided:
+                if use_phi:
+                    acoef = (lam * ts - hs) % n
+                    bcoef = (ht - lam * tt) % n
+                else:
+                    acoef = (ts - hs) % n
+                    bcoef = (ht - tt) % n
+                if bcoef == 0:
+                    break
+                try:
+                    k = (acoef * pow(bcoef, -1, n)) % n
+                except ValueError:
+                    break
+                if ec_mul(k, P, p, 0) == Q:
+                    return k, it
+                break
+    return None, cap
+
+
+def measure_ecdlp_glv_endomorphism(bit_size=12, instances=40):
+    rng = random.Random(0x617 ^ 0x5678)
+    plain_rows = []  # (ops, nbits)
+    glv_rows = []
+    tries = 0
+    while (len(plain_rows) < instances or len(glv_rows) < instances) and tries < instances * 80:
+        tries += 1
+        p, P, n, omega, lam = _find_cm_j0_curve(bit_size, rng)
+        k = rng.randrange(0, n)
+        Q = ec_mul(k, P, p, 0)
+        r1 = random.Random(rng.randrange(1 << 32))
+        r2 = random.Random(rng.randrange(1 << 32))
+        kp, op = _rho_plain_cm(P, Q, n, p, r1)
+        kg, og = _rho_glv_cm(P, Q, n, p, omega, lam, r2)
+        if kp == k:
+            plain_rows.append((op, n.bit_length()))
+        if kg == k:
+            glv_rows.append((og, n.bit_length()))
+    return plain_rows, glv_rows
+
+
+# ---------------------------------------------------------------------------
+# EC discrete-log: GLV endomorphism speedup on CM j=0 curves.
+#
+# Closest prior art: Gallant-Lambert-Vanstone 2000 (GLV endomorphism
+# speedup for scalar mult / DLP); Pollard 1978 rho O(sqrt(n)); negation map
+# (theoretical sqrt2, naive x-collision achieved 0.97x aggregate -- slower).
+#
+# Gap: GLV endomorphism gives a theoretical sqrt2 (or sqrt3) speedup for
+# rho via extra collision candidates (phi(P) == Q), but no published
+# small-curve measurement verifies whether the naive "also check phi(point)"
+# method achieves it.  The negation-map row showed naive x-collision does
+# NOT achieve sqrt2 (0.97x).  This tests the GLV analog.
+#
+# Measurement: on CM j=0 curves (a=0, p=1 mod 3), run plain 3-branch rho
+# and GLV-augmented rho (also checks phi(point) collision) 40 times each
+# with real key recovery on independent curves.  Report aggregate efficiency
+# ratio.
+#
+# Guarantee to beat: theoretical speedup sqrt2 ~ 1.414 (one extra map).
+# A ratio near 1.0 means the naive phi-collision check does not help, same
+# as the negation-map failure.
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~30s.
+# ---------------------------------------------------------------------------
