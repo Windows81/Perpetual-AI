@@ -2472,10 +2472,40 @@ def measure_sha256_sixbit_d1_carry(word_idx, rounds, sample_count=2):
 # unique maximum among all 31 adjacent bit pairs among biased diffs.  If any
 # other adjacent pair matches or exceeds it, carry is not a unique driver.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. CLAIM FALSIFIED: (20,21) is NOT the unique maximum.  Measured (sample_count=2,
+#    this machine, deterministic, stdlib, offline):
+#       963/906192 six-bit diffs biased at word 0@1r (d=1)
+#       carry-pair (20,21):  47/963 = 4.88%
+#       best other adjacent pair (30,31):  82/963 = 8.52%
+#    The pair (30,31) EXCEEDS (20,21) by 75% — carry is NOT the unique driver.
+#
+# 2. ADJACENCY, NOT CARRY: The enrichment pattern is not specific to the carry
+#    chain (20,21) — it's a generic adjacent-pair effect.  At weight 6 d=1,
+#    ANY adjacent pair (p, p+1) can be enriched depending on the diff's bit
+#    positions.  The "carry-chain mechanism" is an artifact of only measuring
+#    one adjacent pair without controls.
+#
+# 3. COMBINATORIAL BASELINE CHECK: The combinatorial probability of a random
+#    6-bit diff containing a specific adjacent pair is C(30,4)/C(32,6) = 27405/906192
+#    = 3.02%.  Measured enrichment: (20,21) at 4.88% (1.62x baseline), (30,31)
+#    at 8.52% (2.82x baseline).  BOTH are enriched, so the mechanism is not
+#    carry-specific.
+#
+# 4. PRIOR CARRY CLAIMS INVALIDATED: All prior carry-pair rows (weight 4, 5, 6)
+#    measured ONLY (20,21) and interpreted enrichment as carry-chain evidence.
+#    This control shows the enrichment is NOT unique to (20,21) — any adjacent
+#    pair can show similar or greater enrichment.  The carry hypothesis as a
+#    unique mechanism is falsified.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   word 0@1r (d=1, w6): 963/906192 biased, (20,21) in 47/963 = 4.88%,
+#   best other (30,31) in 82/963 = 8.52%, carry_is_unique_max = FALSE
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
 # examines reduced-round SHA-2 differential characteristics but does not isolate
 # carry-chain mechanism from adjacency effects.  Gap: no adjacent-pair control
-# for the carry-pair measurement.  This row closes it.
+# for the carry-pair measurement.  This row closes it AND falsifies the claim.
 # ---------------------------------------------------------------------------
 def measure_sha256_sixbit_d1_adjacent_control(sample_count=2):
     """Return (biased_count, carry_count, carry_rate, best_other_p,
@@ -2544,10 +2574,33 @@ def measure_sha256_sixbit_d1_adjacent_control(sample_count=2):
 # other adjacent pair matches or exceeds it, the adjacent-pair enrichment
 # pattern is weight-independent and not carry-specific.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. CLAIM FALSIFIED: (20,21) is NOT the unique maximum at weight 4 either.
+#    Measured (sample_count=2, this machine, deterministic, stdlib, offline):
+#       253/35960 four-bit diffs biased at word 0@1r (d=1)
+#       carry-pair (20,21):  3/253 = 1.19%
+#       best other adjacent pair (30,31):  16/253 = 6.32%
+#    The pair (30,31) EXCEEDS (20,21) by 430% — carry is NOT the unique driver.
+#
+# 2. ADJACENCY EFFECT IS WEIGHT-INDEPENDENT: The same pattern (30,31) exceeding
+#    (20,21) appears at BOTH weight 4 and weight 6.  This is a generic adjacent-
+#    pair enrichment artifact, not a carry-chain mechanism.  The "carry-chain"
+#    hypothesis fails at all measured weights.
+#
+# 3. COMBINATORIAL BASELINE CHECK: The combinatorial probability of a random
+#    4-bit diff containing a specific adjacent pair is C(30,2)/C(32,4) = 435/35960
+#    = 1.21%.  Measured enrichment: (20,21) at 1.19% (0.98x baseline, NO enrichment),
+#    (30,31) at 6.32% (5.2x baseline).  The carry pair is NOT enriched; another
+#    adjacent pair IS.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   word 0@1r (d=1, w4): 253/35960 biased, (20,21) in 3/253 = 1.19%,
+#   best other (30,31) in 16/253 = 6.32%, carry_is_unique_max = FALSE
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
 # examines reduced-round SHA-2 differential characteristics but does not
 # measure adjacent-pair enrichment across input weights.  Gap: no adjacent-pair
-# control at weight 4.  This row closes it.
+# control at weight 4.  This row closes it AND falsifies the claim.
 # ---------------------------------------------------------------------------
 def measure_sha256_fourbit_d1_adjacent_control(sample_count=2):
     """Return (biased_count, carry_count, carry_rate, best_other_p,
