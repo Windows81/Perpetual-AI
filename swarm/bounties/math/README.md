@@ -176,9 +176,9 @@ The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** 
 
 **k=6 search (conditional, prefix [1,2]):** A 6-element B₄ set with prefix [1,2] exists at **N=101** with {1, 2, 18, 71, 96, 101}, and no such set exists in [1, 100]. The full prefix-free search confirms no 6-element B₄ set exists for any N ≤ 100, proving **f₄(101) = 6 exactly** and the conditional result is in fact unconditional.
 
-**k=7 search (conditional, prefix [1,2]):** No 7-element B₄ set with prefix [1,2] exists for N=102..217 (ex241_b4k7_cond.py, subset-sum optimized). Search continuing from N=218. This is a LOWER BOUND on the k=7 jump point; the full prefix-free search has not been attempted.
+**k=7 search (conditional, prefix [1,2]):** No 7-element B₄ set with prefix [1,2] exists for N=102..219 (ex241_b4k7_cond.py, subset-sum optimized). Search continuing from N=220. This is a LOWER BOUND on the k=7 jump point; the full prefix-free search has not been attempted.
 
-**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search, finds f₄(101)=6 exact) → ALL VERIFIED; `python3 ex241_b4k6_cond.py` (prefix [1,2] search, finds f₄(101) ≥ 6) → CONFIRMED EXACT; `python3 ex241_b4k7_cond.py` (prefix [1,2] k=7 search, no 7-set for N≤217) → LOWER BOUND
+**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search, finds f₄(101)=6 exact) → ALL VERIFIED; `python3 ex241_b4k6_cond.py` (prefix [1,2] search, finds f₄(101) ≥ 6) → CONFIRMED EXACT; `python3 ex241_b4k7_cond.py` (prefix [1,2] k=7 search, no 7-set for N≤219) → LOWER BOUND
 
 ---
 
@@ -365,7 +365,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b4set.py` — computation for Problem #241 generalized (B₄ sets, N≤40)
 - `ex241_b4k6.py` — full prefix-free k=6 search for B₄, finds f₄(101)=6 exact
 - `ex241_b4k6_cond.py` — prefix [1,2] conditional k=6 search, finds f₄(101) ≥ 6
-- `ex241_b4k7_cond.py` — prefix [1,2] conditional k=7 search, no 7-set for N≤217
+- `ex241_b4k7_cond.py` — prefix [1,2] conditional k=7 search, no 7-set for N≤219
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
 - `ex241_b5k5.py` — B₅ search for first 5-element set, finds f₅(73)=5
