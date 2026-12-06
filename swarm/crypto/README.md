@@ -15,6 +15,10 @@
   message word 0 tested at 3 rounds; none show bias (0/496).
 - SHA-256 two-bit word-1 search: all 496 two-bit input differences in
   message word 1 tested at 2 rounds; all biased (496/496).
+- SHA-256 cross-word two-bit search: all 1024 two-bit diffs split across
+  words 0 and 1 (one bit in each) tested at 2 rounds; 38/1024 biased
+  (3.7%), 4.6x more than within-word word-0@2r (4/496 = 0.8%).  Splitting
+  the difference across words INCREASES bias — bias is not word-localized.
 - SHA-256 weight-6 position-collapse map: all C(32,6)=906192 six-bit input
   differences.  Word 0@1r = 986/906192 (d=1), word 1@2r = 16/906192,
   word 2@3r = 20/906192, word 3@4r = 23/906192 (all d=1, residual ~20/906192
