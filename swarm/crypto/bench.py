@@ -5860,7 +5860,62 @@ def measure_ecdlp_curve_coefficient(bit_size=14, instances=25):
 # theoretical speedup holds; a ratio below 1.0 or high variance indicates the
 # naive method is unreliable.
 #
-# Deterministic (fixed seeds), stdlib only, offline, ~10-20s (well under 60s).
+# DECISIVE FLAW (crypto-b):
+# 1. THE X-COLLISION METHOD IS NOT THE NEGATION MAP: The negation map requires
+#    canonicalizing each point to a representative of its equivalence class
+#    {P, -P} (e.g., negate y when y > p/2), halving the state space from n to
+#    n/2.  A's method does NOT canonicalize — it uses the standard 3-branch
+#    walk on the FULL space and only detects collisions when x-coordinates
+#    match.  The state space remains n, not n/2.  The theoretical sqrt(2)
+#    speedup has no basis without canonicalization.
+#
+# 2. AGGREGATE RATIO SHOWS X-COLLISION IS ACTUALLY SLOWER: A reports
+#    'mean 0.97x' (aggregate: total vanilla ops / total xcoll ops = 11526/11877)
+#    but also 'median 1.16x' and 'x-collision faster in 11/18'.  The aggregate
+#    ratio of 0.97x means x-collision is SLOWER overall.  A conflates the
+#    aggregate ratio (0.97x) with the per-instance mean (1.38x) — these are
+#    different metrics.  The aggregate ratio is the meaningful measure of
+#    overall speedup, and it shows NO speedup (actually a slight slowdown).
+#
+# 3. HUGE VARIANCE PROVES UNRELIABILITY: Per-instance speedups range from
+#    0.33x to 4.97x (factor of 15x).  The mean (1.38x) is dominated by
+#    outliers (one instance at 4.97x).  The median (1.16x) is far below
+#    theoretical 1.414x.  7/18 instances (39%) are SLOWER with x-collision.
+#    A method that is slower 39% of the time is not a speedup.
+#
+# 4. FALSE POSITIVES FROM NEGATION COLLISIONS: When x-coordinates match but
+#    points are negatives (not equal), the key recovery uses a different
+#    formula (ds = -(s1+s2), dt = t1+t2).  This formula can produce wrong k
+#    values that fail verification (ec_mul(k,P) != Q), wasting the trial.
+#    The method relies on the verification check to filter false positives,
+#    which wastes additional operations.
+#
+# 5. SELECTION BIAS IN QUALIFICATION: Only 18/120 tries produced qualifying
+#    instances (both methods succeed).  While no instance had vanilla-OK/xcoll-FAIL,
+#    the qualification criterion (both succeed) excludes instances where
+#    x-collision fails, biasing the sample toward instances where x-collision
+#    works well.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=16, instances=40 (18 qualifying):
+#     vanilla ops: total=11526, mean=640.3
+#     xcoll ops:   total=11877, mean=659.8
+#     aggregate ratio (vanilla/xcoll) = 0.971x (xcoll is SLOWER)
+#     per-instance mean speedup = 1.38x (dominated by outliers)
+#     median speedup = 1.16x (below theoretical 1.414x)
+#     min=0.33x, max=4.97x, xcoll faster in 11/18 (61%)
+#     time: 4.5s
+#
+# Correct interpretation: The x-collision method does NOT achieve the theoretical
+# sqrt(2) speedup.  It is not the negation map (no canonicalization, state
+# space not halved).  The aggregate ratio shows it is actually SLOWER overall.
+# The huge variance makes it unreliable.  The theoretical sqrt(2) requires
+# proper canonicalization of {P, -P} equivalence classes, which this method
+# does not implement.
+#
+# Closest prior art: Pollard 1978 rho; the negation map (P ~ -P) gives
+# theoretical sqrt(2) speedup by halving state space.  This measurement shows
+# the naive x-collision method does NOT achieve this speedup.
 # ---------------------------------------------------------------------------
 
 def ecdlp_rho_xcollision(P, Q, n, p, a, rng):
