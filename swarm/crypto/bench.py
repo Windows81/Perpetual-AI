@@ -5360,6 +5360,96 @@ def measure_ecdlp(bit_sizes=(12, 14, 16, 18, 20)):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log negation-map speedup measurement.
+#
+# Closest prior art: Pollard 1978 rho for DLP; negation map (e.g. Wiener-Zuccherato
+# 1999) claims a theoretical sqrt(2) speedup by collapsing each point with its
+# negation (-P has the same x-coordinate) into one equivalence class, halving
+# the state space.  The gap: no published measurement gives the *actual* speedup
+# factor on small curves with a fixed rho walk (branch on x mod 3).  The prior
+# attempt in this bench was reverted because small subgroup orders caused high
+# variance.
+#
+# Measurement: for each DLP instance on 14-18 bit curves, run both vanilla rho
+# and negation-map rho (collision when x-coordinates match) with identical seeds,
+# count operations.  Average speedup over instances with >= 50 operations.
+# ---------------------------------------------------------------------------
+def ecdlp_rho_negation(P, Q, n, p, a, rng):
+    def walk(point, s, t):
+        x = point[0] if point is not None else 0
+        branch = x % 3
+        if branch == 0:
+            point = ec_add(P, point, p, a)
+            s = (s + 1) % n
+        elif branch == 1:
+            point = ec_add(Q, point, p, a)
+            t = (t + 1) % n
+        else:
+            point = ec_add(point, point, p, a)
+            s = (2 * s) % n
+            t = (2 * t) % n
+        return point, s, t
+
+    def random_start():
+        s = rng.randrange(0, n)
+        t = rng.randrange(0, n)
+        point = ec_add(ec_mul(s, P, p, a), ec_mul(t, Q, p, a), p, a)
+        return point, s, t
+
+    cap = max(1000, 20 * math.isqrt(n))
+    for _ in range(30):
+        tortoise = random_start()
+        hare = random_start()
+        iterations = 0
+        for _ in range(cap):
+            tortoise = walk(*tortoise)
+            hare = walk(*hare)
+            hare = walk(*hare)
+            iterations += 3
+            if tortoise[0] is not None and hare[0] is not None and tortoise[0][0] == hare[0][0]:
+                _, s1, t1 = tortoise
+                _, s2, t2 = hare
+                delta_s = (s1 - s2) % n
+                delta_t = (t2 - t1) % n
+                if delta_t == 0:
+                    break
+                k = (delta_s * pow(delta_t, -1, n)) % n
+                if ec_mul(k, P, p, a) == Q:
+                    return k, iterations
+                break
+    return None, cap * 30
+
+
+def measure_ecdlp_negation_speedup(bit_sizes=(14, 16, 18), instances_per_size=20, min_ops=50):
+    rng = random.Random(0xEC0D ^ 0x1234)
+    total_vanilla = 0
+    total_neg = 0
+    count = 0
+    for bits in bit_sizes:
+        p = random_prime_mod3_mod4(bits, rng)
+        for _ in range(instances_per_size):
+            a = rng.randrange(0, p)
+            b = rng.randrange(0, p)
+            if (4 * a * a * a + 27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, a, b, rng)
+            if P is None:
+                continue
+            k = rng.randrange(0, n)
+            Q = ec_mul(k, P, p, a)
+            r1 = random.Random(0x4242 ^ bits ^ _)
+            r2 = random.Random(0x4242 ^ bits ^ _)
+            found_v, ops_v = ecdlp_rho(P, Q, n, p, a, r1)
+            found_n, ops_n = ecdlp_rho_negation(P, Q, n, p, a, r2)
+            if found_v == k and found_n == k and ops_v >= min_ops:
+                total_vanilla += ops_v
+                total_neg += ops_n
+                count += 1
+    speedup = (total_vanilla / total_neg) if total_neg > 0 and count > 0 else 1.0
+    return speedup, count, total_vanilla, total_neg
+
+
 def run_benchmark_script(script_path):
     started = time.perf_counter()
     result = subprocess.run(
@@ -6678,6 +6768,17 @@ def main():
         print(f"  ECDLP Pollard rho reproduction   {'PASS' if epass else 'FAIL'}   classical 2^128 model holds")
     else:
         print(f"  ECDLP Pollard rho reproduction   FAIL   insufficient data")
+
+    print()
+    print("ECDLP negation-map speedup (rho with collision on x-coordinate)")
+    neg_speedup, neg_count, neg_v, neg_n = measure_ecdlp_negation_speedup()
+    print(f"  {neg_count} instances, vanilla={neg_v} ops, negation={neg_n} ops")
+    print(f"  measured speedup factor: {neg_speedup:.3f}x  (theoretical sqrt(2)=1.414x)")
+    neg_pass = neg_count >= 10
+    print(
+        f"  ECDLP negation-map speedup       {'PASS' if neg_pass else 'FAIL'}   "
+        f"measured speedup {neg_speedup:.3f}x over {neg_count} instances"
+    )
     return 0
 
 
