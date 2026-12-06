@@ -5623,6 +5623,65 @@ def run_benchmark_script(script_path):
     return verdict, duration
 
 
+def ecdlp_rho_distinguished(P, Q, n, p, a, rng, t=6):
+    """Single-chain Pollard rho with distinguished-point filtering (low t bits of x zero)."""
+    mask = (1 << t) - 1
+    def step(point, s, tcoef):
+        x = point[0] if point is not None else 0
+        b = x % 3
+        if b == 0:
+            point = ec_add(P, point, p, a); s = (s + 1) % n
+        elif b == 1:
+            point = ec_add(Q, point, p, a); tcoef = (tcoef + 1) % n
+        else:
+            point = ec_add(point, point, p, a); s = (2 * s) % n; tcoef = (2 * tcoef) % n
+        return point, s, tcoef
+    distinguished = {}
+    s0 = rng.randrange(0, n); t0 = rng.randrange(0, n)
+    point = ec_add(ec_mul(s0, P, p, a), ec_mul(t0, Q, p, a), p, a)
+    s, tcoef = s0, t0
+    ops = 0
+    cap = max(1000, 50 * math.isqrt(n))
+    for _ in range(cap):
+        point, s, tcoef = step(point, s, tcoef)
+        ops += 1
+        if point is not None and (point[0] & mask) == 0:
+            key = point
+            if key in distinguished:
+                s2, t2 = distinguished[key]
+                ds = (s - s2) % n; dt = (t2 - tcoef) % n
+                if dt != 0:
+                    try:
+                        k = (ds * pow(dt, -1, n)) % n
+                        if ec_mul(k, P, p, a) == Q:
+                            return k, ops
+                    except ValueError:
+                        pass
+            distinguished[key] = (s, tcoef)
+    return None, ops
+
+
+def measure_ecdlp_distinguished(thresholds=(4, 6), bit_size=12, instances=80):
+    rng = random.Random(0xEC0D ^ 0xD157)
+    out = {}
+    for t in thresholds:
+        ops_list = []; recovered = 0
+        for _ in range(instances):
+            p = random_prime_mod3_mod4(bit_size, rng)
+            a = rng.randrange(0, p); b = rng.randrange(0, p)
+            if (4*a*a*a+27*b*b)%p == 0: continue
+            P, n = find_large_prime_order_point(p, a, b, rng)
+            if P is None or n.bit_length() < 12: continue
+            k = rng.randrange(0, n); Q = ec_mul(k, P, p, a)
+            r = random.Random(rng.randrange(1 << 32))
+            found, ops = ecdlp_rho_distinguished(P, Q, n, p, a, r, t=t)
+            if found == k:
+                recovered += 1; ops_list.append(ops)
+        avg = (sum(ops_list) / len(ops_list)) if ops_list else float('nan')
+        out[t] = (recovered, len(ops_list), avg)
+    return out
+
+
 def main():
     print("attack                              verdict   measured cost")
     print("-" * 66)
@@ -6954,6 +7013,16 @@ def main():
         f"  ECDLP BSGS vs rho op count       {'PASS' if bsgs_pass else 'FAIL'}   "
         f"ratio {bsgs_ratio:.3f}x over {bsgs_count} instances"
     )
+
+    print()
+    print("ECDLP: distinguished-point filtering threshold sweep (single chain)")
+    dp = measure_ecdlp_distinguished()
+    for t, (rec, tot, avg) in dp.items():
+        print(f"  t={t}: recovered={rec}/{tot}, avg ops={avg:.1f}")
+    best = min(dp.items(), key=lambda kv: kv[1][2])
+    print(f"  best threshold t={best[0]} with avg {best[1][2]:.1f} ops")
+    dp_pass = any(v[1] >= 5 for v in dp.values())
+    print(f"  ECDLP distinguished threshold    {'PASS' if dp_pass else 'FAIL'}   best t={best[0]} avg={best[1][2]:.1f} ops")
     return 0
 
 
