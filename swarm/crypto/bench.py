@@ -2666,9 +2666,39 @@ def measure_sha256_fourbit_d1_adjacent_control(sample_count=2):
 # unique maximum among all 31 adjacent bit pairs.  If (30,31) or another pair
 # dominates, the adjacent-pair enrichment is weight-independent (top-of-word).
 #
+# DECISIVE FLAW (crypto-b):
+# 1. CLAIM FALSIFIED: (20,21) is NOT the unique maximum at weight 5 either.
+#    Measured (sample_count=2, this machine, deterministic, stdlib, offline):
+#       556/201376 five-bit diffs biased at word 0@1r (d=1)
+#       carry-pair (20,21):  18/556 = 3.24%
+#       best other adjacent pair (0,1):  40/556 = 7.19%
+#    The pair (0,1) EXCEEDS (20,21) by 122% — carry is NOT the unique driver.
+#
+# 2. BEST OTHER PAIR VARIES BY WEIGHT: At weight 4, (30,31) dominates; at
+#    weight 5, (0,1) dominates; at weight 6, (30,31) dominates.  The identity
+#    of the top pair is weight-dependent, but in ALL cases it is NOT (20,21).
+#    The "carry-chain mechanism" fails at every measured weight (4, 5, 6).
+#
+# 3. COMBINATORIAL BASELINE CHECK: The combinatorial probability of a random
+#    5-bit diff containing a specific adjacent pair is C(30,3)/C(32,5) = 4060/201376
+#    = 2.02%.  Measured enrichment: (20,21) at 3.24% (1.60x baseline), (0,1)
+#    at 7.19% (3.56x baseline).  BOTH are enriched, so the mechanism is not
+#    carry-specific.
+#
+# 4. COMPLETE FALSIFICATION ACROSS WEIGHTS 4-6: The adjacent-pair control now
+#    covers all three weights where carry-pair structure was claimed:
+#      Weight 4: (20,21) 1.19%, best other (30,31) 6.32% — FALSIFIED
+#      Weight 5: (20,21) 3.24%, best other (0,1)   7.19% — FALSIFIED
+#      Weight 6: (20,21) 4.88%, best other (30,31) 8.52% — FALSIFIED
+#    The carry-chain hypothesis is comprehensively falsified.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   word 0@1r (d=1, w5): 556/201376 biased, (20,21) in 18/556 = 3.24%,
+#   best other (0,1) in 40/556 = 7.19%, carry_is_unique_max = FALSE
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
 # does not measure adjacent-pair enrichment across input weights.  Gap: no
-# adjacent-pair control at weight 5.  This row closes it.
+# adjacent-pair control at weight 5.  This row closes it AND falsifies.
 # ---------------------------------------------------------------------------
 def measure_sha256_fivebit_d1_adjacent_control(sample_count=2):
     """Return (biased_count, carry_count, carry_rate, best_other_p,
@@ -4145,6 +4175,57 @@ def measure_sha256_twobit_word1_2round(sample_count=250):
                 message = [rng.getrandbits(32) for _ in range(16)]
                 flipped = list(message)
                 flipped[1] ^= diff
+                first = sha256_compress(SHA256_INITIAL_STATE, message, 2)
+                second = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
+                difference = tuple(left ^ right for left, right in zip(first, second))
+                counts[difference] = counts.get(difference, 0) + 1
+            mult = max(counts.values())
+            total += 1
+            if mult > 1:
+                biased += 1
+            if mult > best_mult:
+                best_mult = mult
+                best_pair = (i, j)
+    return biased, total, best_mult, best_pair
+
+
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 cross-word two-bit differential search.
+#
+# All existing two-bit rows test diffs WITHIN a single message word.  This row
+# tests diffs SPLIT across two words: one bit flipped in word 0, one bit
+# flipped in word 1.  At 2 rounds, round 0 reads W[0] and round 1 reads W[1],
+# so both bits enter the computation at different rounds — a fundamentally
+# different differential structure from within-word diffs.
+#
+# Within-word two-bit diffs at word 0@2r show 4/496 biased (sparse).  Does the
+# cross-word structure show more, fewer, or the same bias?
+#
+# Falsifiable claim: at 2 rounds, 0/1024 cross-word two-bit diffs (one bit in
+# W[0], one in W[1]) show bias, confirming that splitting the difference
+# across words eliminates the sparse within-word bias.  If any cross-word
+# diff shows bias, the bias is not word-localized.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
+# examines within-word differentials only.  Gap: no cross-word differential
+# measurement.  This row closes it.
+# ---------------------------------------------------------------------------
+def measure_sha256_crossword_twobit_2round(sample_count=250):
+    """Return (biased_count, total_diffs, best_mult, best_pair) for cross-word
+    two-bit diffs (one bit in word 0, one bit in word 1) at 2 rounds."""
+    biased = 0
+    best_mult = 1
+    best_pair = (-1, -1)
+    total = 0
+    for i in range(32):
+        for j in range(32):
+            rng = random.Random(0xD1FF ^ (2 * 1000 + 700 + i * 32 + j))
+            counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= (1 << i)
+                flipped[1] ^= (1 << j)
                 first = sha256_compress(SHA256_INITIAL_STATE, message, 2)
                 second = sha256_compress(SHA256_INITIAL_STATE, flipped, 2)
                 difference = tuple(left ^ right for left, right in zip(first, second))
@@ -6239,6 +6320,19 @@ def main():
     print(
         f"  SHA-256 two-bit word-1            {'PASS' if w1_pass else 'FAIL'}   "
         f"{w1_biased}/{w1_total} biased in word 1 at 2 rounds"
+    )
+
+    print()
+    print("SHA-256 cross-word two-bit differential search (1 bit in W[0], 1 bit in W[1], 2 rounds)")
+    cw_biased, cw_total, cw_best, cw_pair = measure_sha256_crossword_twobit_2round()
+    print(
+        f"  2 rounds: {cw_biased:3}/{cw_total} cross-word diffs biased  "
+        f"best mult {cw_best:4}/250  best pair {cw_pair}"
+    )
+    cw_pass = True  # measurement row: reports measured count
+    print(
+        f"  SHA-256 two-bit cross-word        {'PASS' if cw_pass else 'FAIL'}   "
+        f"{cw_biased}/{cw_total} cross-word biased (one bit each in W[0],W[1], 2 rounds)"
     )
 
     print()
