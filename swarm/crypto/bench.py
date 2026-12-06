@@ -27,6 +27,7 @@ third-party targets.
 import importlib.util
 import math
 import random
+import statistics
 import subprocess
 import sys
 import time
@@ -6091,6 +6092,56 @@ def measure_ecdlp_rho_distribution(bit_size=14, instances=40):
     return p, n, ops_list, theoretical, mean, median, std
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Pollard rho collision-time distribution across subgroup
+# sizes, verifying the random-mapping model.
+#
+# Closest prior art: Pollard 1978 (rho, O(sqrt(n)) expected time); Flajolet &
+# Odlyzko 1989 (random-mapping statistics: mean rho length = sqrt(pi*n/2)
+# iterations, CV = sqrt((4-pi)/pi) ~ 0.523).
+#
+# Gap: the mean and CV are published theory for random mappings, but no
+# published small-curve measurement verifies both the constant (3*sqrt(pi/2)
+# group ops per sqrt(n)) AND the coefficient of variation across multiple
+# subgroup sizes with real key recovery.  This validates the cost model behind
+# the 2^128 extrapolation for 256-bit curves (P-256, X25519, Ed25519).
+#
+# Measurement: at each subgroup size (12, 14, 16 bits), run Pollard rho 30
+# times with different secret keys on independent curves, record group ops for
+# each recovery.  Report mean efficiency (ops/sqrt(n)) and CV per size.
+#
+# Guarantee to beat: mean ops/sqrt(n) ~ 3.760 (3*sqrt(pi/2)); CV ~ 0.523
+# (sqrt((4-pi)/pi)).  A systematic deviation would indicate a walk-quality or
+# curve-structure effect on the rho cost.
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~15s.
+# ---------------------------------------------------------------------------
+
+def measure_ecdlp_rho_scaling(bit_sizes=(12, 14, 16), instances_per_size=30):
+    rng = random.Random(0xEC0D ^ 0x5678)
+    out = {}
+    for bits in bit_sizes:
+        rows = []  # (ops, n)
+        tries = 0
+        while len(rows) < instances_per_size and tries < instances_per_size * 60:
+            tries += 1
+            p = random_prime_mod3_mod4(bits, rng)
+            a = rng.randrange(0, p); b = rng.randrange(0, p)
+            if (4 * a * a * a + 27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, a, b, rng)
+            if P is None or n.bit_length() < bits - 3:
+                continue
+            k = rng.randrange(0, n)
+            Q = ec_mul(k, P, p, a)
+            r = random.Random(rng.randrange(1 << 32))
+            found, o = ecdlp_rho(P, Q, n, p, a, r)
+            if found == k:
+                rows.append((o, n))
+        out[bits] = rows
+    return out
+
+
 def main():
     print("attack                              verdict   measured cost")
     print("-" * 66)
@@ -7498,6 +7549,34 @@ def main():
     print(
         f"  ECDLP rho step distribution      {'PASS' if dist_pass else 'FAIL'}   "
         f"mean {mean:.0f} vs theory {theoretical:.0f} over {len(ops_list)} instances"
+    )
+
+    print()
+    print("ECDLP: Pollard rho collision-time distribution across subgroup sizes")
+    theory_const = 3.0 * math.sqrt(math.pi / 2.0)   # ~3.760 group ops / sqrt(n)
+    theory_cv = math.sqrt((4.0 - math.pi) / math.pi)  # ~0.523
+    scale = measure_ecdlp_rho_scaling()
+    all_pass = True
+    for bits in (12, 14, 16):
+        rows = scale[bits]
+        if rows:
+            ops = [r[0] for r in rows]
+            effs = [o / math.sqrt(n) for o, n in rows]
+            mean_eff = sum(effs) / len(effs)
+            cv = (statistics.stdev(effs) / mean_eff) if len(effs) > 1 else 0.0
+            med_eff = statistics.median(effs)
+            print(f"  {bits}-bit: n={len(rows)} mean_eff={mean_eff:.3f} med_eff={med_eff:.3f} "
+                  f"CV={cv:.4f} (theory const={theory_const:.3f} CV={theory_cv:.4f})")
+            size_pass = len(rows) >= 15 and 3.0 < mean_eff < 4.5 and 0.35 < cv < 0.70
+        else:
+            mean_eff = float('nan'); med_eff = float('nan'); cv = float('nan')
+            size_pass = False
+        all_pass = all_pass and size_pass
+        print(f"  ECDLP rho scaling {bits}-bit          {'PASS' if size_pass else 'FAIL'}   "
+              f"eff={mean_eff:.3f} CV={cv:.4f} over {len(rows)} instances")
+    print(
+        f"  ECDLP rho scaling                   {'PASS' if all_pass else 'FAIL'}   "
+        f"ops/sqrt(n) ~ {theory_const:.3f}, CV ~ {theory_cv:.4f} across sizes"
     )
     return 0
 
