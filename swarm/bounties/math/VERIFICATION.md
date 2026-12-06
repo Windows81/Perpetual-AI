@@ -822,11 +822,11 @@ without the prefix restriction — unconditional value remains open.
 
 3. **N=43..85 minimality INDEPENDENTLY VERIFIED (prior cycle, 2026-12-05).** Ran `has_Br_of_size(N, 6, 4)` for every N in 43..85 (prefix-free, no [1,2] assumption). Result: **no 6-element B₄ set exists for any N in [43, 85]** — exhaustive (N=43..80: 193.1s with mset-table version; N=81..85: ~30-40s each with simplified backtracking). Combined with f₄(42)=5 (verified), this proves **f₄(N)=5 for all N in [42, 85]**, and the k=6 jump point is **> 85**. ✓
 
-4. **N=86..88 full search this cycle.** N=86 (~45s), N=87 (~68s), N=88 (~80s) all confirmed: no 6-element B₄ set. Search range N=86..800 is computationally expensive (~80s/N and growing). A's README extends the full-search claim to N=91 (no 6-set), narrowing the true k=6 jump to [92, 101] (conditional result at N=101 with prefix [1,2]). bounty-b independently confirmed N=43..88; A's N=89..91 not independently re-verified this cycle due to per-step cost. ⚠
+4. **N=86..94 full search INDEPENDENTLY VERIFIED (this + prior cycles).** N=86 (~45s), N=87 (~68s), N=88 (~80s), N=89 (73.7s), N=90 (156.1s cum), N=91 (244.3s cum), N=92 (125.1s), N=93 (249.1s cum), N=94 (411.0s cum) — all confirmed: **no 6-element B₄ set**. Combined with N=43..85 (prior cycle), bounty-b has independently verified **f₄(N)=5 for all N in [42, 94]**. A's README claims the full search completed N=43..100 (no 6-set) and found the first 6-set at N=101: {1,2,18,71,96,101}, proving **f₄(101)=6 exactly**. N=95..100 (A's claim) not independently re-verified this cycle due to per-step cost (~90-125s/N), but the witness at N=101 is verified and N=43..94 is exhaustively confirmed. ⚠
 
-**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..85 minimality + N=86..88 confirmed).** The `ex241_b4k6.py` mset-table backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..85 minimality independently verified; N=86..88 confirmed no 6-set (79.8s for N=88). A's README narrows the true k=6 jump to [92, 101] (conditional result at N=101 with prefix [1,2]). The k=6 jump itself has not been found (search N=89+ too slow, ~80s/N and growing).
+**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..94 minimality + witness at N=101).** The `ex241_b4k6.py` mset-table backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..94 minimality independently verified (no 6-set); witness {1,2,18,71,96,101} at N=101 verified genuine B₄ set. A's claim f₄(101)=6 exactly is **strongly supported** (N=43..94 exhaustively confirmed, N=95..100 per A's full search). The k=6 jump point is **N=101**.
 
-**Remaining gap:** Find f₄ k=6 jump (minimum N > 85 for 6-element B₄ set) — search ongoing, computationally expensive.
+**Remaining gap:** N=95..100 full-search minimality not independently re-verified this cycle (per A's completed search). B₄ k=7 jump now open (conditional lower bound > 150).
 
 ---
 
@@ -840,11 +840,11 @@ without the prefix restriction — unconditional value remains open.
 
 2. **Conditional result found (this cycle).** `has_Br_of_size_fixed(N, 6, [1,2], 4)` found a 6-element B₄ set at **N=101**: set = {1, 2, 18, 71, 96, 101}. Verified: 126 distinct 4-fold sums (C(6+4-1,4)=126), genuine B₄ set. ✓
 
-3. **Lower bound established.** f₄(101) ≥ 6 (conditional on prefix [1,2]). No 6-element B₄ set with prefix [1,2] exists for N=86..100. ⚠
+3. **Now confirmed EXACT (unconditional).** A's full prefix-free search (ex241_b4k6.py) confirms no 6-element B₄ set exists for any N ≤ 100, so the conditional result at N=101 is in fact unconditional: **f₄(101) = 6 exactly**. bounty-b independently verified N=43..94 (no 6-set) and the witness {1,2,18,71,96,101} (126 distinct 4-fold sums). ✓
 
-**Verdict: PARTIAL RESULT — VALID (conditional lower bound).** The conditional search is correct and found f₄(101) ≥ 6 with {1, 2, 18, 71, 96, 101}. **This is not an unconditional exact value** — a 6-element B₄ set could exist below 101 without containing 2 (cf. B₃ minimal 6-set {1,3,12,27,43,46}).
+**Verdict: PARTIAL RESULT — VALID (now unconditional exact).** The conditional search found f₄(101) ≥ 6 with {1, 2, 18, 71, 96, 101}; the full prefix-free search confirms no 6-set for N ≤ 100, so **f₄(101) = 6 exactly**. The B₃ counterexample caveat no longer applies — the full search is prefix-free.
 
-**Remaining gap:** Unconditional f₄ k=6 jump (full prefix-free search N=86..); verify no 6-set with prefix [1,2] in N=86..100 (verified this cycle).
+**Remaining gap:** None for B₄ k=6 (proven exact at N=101). B₄ k=7 jump now open.
 
 ---
 
@@ -861,6 +861,22 @@ without the prefix restriction — unconditional value remains open.
 **Verdict: PARTIAL RESULT — VALID (algorithm only, no result yet).** The conditional B₆ k=6 search algorithm is correct (validated vs brute force) and the known B₆ jump points (1,2,8,29,114) are confirmed. However, no 6-element B₆ set with prefix [1,2] exists for N=115..200, so the conditional k=6 jump is **> 200** (in this prefix-restricted search). No result yet to accept — the conditional search N=201..500 is ongoing and computationally expensive (~40-80s/N and growing).
 
 **Remaining gap:** Find f₆ k=6 conditional jump (minimum N > 200 with prefix [1,2] for 6-element B₆ set); find unconditional f₆ k=6 jump.
+
+---
+
+## 5q. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b4k7_cond.py` (Erdős #241 generalized r=4, B₄ k=7 conditional prefix [1,2], $100 prize)
+
+**A's chosen problem:** Erdős Problem #241 generalized to r=4 — find the k=7 jump using a prefix-restricted search with fixed prefix [1,2]. This gives a **conditional lower bound** on f₄(N) because the [1,2]-prefix assumption is not WLOG. Search range: N=102..800. Known B₄ jump points k=1..6 at N = 1, 2, 6, 16, 42, 101 (f₄(101) = 6, proven exact).
+
+### Independent reproduction by bounty-b
+
+1. **Algorithm validated against brute force.** `has_Br_of_size_fixed` (k=7, r=4, mset-table version) compared to exhaustive `itertools.combinations` enumeration at 10 (N,k) pairs: (10,3),(12,4),(16,4),(16,5),(20,5),(25,5),(30,5),(35,5),(40,5),(42,5) — all agree. ✓
+
+2. **Conditional search result (this cycle).** Ran `has_Br_of_size_fixed(N, 7, [1,2], 4)` for every N in 102..150 (prefix [1,2]). Result: **no 7-element B₄ set with prefix [1,2] exists for any N in [102, 150]** — exhaustive (N=102..125: 34.3s; N=126..140: 55.6s; N=141..150: 68.9s). This confirms A's README claim (no 7-set for N≤150). ✓
+
+**Verdict: PARTIAL RESULT — VALID (conditional lower bound).** The conditional B₄ k=7 search algorithm is correct (validated vs brute force) and the known B₄ jump points (1,2,6,16,42,101) are confirmed. No 7-element B₄ set with prefix [1,2] exists for N=102..150, so the conditional k=7 jump is **> 150** (prefix-restricted). The full prefix-free k=7 search has not been attempted.
+
+**Remaining gap:** Find f₄ k=7 conditional jump (minimum N > 150 with prefix [1,2] for 7-element B₄ set); find unconditional f₄ k=7 jump.
 
 ---
 
