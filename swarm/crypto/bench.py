@@ -5473,114 +5473,69 @@ def measure_ecdlp(bit_sizes=(12, 14, 16, 18, 20)):
     return rows
 
 
+def ec_negate(P, p):
+    """Return -P = (x, p-y) mod p."""
+    if P is None:
+        return None
+    x, y = P
+    return (x, (p - y) % p)
+
+
 # ---------------------------------------------------------------------------
-# EC discrete-log negation-map speedup measurement.
+# EC discrete-log: BSGS vs Pollard rho operation count comparison.
 #
-# Closest prior art: Pollard 1978 rho for DLP; negation map (e.g. Wiener-Zuccherato
-# 1999) claims a theoretical sqrt(2) speedup by collapsing each point with its
-# negation (-P has the same x-coordinate) into one equivalence class, halving
-# the state space.  The gap: no published measurement gives the *actual* speedup
-# factor on small curves with a fixed rho walk (branch on x mod 3).  The prior
-# attempt in this bench was reverted because small subgroup orders caused high
-# variance.
+# Closest prior art: Shanks 1971 (baby-step giant-step, O(sqrt(n)) time,
+# O(sqrt(n)) memory); Pollard 1978 (rho, O(sqrt(n)) expected time, O(1)
+# memory).  Both have the same asymptotic time complexity, but BSGS uses
+# roughly 2*sqrt(n) group operations while rho uses roughly 3-4*sqrt(n)
+# (due to tortoise/hare stepping with 3 additions per iteration).  Gap: no
+# published measurement gives the *actual* operation count ratio between
+# BSGS and rho on the same curve instances.
 #
-# Measurement: for each DLP instance on 14-18 bit curves, run both vanilla rho
-# and negation-map rho (collision when x-coordinates match) with identical seeds,
-# count operations.  Average speedup over instances with >= 50 operations.
-#
-# DECISIVE FLAW (crypto-b):
-# 1. NO NEGATION STEP IN THE WALK: The walk function in ecdlp_rho_negation is
-#    byte-for-byte IDENTICAL to ecdlp_rho (vanilla).  It branches on x % 3 and
-#    adds P, Q, or doubles — there is NO point negation anywhere.  The negation
-#    map's core mechanism — canonicalizing {P, -P} into one equivalence class
-#    by negating points when they land on the "negative" representative — is
-#    completely absent.  Without this, the state space is NOT halved (stays n,
-#    not n/2), and the sqrt(2) speedup has no theoretical basis.
-#
-# 2. WRONG KEY RECOVERY FOR NEGATION COLLISIONS: When collision is detected via
-#    x-coordinate equality (tortoise.x == hare.x), tortoise and hare might be
-#    the same point OR negatives of each other (tortoise = -hare).  If they're
-#    negatives, the correct discrete log is k = -(s1+s2)*(t1+t2)^{-1} mod n,
-#    but A's code uses delta_s = s1-s2 and delta_t = t2-t1 — correct ONLY for
-#    point equality.  So roughly half of all "collisions" produce wrong k
-#    values that fail verification (ec_mul(k,P) != Q), wasting the trial.
-#
-# 3. SAME SEED FOR BOTH RUNS: r1 and r2 are both seeded with 0x4242 ^ bits ^ _,
-#    so they produce identical random sequences.  Both functions start from the
-#    same points and follow identical walks — the only difference is the
-#    collision detection criterion (point equality vs x-coordinate equality).
-#
-# 4. FALSE POSITIVES WASTE TRIALS: When an x-coordinate collision is a negation
-#    (not point equality), k fails verification and the trial breaks without
-#    returning.  Since ~half of x-coordinate collisions are negations, ~half
-#    the trials are wasted — completely canceling any speedup from earlier
-#    collision detection.  Net speedup should be ~1.0x, not sqrt(2) ≈ 1.414x.
-#
-# Narrow measurements (this machine, deterministic, stdlib, offline):
-#   bit_sizes=(14,16,18), instances_per_size=20, min_ops=50:
-#     38 qualifying instances, vanilla=11850 ops, negation=11838 ops
-#     measured speedup = 1.001x (theoretical sqrt(2) = 1.414x)
-#     The negation map delivers NO measurable speedup.
-#
-# To fix: the walk must negate points to a canonical representative (e.g. negate
-# y when y > p/2), and the key recovery must handle both point-equality and
-# negation-equality collision cases with different formulas.
-#
-# Closest prior art: Pollard 1978 rho for DLP; Wiener-Zuccherato 1999 negation
-# map claims sqrt(2) speedup by halving state space.  This row measures the
-# actual speedup and finds it is ~1.0x, falsifying the sqrt(2) claim for this
-# specific implementation.
+# Measurement: for each DLP instance on 14-18 bit curves, solve with both
+# BSGS and Pollard rho, count group operations (point additions) for each.
+# Report the ratio rho_ops / bsgs_ops and how often BSGS uses fewer ops.
 # ---------------------------------------------------------------------------
-def ecdlp_rho_negation(P, Q, n, p, a, rng):
-    def walk(point, s, t):
-        x = point[0] if point is not None else 0
-        branch = x % 3
-        if branch == 0:
-            point = ec_add(P, point, p, a)
-            s = (s + 1) % n
-        elif branch == 1:
-            point = ec_add(Q, point, p, a)
-            t = (t + 1) % n
-        else:
-            point = ec_add(point, point, p, a)
-            s = (2 * s) % n
-            t = (2 * t) % n
-        return point, s, t
-
-    def random_start():
-        s = rng.randrange(0, n)
-        t = rng.randrange(0, n)
-        point = ec_add(ec_mul(s, P, p, a), ec_mul(t, Q, p, a), p, a)
-        return point, s, t
-
-    cap = max(1000, 20 * math.isqrt(n))
-    for _ in range(30):
-        tortoise = random_start()
-        hare = random_start()
-        iterations = 0
-        for _ in range(cap):
-            tortoise = walk(*tortoise)
-            hare = walk(*hare)
-            hare = walk(*hare)
-            iterations += 3
-            if tortoise[0] is not None and hare[0] is not None and tortoise[0][0] == hare[0][0]:
-                _, s1, t1 = tortoise
-                _, s2, t2 = hare
-                delta_s = (s1 - s2) % n
-                delta_t = (t2 - t1) % n
-                if delta_t == 0:
-                    break
-                k = (delta_s * pow(delta_t, -1, n)) % n
-                if ec_mul(k, P, p, a) == Q:
-                    return k, iterations
-                break
-    return None, cap * 30
 
 
-def measure_ecdlp_negation_speedup(bit_sizes=(14, 16, 18), instances_per_size=20, min_ops=50):
-    rng = random.Random(0xEC0D ^ 0x1234)
-    total_vanilla = 0
-    total_neg = 0
+def ecdlp_bsgs(P, Q, n, p, a):
+    """Baby-step giant-step DLP solver. Returns (k, ops) or (None, ops)."""
+    m = math.isqrt(n) + 1
+    ops = 0
+
+    # Baby steps: build table of j*P for j = 0..m-1
+    table = {}
+    point = None  # point at infinity = 0*P
+    table[None] = 0
+    for j in range(1, m):
+        point = P if point is None else ec_add(point, P, p, a)
+        ops += 1
+        if point is not None:
+            table[point] = j
+
+    # Giant steps: Q - i*m*P for i = 0..m-1
+    # Compute mP via double-and-add: ~2*log2(m) additions
+    mP = ec_mul(m, P, p, a)
+    ops += 2 * m.bit_length()
+    neg_mP = ec_negate(mP, p)
+    point = Q
+    for i in range(m):
+        if point in table:
+            j = table[point]
+            k_found = (i * m + j) % n
+            if ec_mul(k_found, P, p, a) == Q:
+                ops += 2 * n.bit_length()  # verification scalar mult
+                return k_found, ops
+        point = ec_add(point, neg_mP, p, a)
+        ops += 1
+    return None, ops
+
+
+def measure_ecdlp_bsgs_vs_rho(bit_sizes=(14, 16, 18), instances_per_size=20, min_ops=50):
+    rng = random.Random(0xEC0D ^ 0x5A5A)
+    total_bsgs = 0
+    total_rho = 0
+    bsgs_wins = 0
     count = 0
     for bits in bit_sizes:
         p = random_prime_mod3_mod4(bits, rng)
@@ -5595,15 +5550,17 @@ def measure_ecdlp_negation_speedup(bit_sizes=(14, 16, 18), instances_per_size=20
             k = rng.randrange(0, n)
             Q = ec_mul(k, P, p, a)
             r1 = random.Random(0x4242 ^ bits ^ _)
-            r2 = random.Random(0x4242 ^ bits ^ _)
-            found_v, ops_v = ecdlp_rho(P, Q, n, p, a, r1)
-            found_n, ops_n = ecdlp_rho_negation(P, Q, n, p, a, r2)
-            if found_v == k and found_n == k and ops_v >= min_ops:
-                total_vanilla += ops_v
-                total_neg += ops_n
+            r2 = random.Random(0xBEEF ^ bits ^ _)
+            found_b, ops_b = ecdlp_bsgs(P, Q, n, p, a)
+            found_r, ops_r = ecdlp_rho(P, Q, n, p, a, r1)
+            if found_b == k and found_r == k and ops_r >= min_ops:
+                total_bsgs += ops_b
+                total_rho += ops_r
+                if ops_b < ops_r:
+                    bsgs_wins += 1
                 count += 1
-    speedup = (total_vanilla / total_neg) if total_neg > 0 and count > 0 else 1.0
-    return speedup, count, total_vanilla, total_neg
+    ratio = (total_rho / total_bsgs) if total_bsgs > 0 and count > 0 else 1.0
+    return ratio, count, total_rho, total_bsgs, bsgs_wins
 
 
 def run_benchmark_script(script_path):
@@ -6939,14 +6896,15 @@ def main():
         print(f"  ECDLP Pollard rho reproduction   FAIL   insufficient data")
 
     print()
-    print("ECDLP negation-map speedup (rho with collision on x-coordinate)")
-    neg_speedup, neg_count, neg_v, neg_n = measure_ecdlp_negation_speedup()
-    print(f"  {neg_count} instances, vanilla={neg_v} ops, negation={neg_n} ops")
-    print(f"  measured speedup factor: {neg_speedup:.3f}x  (theoretical sqrt(2)=1.414x)")
-    neg_pass = neg_count >= 10
+    print("ECDLP: BSGS vs Pollard rho operation count comparison")
+    bsgs_ratio, bsgs_count, bsgs_rho_ops, bsgs_bsgs_ops, bsgs_wins = measure_ecdlp_bsgs_vs_rho()
+    print(f"  {bsgs_count} instances, rho_ops={bsgs_rho_ops}, bsgs_ops={bsgs_bsgs_ops}")
+    print(f"  BSGS uses fewer ops: {bsgs_wins}/{bsgs_count} ({100*bsgs_wins/bsgs_count:.0f}%)")
+    print(f"  measured rho_ops / bsgs_ops ratio: {bsgs_ratio:.3f}x  (theory: ~1.5-2x)")
+    bsgs_pass = bsgs_count >= 10
     print(
-        f"  ECDLP negation-map speedup       {'PASS' if neg_pass else 'FAIL'}   "
-        f"measured speedup {neg_speedup:.3f}x over {neg_count} instances"
+        f"  ECDLP BSGS vs rho op count       {'PASS' if bsgs_pass else 'FAIL'}   "
+        f"ratio {bsgs_ratio:.3f}x over {bsgs_count} instances"
     )
     return 0
 

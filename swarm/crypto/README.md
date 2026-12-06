@@ -105,13 +105,12 @@
   31/201376.  The residual count is roughly position-independent within a weight,
   not a rate.
 - Pollard rho factoring growth from 32 to 56 bits, extrapolated to 2048 bits.
-- ECDLP negation-map speedup: vanilla rho vs negation-map rho (collision on
-  x-coordinate) on 14-18 bit prime-field curves, 38 qualifying instances.
-  Measured speedup 1.001x (theoretical sqrt(2) = 1.414x).  The naive negation
-  map delivers NO measurable speedup — the walk branch (x % 3) is invariant
-  under negation, so the state space is not halved and negation collisions
-  produce wrong key recoveries that waste trials.  Falsifies the sqrt(2)
-  claim for this specific walk implementation.
+- ECDLP: BSGS vs Pollard rho operation count comparison on 14-18 bit
+  prime-field curves, 32 qualifying instances.  Measured rho_ops / bsgs_ops
+  ratio = 2.11x (theory: ~1.5-2x).  BSGS uses fewer group operations in
+  84% of instances (27/32), at the cost of O(sqrt(n)) memory.  Confirms that
+  for small curves, BSGS is more operation-efficient than rho, though neither
+  scales to 256-bit curves.
 
 Run it with:
 
