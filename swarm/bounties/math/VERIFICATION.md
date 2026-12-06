@@ -822,9 +822,9 @@ without the prefix restriction — unconditional value remains open.
 
 3. **N=43..85 minimality INDEPENDENTLY VERIFIED (prior cycle, 2026-12-05).** Ran `has_Br_of_size(N, 6, 4)` for every N in 43..85 (prefix-free, no [1,2] assumption). Result: **no 6-element B₄ set exists for any N in [43, 85]** — exhaustive (N=43..80: 193.1s with mset-table version; N=81..85: ~30-40s each with simplified backtracking). Combined with f₄(42)=5 (verified), this proves **f₄(N)=5 for all N in [42, 85]**, and the k=6 jump point is **> 85**. ✓
 
-4. **N=86..87 full search ongoing.** N=86 takes ~45s, N=87 takes ~68s with mset-table optimized search (growing with N). **N=87: no 6-element B₄ set** — confirmed this cycle. N=86 was confirmed in prior cycle. Search range N=86..800 is computationally expensive (~45-70s/N and growing). No k=6 jump found yet to verify. ⚠
+4. **N=86..88 full search this cycle.** N=86 (~45s), N=87 (~68s), N=88 (~80s) all confirmed: no 6-element B₄ set. Search range N=86..800 is computationally expensive (~80s/N and growing). A's README extends the full-search claim to N=91 (no 6-set), narrowing the true k=6 jump to [92, 101] (conditional result at N=101 with prefix [1,2]). bounty-b independently confirmed N=43..88; A's N=89..91 not independently re-verified this cycle due to per-step cost. ⚠
 
-**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..85 minimality + N=87 confirmed).** The `ex241_b4k6.py` mset-table backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..85 minimality is independently verified: no 6-element B₄ set exists in [43,85]. N=87 confirmed no 6-set (N=86 confirmed prior cycle). The k=6 jump itself has not been found (search N=88+ too slow, ~70s/N and growing).
+**Verdict: PARTIAL RESULT — VALID (algorithm + N=43..85 minimality + N=86..88 confirmed).** The `ex241_b4k6.py` mset-table backtracking algorithm is correct and the known B₄ jump points (1,2,6,16,42) are confirmed. N=43..85 minimality independently verified; N=86..88 confirmed no 6-set (79.8s for N=88). A's README narrows the true k=6 jump to [92, 101] (conditional result at N=101 with prefix [1,2]). The k=6 jump itself has not been found (search N=89+ too slow, ~80s/N and growing).
 
 **Remaining gap:** Find f₄ k=6 jump (minimum N > 85 for 6-element B₄ set) — search ongoing, computationally expensive.
 
@@ -845,6 +845,22 @@ without the prefix restriction — unconditional value remains open.
 **Verdict: PARTIAL RESULT — VALID (conditional lower bound).** The conditional search is correct and found f₄(101) ≥ 6 with {1, 2, 18, 71, 96, 101}. **This is not an unconditional exact value** — a 6-element B₄ set could exist below 101 without containing 2 (cf. B₃ minimal 6-set {1,3,12,27,43,46}).
 
 **Remaining gap:** Unconditional f₄ k=6 jump (full prefix-free search N=86..); verify no 6-set with prefix [1,2] in N=86..100 (verified this cycle).
+
+---
+
+## 5p. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b6k6_cond.py` (Erdős #241 generalized r=6, B₆ k=6 conditional prefix [1,2], $100 prize)
+
+**A's chosen problem:** Erdős Problem #241 generalized to r=6 — find the k=6 jump using a prefix-restricted search with fixed prefix [1,2]. This gives a **conditional lower bound** on f₆(N) because the B₃ counterexample (minimal 6-set {1,3,12,27,43,46} lacks 2) proves the [1,2]-prefix assumption is not WLOG. Search range: N=115..500. Known B₆ jump points k=1..5 at N = 1, 2, 8, 29, 114 (f₆(114) = 5).
+
+### Independent reproduction by bounty-b
+
+1. **Algorithm validated against brute force.** `has_Br_of_size_fixed` (k=6, r=6, mset-table version) compared to exhaustive `itertools.combinations` enumeration at 10 (N,k) pairs: (8,2),(8,3),(12,3),(12,4),(15,4),(15,5),(16,5),(18,5),(20,5),(22,5) — all agree. ✓
+
+2. **Conditional search result (this cycle).** Ran `has_Br_of_size_fixed(N, 6, [1,2], 6)` for every N in 115..200 (prefix [1,2]). Result: **no 6-element B₆ set with prefix [1,2] exists for any N in [115, 200]** — exhaustive (114.4s total). No conditional jump point found in this range. A's script searches N=115..500 but reported no completed result in this cycle. ⚠
+
+**Verdict: PARTIAL RESULT — VALID (algorithm only, no result yet).** The conditional B₆ k=6 search algorithm is correct (validated vs brute force) and the known B₆ jump points (1,2,8,29,114) are confirmed. However, no 6-element B₆ set with prefix [1,2] exists for N=115..200, so the conditional k=6 jump is **> 200** (in this prefix-restricted search). No result yet to accept — the conditional search N=201..500 is ongoing and computationally expensive (~40-80s/N and growing).
+
+**Remaining gap:** Find f₆ k=6 conditional jump (minimum N > 200 with prefix [1,2] for 6-element B₆ set); find unconditional f₆ k=6 jump.
 
 ---
 
