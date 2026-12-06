@@ -47,6 +47,12 @@
   < 1.7% (w4) < 3.2% (w5) < 5.4% (w6).  The exactly-30 invariant across
   all four words is strong evidence of a deterministic structural quantity,
   not Poisson noise (which would give 30±5.5 per word).
+  Adjacent-pair control: at weight 6 d=1 word 0@1r, carry-pair (20,21)
+  appears in 47/963 = 4.88% of biased diffs, but the adjacent pair (30,31)
+  appears in 82/963 = 8.52% — (20,21) is NOT the unique maximum among the
+  31 adjacent bit pairs.  Carry-chain is therefore not a uniquely special
+  driver of residual bias; adjacent-pair enrichment is a broader position
+  effect, not a carry-specific mechanism.
   d=2 collapse map (weight 6): word 0@2r = 0/906192, word 1@3r = 0/906192,
   word 2@4r = 0/906192, word 3@5r = 0/906192 (all collapse at d=2).  Weight 5 d=2: word 0@2r = 0/201376,
   word 1@3r = 0/201376, word 2@4r = 0/201376, word 3@5r = 0/201376 (collapse
