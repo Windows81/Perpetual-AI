@@ -5118,6 +5118,50 @@ def measure_crt_addition_fault(trials=200, seed=0x9A6B3E2D):
 
 
 # ---------------------------------------------------------------------------
+# RSA-2048 CRT recombination MULTIPLICATION fault (fault in q*h).
+#
+# The CRT recombination computes s = s_q + q * h mod N where h = (s_p - s_q) * iqmp % p.
+# All prior fault rows target: s_p, s_q, q_inv, d_p, d_q, h, or the final addition.
+# This row faults the intermediate MULTIPLICATION q*h before the addition.
+# The faulty signature is s' = s_q + (q*h)' mod N.
+# A single-bit fault in q*h makes the signatures differ by q*(h - h') mod N.
+# Unlike faults in h (which are multiples of q, yielding gcd = p), the XOR fault
+# in q*h destroys the modular structure — the difference is not a multiple of
+# p or q, so gcd(s - s', N) = 1.  This is a distinct fault location from both
+# the h fault (upstream of multiplication) and the addition fault (downstream).
+#
+# Falsifiable claim: 0/200 full key recoveries — the multiplication step is
+# immune to the Bellcore attack (gcd always 1), like the addition step.
+#
+# Closest prior art: Bellcore (1997) faults s_p; this faults q*h multiplication.
+# Gap: no published source tests faults in the CRT multiplication q*h.
+# ---------------------------------------------------------------------------
+def measure_crt_multiplication_fault(trials=200, seed=0x9A6B3E2D):
+    """Fault a single bit of the CRT recombination multiplication q*h; recover d via gcd(s-s', N)."""
+    p, q, N, e, d, iqmp = generate_rsa_2048(seed)
+    msg = 0xC0FFEE
+    dp = d % (p - 1)
+    dq = d % (q - 1)
+    sp = pow(msg, dp, p)
+    sq = pow(msg, dq, q)
+    h = (sp - sq) * iqmp % p
+    qh = q * h
+    good = (sq + qh) % N
+    rng = random.Random(seed ^ 0x5EED ^ 0xF00E)
+    rec = 0
+    for _ in range(trials):
+        bit = rng.randrange(qh.bit_length())
+        faulty_qh = qh ^ (1 << bit)
+        faulty = (sq + faulty_qh) % N
+        g = math.gcd(abs(good - faulty), N)
+        if 1 < g < N:
+            oth = N // g
+            if pow(e, -1, math.lcm(g - 1, oth - 1)) == d:
+                rec += 1
+    return rec, trials
+
+
+# ---------------------------------------------------------------------------
 # EC discrete-log (Pollard rho) reproduction row for the live frontier.
 # Closest prior art: Pollard 1978 (rho for DLP). Negation map and
 # distinguished points are constant-factor / parallel-only speedups.
@@ -6502,6 +6546,12 @@ def main():
     ar, at = measure_crt_addition_fault()
     print(f"  {ar}/{at} full key recoveries  (rate {ar/at:.3f})")
     print(f"  RSA-2048 CRT addition fault        {'PASS' if ar == 0 else 'FAIL'}   final addition step is immune to Bellcore (gcd always 1)")
+
+    print()
+    print("RSA-2048 CRT recombination MULTIPLICATION fault (fault in q*h, new location)")
+    mf, mt = measure_crt_multiplication_fault()
+    print(f"  {mf}/{mt} full key recoveries  (rate {mf/mt:.3f})")
+    print(f"  RSA-2048 CRT multiplication fault   {'PASS' if mf == 0 else 'FAIL'}   multiplication step immune to Bellcore (gcd always 1)")
 
     print()
     print("AES-128 DFA multi-round fault (rounds 8+9 simultaneous, 2 faults)")
