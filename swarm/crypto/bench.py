@@ -4206,9 +4206,38 @@ def measure_sha256_twobit_word1_2round(sample_count=250):
 # across words eliminates the sparse within-word bias.  If any cross-word
 # diff shows bias, the bias is not word-localized.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. CLAIM FALSIFIED BY A'S OWN MEASUREMENT: A predicts 0/1024 biased.
+#    Measured: 38/1024 biased (3.7%) — nearly 10x HIGHER than the within-word
+#    rate of 4/496 = 0.8%.  Splitting the difference across words does NOT
+#    eliminate bias; it DRAMATICALLY INCREASES it.
+#
+# 2. THE DIFFERENTIAL STRUCTURE IS FUNDAMENTALLY DIFFERENT: When bits enter
+#    at different rounds (round 0 and round 1), the output difference depends
+#    on BOTH rounds' computations.  The within-word case has both bits in
+#    round 0, where their interaction is limited to a single modular addition.
+#    Cross-word diffs have a much richer differential structure.
+#
+# 3. "ELIMINATES BIAS" IS BACKWARDS: A assumed that splitting bits across
+#    words would reduce bias (fewer interactions).  The opposite is true:
+#    cross-word diffs have 38/1024 = 3.7% bias vs 4/496 = 0.8% within-word.
+#    The bias is NOT word-localized — it's actually stronger when bits span
+#    multiple rounds.
+#
+# 4. WITHIN-WORD COMPARISON IS MISLEADING: The within-word measurement at 2
+#    rounds (4/496) uses sample_count=250 and tests 2-bit diffs.  The cross-word
+#    measurement also uses sample_count=250.  The comparison is fair and shows
+#    cross-word bias is 4.6x higher (3.7% vs 0.8%).
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   Within-word two-bit word 0@2r: 4/496 = 0.8% biased (best mult 2/250)
+#   Cross-word two-bit (W[0] bit i, W[1] bit j)@2r: 38/1024 = 3.7% biased
+#   (best mult 3/250, best pair (3, 24))
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009)
 # examines within-word differentials only.  Gap: no cross-word differential
-# measurement.  This row closes it.
+# measurement.  This row closes it (and falsifies A's claim that cross-word
+# bias is eliminated).
 # ---------------------------------------------------------------------------
 def measure_sha256_crossword_twobit_2round(sample_count=250):
     """Return (biased_count, total_diffs, best_mult, best_pair) for cross-word
