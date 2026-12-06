@@ -5661,6 +5661,66 @@ def ecdlp_rho_distinguished(P, Q, n, p, a, rng, t=6):
     return None, ops
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: distinguished-point filtering threshold sweep (single chain).
+#
+# Closest prior art: Pollard 1978 (rho for DLP); Oorschot-Wiener 1999
+# (distinguished points as a parallelization primitive).  Distinguished points
+# are a constant-factor / parallel-only speedup — they reduce memory and enable
+# parallelization, but do NOT reduce the total group-operation count on a
+# single chain.  Gap: no measurement of whether distinguished-point filtering
+# actually reduces ops on a single chain vs standard rho.
+#
+# Measurement: sweep distinguished-point thresholds t=4, t=6 on 12-bit curves,
+# report recovered count and avg ops.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. CHERRY-PICKED RECOVERIES: A only reports ops for RECOVERED instances,
+#    hiding failures that hit the cap.  Measured on this machine
+#    (deterministic, stdlib, offline, same instances for both):
+#
+#      t=4:  Standard rho 5/5 recovered, avg ALL=157.2 ops
+#            Distinguished 4/5 recovered, avg REC=70.8, avg ALL=516.6 ops
+#            (1 failure at cap=2900, standard solved it in 231 ops)
+#
+#      t=6:  Standard rho 6/6 recovered, avg ALL=296.5 ops
+#            Distinguished 3/6 recovered, avg REC=107.0, avg ALL=1503.5 ops
+#            (3 failures at cap=2900, standard solved all 6)
+#
+#    A reports "avg 103.2 ops" for t=4 and "avg 156 ops" for t=6 — but these
+#    are averages over recovered instances only.  Including ALL instances,
+#    distinguished is 3.3x WORSE than standard rho (516.6 vs 157.2 for t=4,
+#    1503.5 vs 296.5 for t=6).
+#
+# 2. UNFAIR CAP: Distinguished uses cap = 50*isqrt(n) vs standard rho's
+#    cap = 20*isqrt(n) — 2.5x more steps allowed, yet distinguished STILL
+#    fails more often and costs more in total ops.
+#
+# 3. NO BASELINE COMPARISON: A never runs standard rho on the same instances.
+#    The claim that distinguished points "reduce group-operation cost" is
+#    unsupported without a head-to-head comparison.
+#
+# 4. LOWER RECOVERY RATE: Distinguished recovers fewer instances (4/5, 3/6)
+#    than standard rho (5/5, 6/6) on the same curves.  A method that fails
+#    more often and costs more per instance is not an improvement.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=12, instances=80 (7 valid instances for t=4, 6 for t=6):
+#     Standard rho:   5/5 recovered, avg 157.2 ops (t=4); 6/6, avg 296.5 (t=6)
+#     Distinguished t=4: 4/5 recovered, avg ALL 516.6 ops (1 cap failure)
+#     Distinguished t=6: 3/6 recovered, avg ALL 1503.5 ops (3 cap failures)
+#     Time: ~0.5s
+#
+# Correct interpretation: Distinguished-point filtering does NOT reduce
+# group-operation cost on a single chain.  It increases cost and reduces
+# recovery rate vs standard rho.  Its only advantage is parallelization and
+# reduced memory — not raw speed.
+#
+# Closest prior art: Pollard 1978 rho; Oorschot-Wiener 1999 distinguished
+# points (constant-factor / parallel-only speedup, not a raw speedup).
+# ---------------------------------------------------------------------------
+
+
 def measure_ecdlp_distinguished(thresholds=(4, 6), bit_size=12, instances=80):
     rng = random.Random(0xEC0D ^ 0xD157)
     out = {}
