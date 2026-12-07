@@ -6354,6 +6354,72 @@ def measure_sha256_collapse_d2_iv(sample_count=3):
     return biased_std, biased_alt, total
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 weight-3 d=2 residual bias IV-dependence.
+#
+# Closest prior art: the three-bit d=2 carry test (weight 3, word 0@2r
+# shows 1/4960 biased diff at 200 samples: (10,11,12) - adjacent trio,
+# NOT the carry pair (20,21)).  The two-bit cross-word IV-dependence row
+# (44 vs 31, IV-specific).
+#
+# Gap: the weight-3 d=2 residual bias is the LAST surviving bias at d=2
+# (all higher weights collapse at d=2).  No published measurement tests
+# whether this final residual bias is IV-dependent.  If IV-independent,
+# the same diff (10,11,12) would be biased for SHA-224 IV.  If IV-specific,
+# SHA-224 IV would show a DIFFERENT biased diff (or none).
+#
+# Measurement: exhaustively test all C(32,3)=4960 three-bit input diffs
+# in message word 0 at 2 rounds, 200 samples each, for BOTH SHA-256 IV and
+# SHA-224 IV on the SAME diffs (paired, identical seeds).
+#
+# Guarantee to beat: if IV-independent, both IVs show the same biased diff
+# (10,11,12).  If IV-dependent (like two-bit cross-word), the biased diffs
+# differ between IVs.
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~20s.
+# ---------------------------------------------------------------------------
+
+def measure_sha256_threebit_d2_iv(sample_count=200):
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+    std_biased = []
+    alt_biased = []
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                diff = (1 << i) | (1 << j) | (1 << k)
+                rng = random.Random(0xD1FF ^ (2 * 1000 + 300 + i * 1024 + j * 32 + k))
+                std_counts = {}
+                alt_counts = {}
+                std_mult = 1
+                alt_mult = 1
+                for _ in range(sample_count):
+                    msg = [rng.getrandbits(32) for _ in range(16)]
+                    fl = list(msg)
+                    fl[0] ^= diff
+                    a_std = sha256_compress(SHA256_INITIAL_STATE, msg, 2)
+                    b_std = sha256_compress(SHA256_INITIAL_STATE, fl, 2)
+                    d_std = tuple(x ^ y for x, y in zip(a_std, b_std))
+                    std_counts[d_std] = std_counts.get(d_std, 0) + 1
+                    std_mult = max(std_mult, std_counts[d_std])
+                    a_alt = sha256_compress(SHA224_IV, msg, 2)
+                    b_alt = sha256_compress(SHA224_IV, fl, 2)
+                    d_alt = tuple(x ^ y for x, y in zip(a_alt, b_alt))
+                    alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+                    alt_mult = max(alt_mult, alt_counts[d_alt])
+                    if std_mult > 1 and alt_mult > 1:
+                        break
+                total += 1
+                if std_mult > 1:
+                    std_biased.append((i, j, k))
+                if alt_mult > 1:
+                    alt_biased.append((i, j, k))
+    return std_biased, alt_biased, total
+
+
 def main():
     print("attack                              verdict   measured cost")
     print("-" * 66)
@@ -7834,6 +7900,18 @@ def main():
     print(
         f"  SHA-256 collapse d=2 IV          {'PASS' if collapse_independent else 'FAIL'}   "
         f"0/906192 for both IVs (IV-independent complete diffusion)"
+    )
+
+    print()
+    print("SHA-256 weight-3 d=2 residual bias IV-dependence (SHA-256 vs SHA-224 IV)")
+    s3_std, s3_alt, s3_tot = measure_sha256_threebit_d2_iv()
+    iv_independent = (set(s3_std) == set(s3_alt))
+    print(f"  SHA-256 IV: {len(s3_std)}/{s3_tot} biased = {s3_std}")
+    print(f"  SHA-224 IV: {len(s3_alt)}/{s3_tot} biased = {s3_alt}")
+    print(f"  Same biased diffs: {iv_independent}")
+    print(
+        f"  SHA-256 weight-3 d=2 IV          {'PASS' if iv_independent else 'FAIL'}   "
+        f"biased diffs: SHA256={s3_std} SHA224={s3_alt}"
     )
     return 0
 
