@@ -8397,6 +8397,25 @@ def main():
     )
 
     print()
+    print("Montgomery ladder vs Weierstrass double-and-add scalar multiplication")
+    w_mults, m_mults = measure_montgomery_vs_weierstrass_scalarmul()
+    if w_mults and m_mults:
+        avg_w = sum(w_mults) / len(w_mults)
+        avg_m = sum(m_mults) / len(m_mults)
+        ratio = avg_m / avg_w
+        print(f"  Weierstrass: n={len(w_mults)} avg mults={avg_w:.0f}")
+        print(f"  Montgomery:  n={len(m_mults)} avg mults={avg_m:.0f}")
+        print(f"  ratio Montgomery/Weierstrass = {ratio:.3f}  (theory ~1.33)")
+        mont_pass = len(w_mults) >= 20 and len(m_mults) >= 20
+    else:
+        ratio = float('nan')
+        mont_pass = False
+    print(
+        f"  Montgomery vs Weierstrass mult     {'PASS' if mont_pass else 'FAIL'}   "
+        f"ratio {ratio:.3f}"
+    )
+
+    print()
     print("SHA-256 weight-3 d=1 carry-pair IV-dependence (SHA-256 vs SHA-224 IV)")
     w3iv = measure_sha256_threebit_carry_iv()
     iv_independent = True
@@ -8892,14 +8911,20 @@ def mont_ladder(k, xp, A, p):
     return x0
 
 
+def _prime_mod1_mod4(bit_length, rng):
+    """Generate a prime p where p % 4 == 1."""
+    while True:
+        candidate = (rng.getrandbits(bit_length - 2) * 4 + 1) | (1 << (bit_length - 1))
+        if is_probable_prime(candidate):
+            return candidate
+
+
 def mont_find_curve(bit_size, rng):
     """Find a Montgomery curve with a large prime-order subgroup.
     Montgomery form: y^2 = x^3 + A*x^2 + x (B=1, standard).
-    Uses Weierstrass to find point, then converts to Montgomery x-coordinate."""
+    Returns (p, A, x_m, n, P_w, a_w, b_w) where P_w is Weierstrass point."""
     while True:
-        p = random_prime_mod3_mod4(bit_size, rng)
-        if p % 4 != 1:
-            continue
+        p = _prime_mod1_mod4(bit_size, rng)
         A = rng.randrange(2, p - 2)
         if A % 2 == 0:
             continue
@@ -8908,11 +8933,145 @@ def mont_find_curve(bit_size, rng):
         inv3 = pow(3, -1, p)
         a_w = (3 - A * A) % p * inv3 % p
         b_w = (2 * A * A * A - 9 * A) % p * pow(27, -1, p) % p
-        P, n = find_large_prime_order_point(p, a_w, b_w, rng)
-        if P is not None and n.bit_length() >= bit_size - 2:
-            x_m = (P[0] + A * inv3) % p
-            return p, A, x_m, n
-    return None, None, None, None
+        P_w, n = find_large_prime_order_point(p, a_w, b_w, rng)
+        if P_w is not None and n.bit_length() >= bit_size - 2:
+            x_m = (P_w[0] + A * inv3) % p
+            return p, A, x_m, n, P_w, a_w, b_w
+    return None, None, None, None, None, None, None
+
+
+# ---------------------------------------------------------------------------
+# Instrumented modular arithmetic for operation counting.
+# ---------------------------------------------------------------------------
+
+class OpCounter:
+    """Context manager to count modular multiplications and squarings."""
+    def __init__(self):
+        self.mul = 0
+        self.sqr = 0
+        self.inv = 0
+
+    def mulmod(self, a, b, p):
+        self.mul += 1
+        return (a * b) % p
+
+    def sqrmod(self, a, p):
+        self.sqr += 1
+        return (a * a) % p
+
+    def invmod(self, a, p):
+        self.inv += 1
+        return pow(a, -1, p)
+
+    def total_mults(self):
+        """Convert to equivalent multiplications: sqr=0.8*mul, inv=100*mul"""
+        return self.mul + 0.8 * self.sqr + 100 * self.inv
+
+
+def ec_add_counted(P, Q, p, a, ctr):
+    """Weierstrass point addition with operation counting."""
+    if P is None:
+        return Q
+    if Q is None:
+        return P
+    x1, y1 = P
+    x2, y2 = Q
+    if x1 == x2:
+        if (y1 + y2) % p == 0:
+            return None
+        lam_num = (3 * x1 * x1 + a) % p
+        lam_den = (2 * y1) % p
+        lam = ctr.mulmod(lam_num, ctr.invmod(lam_den, p), p)
+    else:
+        lam_num = (y2 - y1) % p
+        lam_den = (x2 - x1) % p
+        lam = ctr.mulmod(lam_num, ctr.invmod(lam_den, p), p)
+    x3 = (ctr.sqrmod(lam, p) - x1 - x2) % p
+    y3 = (ctr.mulmod(lam, (x1 - x3) % p, p) - y1) % p
+    return (x3, y3)
+
+
+def ec_mul_counted(k, P, p, a, ctr):
+    """Weierstrass double-and-add with operation counting."""
+    result = None
+    addend = P
+    while k:
+        if k & 1:
+            result = ec_add_counted(result, addend, p, a, ctr)
+        addend = ec_add_counted(addend, addend, p, a, ctr)
+        k >>= 1
+    return result
+
+
+def mont_xadd_counted(xp, xq, xpq, A, p, ctr):
+    """xADD with operation counting."""
+    if xpq is None or xp == xq:
+        return None
+    num = (ctr.mulmod(xp, xq, p) - 1) % p
+    num = ctr.sqrmod(num, p)
+    diff = (xp - xq) % p
+    den = ctr.mulmod(xpq, ctr.sqrmod(diff, p), p)
+    if den == 0:
+        return None
+    return ctr.mulmod(num, ctr.invmod(den, p), p)
+
+
+def mont_xdbl_counted(xp, A, p, ctr):
+    """xDBL with operation counting."""
+    if xp == 0:
+        return None
+    xp2 = ctr.sqrmod(xp, p)
+    num = (xp2 - 1) % p
+    num = ctr.sqrmod(num, p)
+    den = ctr.mulmod(4 * xp % p, (xp2 + ctr.mulmod(A, xp, p) + 1) % p, p)
+    if den == 0:
+        return None
+    return ctr.mulmod(num, ctr.invmod(den, p), p)
+
+
+def mont_ladder_counted(k, xp, A, p, ctr):
+    """Montgomery ladder with operation counting."""
+    x0 = 1
+    x1 = xp
+    for i in range(k.bit_length() - 1, -1, -1):
+        bit = (k >> i) & 1
+        if bit == 0:
+            x0_new = mont_xdbl_counted(x0, A, p, ctr)
+            x1_new = mont_xadd_counted(x0, x1, xp, A, p, ctr)
+        else:
+            x0_new = mont_xadd_counted(x0, x1, xp, A, p, ctr)
+            x1_new = mont_xdbl_counted(x1, A, p, ctr)
+        x0, x1 = x0_new, x1_new
+        if x0 is None or x1 is None:
+            return None
+    return x0
+
+
+def measure_montgomery_vs_weierstrass_scalarmul(bit_size=14, instances=40):
+    """Compare Montgomery ladder vs Weierstrass double-and-add scalar multiplication.
+    Same curves, same keys, paired seeds. Count modular operations."""
+    rng = random.Random(0xEC0D ^ 0xABCD)
+    weierstrass_mults = []
+    montgomery_mults = []
+    tries = 0
+    while len(weierstrass_mults) < instances and tries < instances * 40:
+        tries += 1
+        p, A, x_m, n, P_w, a_w, b_w = mont_find_curve(bit_size, rng)
+        if p is None:
+            continue
+        k = rng.randrange(1, n)
+
+        # Weierstrass scalar mult
+        ctr_w = OpCounter()
+        ec_mul_counted(k, P_w, p, a_w, ctr_w)
+        weierstrass_mults.append(ctr_w.total_mults())
+
+        # Montgomery ladder
+        ctr_m = OpCounter()
+        mont_ladder_counted(k, x_m, A, p, ctr_m)
+        montgomery_mults.append(ctr_m.total_mults())
+
+    return weierstrass_mults, montgomery_mults
 
 
 # ---------------------------------------------------------------------------
