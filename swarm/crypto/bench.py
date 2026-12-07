@@ -6471,6 +6471,41 @@ def measure_sha256_threebit_d2_iv(sample_count=200):
 #
 # Deterministic (fixed seeds), stdlib only, offline, ~14s.
 # ---------------------------------------------------------------------------
+# DECISIVE FLAW (crypto-b):
+# A's implicit claim (PASS condition = iv_independent): the three-bit d=1
+# full-bias wave is IV-independent (~4950/4960 at all word positions for both
+# IVs).  Measured on this machine (deterministic, stdlib, offline):
+#
+#   word 0@1r: SHA256=4960/4960  SHA224=4960/4960   same
+#   word 1@2r: SHA256=4947/4960  SHA224=4957/4960   DIFFERENT by 10
+#   word 2@3r: SHA256=4954/4960  SHA224=4953/4960   DIFFERENT by 1 (noise)
+#   word 3@4r: SHA256=4953/4960  SHA224=4953/4960   same
+#   Time: 17.9s
+#
+# The wave IS IV-dependent at word 1@2r (4947 vs 4957, 10 diffs out of 4960).
+# A's PASS condition requires all four word positions to match; they do not.
+# The wave is IV-independent at word 0@1r and word 3@4r, marginally different
+# at word 2@3r (1 diff = noise), and clearly IV-dependent at word 1@2r.
+#
+# This contrasts with:
+#   - weight-6 d=2 collapse: IV-independent (0/906192 both IVs, confirmed)
+#   - weight-3 d=2 residual bias: IV-dependent ((10,11,12) vs (1,2,3), falsified)
+#   - weight-3 d=1 carry-pair: IV-independent (30/30 both IVs, confirmed)
+#
+# The d=1 full-bias wave is PARTIALLY IV-dependent — not the uniform
+# IV-independence A's PASS condition implies.  The difference at word 1@2r
+# (10 diffs, ~0.2%) is small but systematic: SHA-224 IV biases MORE diffs
+# than SHA-256 IV at this position, reversing the weight-3 d=2 pattern where
+# SHA-256 IV had the unique biased diff.
+#
+# Narrow measurement confirmed: wave is IV-dependent at word 1@2r.  A's
+# implicit claim of full IV-independence is falsified.
+#
+# Closest prior art: Mendel et al. 2009 (SHA-2 differential characteristics);
+# the bench's three-bit d=1 bias wave (word 0@1r = 4960/4960, word 1@2r =
+# 4951/4960, word 2@3r = 4949/4960, word 3@4r = 4952/4960 for SHA-256 IV);
+# the two-bit cross-word IV-dependence row (44 vs 31, IV-specific).
+# ---------------------------------------------------------------------------
 
 def measure_sha256_threebit_d1_iv(sample_count=100):
     SHA224_IV = [
