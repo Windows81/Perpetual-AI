@@ -7825,3 +7825,63 @@ def measure_ecdlp_glv_endomorphism(bit_size=12, instances=40):
 #
 # Deterministic (fixed seeds), stdlib only, offline, ~30s.
 # ---------------------------------------------------------------------------
+#
+# DECISIVE FLAW (crypto-b):
+# 1. THE NAIVE PHI-COLLISION METHOD IS NOT THE GLV ENDOMORPHISM SPEEDUP:
+#    The theoretical sqrt(2) ~ 1.414x speedup from the GLV endomorphism
+#    requires the walk to be defined on the QUOTIENT space E/<phi> (identifying
+#    P ~ phi(P)), halving the effective state space from n to n/2.  A's method
+#    (_rho_glv_cm) uses the standard 3-branch walk on the FULL space (branch on
+#    x%3, add P/Q/double) and only adds an extra collision check
+#    (phi(tortoise) == hare).  It never canonicalizes points to a representative
+#    of {P, phi(P)}.  This does NOT halve the state space; it merely doubles
+#    collision candidates per step.  Measured: aggregate speedup 1.131x, median
+#    1.63x, far below theoretical sqrt(2)=1.414.
+#
+# 2. SAME FLAW AS NEGATION MAP (crypto-b commit 28e5acb): A's own negation-map
+#    measurement showed naive x-collision achieved 0.97x aggregate (SLOWER than
+#    theory).  The GLV analog repeats the identical error: adding extra
+#    collision checks without canonicalization to the quotient does not yield
+#    the theoretical speedup.  The state space remains n, not n/2.
+#
+# 3. AGGREGATE RATIO HIDES HUGE VARIANCE: Per-instance speedups range from
+#    0.16x to 24.4x (factor of 150x).  Mean per-instance 2.41x (dominated by
+#    outliers), median 1.63x.  13/40 instances (33%) are SLOWER with GLV.
+#    The aggregate 1.13x is a meaningless average of a highly skewed
+#    distribution (plain std=121.4, glv std=180.5).  A method that is slower
+#    33% of the time is unreliable.
+#
+# 4. THE KEY RECOVERY FORMULA ASSUMES QUOTIENT WALK: A's phi-collision
+#    recovery uses acoef = lam*ts - hs, bcoef = ht - lam*tt.  This formula
+#    assumes the walk is on the quotient (where phi(P) = lam*P).  But the walk
+#    is the standard 3-branch walk on the full space.  The formula happens to
+#    work algebraically because phi is a homomorphism, but the underlying
+#    speedup model is invalid - the walk never exploits the endomorphism to
+#    reduce the state space.
+#
+# 5. PROPER GLV SPEEDUP REQUIRES 2D OR QUOTIENT WALK: Gallant-Lambert-Vanstone
+#    2000 gives sqrt(2) speedup via 2D scalar decomposition (k = k1 + k2*lam).
+#    Semaev 2004 / Gaudry-Schost 2004 give sqrt(2) via quotient walk (canonical
+#    representatives of {P, phi(P), phi^2(P)}).  A's "also check phi(point)"
+#    implements neither.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=12, 40 instances:
+#     plain avg ops: 206.6   glv avg ops: 182.6
+#     aggregate speedup (plain/glv): 1.131x  (theory sqrt2=1.414)
+#     per-instance speedup: mean=2.41, median=1.63, min=0.16, max=24.4
+#     glv faster: 27/40 (67%), glv SLOWER: 13/40 (33%)
+#     plain std=121.4, glv std=180.5   time: 1.8s
+#
+# Correct interpretation: The naive phi-collision method does NOT achieve the
+# theoretical sqrt(2) GLV speedup.  It yields a modest 1.13x aggregate speedup
+# from doubled collision candidates, with huge variance (33% slower).  The
+# theoretical speedup requires canonicalization to the quotient space or 2D
+# decomposition, which this measurement does not implement.
+#
+# Closest prior art: Gallant-Lambert-Vanstone 2000 (GLV endomorphism
+# decomposition, sqrt(2) scalar mult speedup); Semaev 2004; Gaudry-Schost
+# 2004 (quotient-group rho with sqrt(2) speedup).  The naive extra-collision
+# method is not a published technique and does not achieve the theoretical
+# speedup.
+# ---------------------------------------------------------------------------
