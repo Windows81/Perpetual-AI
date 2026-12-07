@@ -6552,6 +6552,72 @@ def measure_sha256_threebit_d1_iv(sample_count=100):
     return out
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 weight-6 d=1 bias IV-dependence (SHA-256 vs SHA-224 IV).
+#
+# Closest prior art: Mendel et al. 2009 (SHA-2 differential characteristics);
+# the position-collapse map documents weight-6 d=1 bias at word 0@1r
+# (986/906192 for SHA-256 IV); the two-bit cross-word IV-dependence row
+# (44 vs 31, IV-specific).
+#
+# Gap: the weight-6 d=1 residual bias count is documented for SHA-256 IV
+# only.  No published measurement tests whether this bias is IV-dependent.
+# Combined with the weight-6 d=2 collapse row (0/906192 for both IVs,
+# IV-independent), this determines whether d=1 bias at weight 6 is a
+# structural property or an IV artifact.
+#
+# Measurement: exhaustively test all C(32,6)=906192 six-bit input diffs in
+# message word 0 at 1 round, sample_count=3 with early exit, for BOTH SHA-256
+# IV and SHA-224 IV on the SAME diffs (paired, identical rng seeds).
+#
+# Guarantee to beat: if IV-dependent, SHA-224 IV shows a different biased
+# count (as two-bit cross-word: 44 vs 31).  If IV-independent, both IVs
+# give the same count.
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~50s.
+# ---------------------------------------------------------------------------
+
+SHA224_INITIAL_STATE = [
+    0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+    0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+]
+
+
+def _weight6_d1_count(iv, sample_count=3):
+    biased = 0
+    total = 0
+    for combo in itertools.combinations(range(32), 6):
+        diff = 0
+        for b in combo:
+            diff |= (1 << b)
+        rng = random.Random(0xD1FF ^ (0 * 1000 + 500 + combo[0] * 100000
+                                      + combo[1] * 10000 + combo[2] * 1000
+                                      + combo[3] * 100 + combo[4] * 10 + combo[5]))
+        counts = {}
+        mult = 1
+        for _ in range(sample_count):
+            msg = [rng.getrandbits(32) for _ in range(16)]
+            fl = list(msg)
+            fl[0] ^= diff
+            a = sha256_compress(iv, msg, 1)
+            b = sha256_compress(iv, fl, 1)
+            d = tuple(x ^ y for x, y in zip(a, b))
+            counts[d] = counts.get(d, 0) + 1
+            mult = max(mult, counts[d])
+            if mult > 1:
+                break
+        total += 1
+        if mult > 1:
+            biased += 1
+    return biased, total
+
+
+def measure_sha256_weight6_d1_iv(sample_count=3):
+    std_biased, std_total = _weight6_d1_count(SHA256_INITIAL_STATE, sample_count)
+    alt_biased, alt_total = _weight6_d1_count(SHA224_INITIAL_STATE, sample_count)
+    return std_biased, std_total, alt_biased, alt_total
+
+
 def main():
     print("attack                              verdict   measured cost")
     print("-" * 66)
@@ -8058,6 +8124,17 @@ def main():
     print(
         f"  SHA-256 three-bit d=1 IV         {'PASS' if iv_independent else 'FAIL'}   "
         f"full-bias wave IV-independent (~4950/4960 both IVs, all words)"
+    )
+
+    print()
+    print("SHA-256 weight-6 d=1 bias IV-dependence (SHA-256 vs SHA-224 IV)")
+    w6s, w6t, w6a, _ = measure_sha256_weight6_d1_iv()
+    w6_iv_dep = (w6s != w6a)
+    print(f"  SHA-256 IV: {w6s}/{w6t} biased ({100*w6s/w6t:.3f}%)")
+    print(f"  SHA-224 IV: {w6a}/{w6t} biased ({100*w6a/w6t:.3f}%)")
+    print(
+        f"  SHA-256 weight-6 d=1 IV          {'PASS' if w6_iv_dep else 'FAIL'}   "
+        f"biased count IV-dependent ({w6s} vs {w6a})"
     )
     return 0
 
