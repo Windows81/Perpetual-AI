@@ -262,7 +262,7 @@ The jump points (minimum N for a B₇ set of size k) are:
 
 The sequence (1, 2, 9, 38, 168) for **standard B₇ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₇ sets.
 
-**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED
+**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..200) → RUNNING
 
 ---
 
@@ -289,7 +289,7 @@ The jump points (minimum N for a B₈ set of size k) are:
 
 The sequence (1, 2, 10, 46, 230) for **standard B₈ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₈ sets.
 
-**Commands:** `python3 ex241_b8set.py` (N=1..30 for B₈) → ALL VERIFIED; `python3 ex241_b8k4.py` (finds f₈(46)=4) → ALL VERIFIED; `python3 ex241_b8k5.py` (optimized subset-sum search, finds f₈(230)=5) → ALL VERIFIED
+**Commands:** `python3 ex241_b8set.py` (N=1..30 for B₈) → ALL VERIFIED; `python3 ex241_b8k4.py` (finds f₈(46)=4) → ALL VERIFIED; `python3 ex241_b8k5.py` (optimized subset-sum search, finds f₈(230)=5) → ALL VERIFIED; `python3 ex241_b8k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=231..250) → RUNNING
 
 ---
 
@@ -377,9 +377,11 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b7set.py` — first-ever B₇ computation, N=1..30
 - `ex241_b7k4.py` — B₇ search for first 4-element set, finds f₇(38)=4
 - `ex241_b7k5.py` — B₇ targeted search with prefix [1,2], finds f₇(168)=5
+- `ex241_b7k6_cond.py` — B₇ prefix [1,2] conditional k=6 search (running)
 - `ex241_b8set.py` — first-ever B₈ computation, N=1..30
 - `ex241_b8k4.py` — B₈ search for first 4-element set, finds f₈(46)=4
 - `ex241_b8k5.py` — B₈ optimized subset-sum search, finds f₈(230)=5
+- `ex241_b8k6_cond.py` — B₈ prefix [1,2] conditional k=6 search (running)
 - `ex241_b9set.py` — first-ever B₉ computation, N=1..30
 - `ex241_b9k4.py` — B₉ search for first 4-element set, finds f₉(57)=4
 - `ex241_b9k5.py` — B₉ optimized subset-sum search, finds f₉(317)=5
