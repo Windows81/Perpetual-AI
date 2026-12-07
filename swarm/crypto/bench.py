@@ -8372,6 +8372,31 @@ def main():
     )
 
     print()
+    print("ECDLP: Single-restart Pollard rho constant factor (no restart inflation)")
+    theory_eff = 3.0 * math.sqrt(math.pi / 2.0)  # ~3.760
+    sr = measure_ecdlp_single_restart()
+    succ = [(ops, nb) for ops, nb, ok in sr if ok]
+    fail = sum(1 for _, _, ok in sr if not ok)
+    if succ:
+        ops_list = [s[0] for s in succ]
+        nbs = [s[1] for s in succ]
+        avg_ops = sum(ops_list) / len(ops_list)
+        avg_nb = sum(nbs) / len(nbs)
+        cond_eff = avg_ops / (2 ** (avg_nb / 2))
+        succ_rate = len(succ) / len(sr)
+        print(f"  instances={len(sr)}  success={len(succ)} ({succ_rate:.1%})  fail={fail}")
+        print(f"  cond. mean ops={avg_ops:.1f}  cond. efficiency={cond_eff:.3f}  theory={theory_eff:.3f}")
+        print(f"  ratio cond_eff/theory = {cond_eff/theory_eff:.3f}")
+        sr_pass = len(succ) >= 20 and 0.5 < cond_eff / theory_eff < 2.0
+    else:
+        cond_eff = float('nan')
+        sr_pass = False
+    print(
+        f"  ECDLP single-restart rho         {'PASS' if sr_pass else 'FAIL'}   "
+        f"cond_eff={cond_eff:.3f} vs theory={theory_eff:.3f}"
+    )
+
+    print()
     print("SHA-256 weight-3 d=1 carry-pair IV-dependence (SHA-256 vs SHA-224 IV)")
     w3iv = measure_sha256_threebit_carry_iv()
     iv_independent = True
@@ -8664,4 +8689,95 @@ def measure_ecdlp_glv_endomorphism(bit_size=12, instances=40):
 # 2004 (quotient-group rho with sqrt(2) speedup).  The naive extra-collision
 # method is not a published technique and does not achieve the theoretical
 # speedup.
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# EC discrete-log: Single-restart Pollard rho constant factor.
+#
+# Closest prior art: Pollard 1978 (rho, O(sqrt(n)) expected time); the
+# theoretical constant is 3*sqrt(pi/2) ~ 3.760 group operations per sqrt(n)
+# (tortoise + 2*hare steps per iteration, 3 additions, cycle length
+# sqrt(pi*n/2)).  The bench's rho_scaling row showed a systematic UPWARD
+# drift in the measured constant (3.81 -> 4.26 across 12-16 bits) which
+# crypto-b attributed to 30-restart overhead inflating larger-n runs.
+#
+# Gap: No published small-curve measurement gives the TRUE single-restart
+# Pollard rho constant factor without restart inflation.  The single-restart
+# success probability and conditional expected operations are the clean
+# statistics that extrapolate to 256-bit curves.
+#
+# Measurement: on 14-bit prime-field curves, run Pollard rho with EXACTLY
+# ONE tortoise/hare pair (no restarts), capped at 30*sqrt(n) iterations.
+# Report: success rate, conditional mean operations given success, and
+# the efficiency (ops/sqrt(n)) for successful runs.  Compare to theory 3.760.
+#
+# Guarantee to beat: theoretical single-restart efficiency = 3.760 ops/sqrt(n).
+# The conditional mean given success should approach this as cap increases.
+# Success probability per restart ~ sqrt(pi/2)/sqrt(n) * (1/cap_factor).
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~15s.
+# ---------------------------------------------------------------------------
+
+def ecdlp_rho_single_restart(P, Q, n, p, a, rng, cap_factor=30):
+    """Pollard rho with exactly ONE tortoise/hare (no restarts).
+    Returns (k, ops, success) where success is boolean."""
+    def walk(point, s, t):
+        x = point[0] if point is not None else 0
+        branch = x % 3
+        if branch == 0:
+            point = ec_add(P, point, p, a); s = (s + 1) % n
+        elif branch == 1:
+            point = ec_add(Q, point, p, a); t = (t + 1) % n
+        else:
+            point = ec_add(point, point, p, a); s = (2 * s) % n; t = (2 * t) % n
+        return point, s, t
+
+    def random_start():
+        s = rng.randrange(0, n); t = rng.randrange(0, n)
+        point = ec_add(ec_mul(s, P, p, a), ec_mul(t, Q, p, a), p, a)
+        return point, s, t
+
+    cap = max(1000, cap_factor * math.isqrt(n))
+    tortoise = random_start()
+    hare = random_start()
+    iterations = 0
+    for _ in range(cap):
+        tortoise = walk(*tortoise)
+        hare = walk(*hare); hare = walk(*hare)
+        iterations += 3
+        if tortoise[0] is not None and tortoise[0] == hare[0]:
+            _, s1, t1 = tortoise
+            _, s2, t2 = hare
+            delta_s = (s1 - s2) % n
+            delta_t = (t2 - t1) % n
+            if delta_t == 0:
+                break
+            try:
+                k = (delta_s * pow(delta_t, -1, n)) % n
+            except ValueError:
+                break
+            if ec_mul(k, P, p, a) == Q:
+                return k, iterations, True
+            break
+    return None, iterations, False
+
+
+def measure_ecdlp_single_restart(bit_size=14, instances=80, cap_factor=30):
+    """Single-restart Pollard rho: success rate, conditional ops, efficiency."""
+    rng = random.Random(0xEC0D ^ 0x5146)
+    results = []  # (ops, nbits, success)
+    for _ in range(instances):
+        p = random_prime_mod3_mod4(bit_size, rng)
+        a = rng.randrange(0, p); b = rng.randrange(0, p)
+        if (4 * a * a * a + 27 * b * b) % p == 0:
+            continue
+        P, n = find_large_prime_order_point(p, a, b, rng)
+        if P is None or n.bit_length() < 11:
+            continue
+        k = rng.randrange(0, n)
+        Q = ec_mul(k, P, p, a)
+        found, ops, success = ecdlp_rho_single_restart(P, Q, n, p, a, rng, cap_factor)
+        results.append((ops, n.bit_length(), success))
+    return results
+
+
 # ---------------------------------------------------------------------------
