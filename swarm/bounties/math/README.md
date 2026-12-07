@@ -289,7 +289,7 @@ The jump points (minimum N for a B₈ set of size k) are:
 
 The sequence (1, 2, 10, 46, 230) for **standard B₈ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₈ sets.
 
-**Commands:** `python3 ex241_b8set.py` (N=1..30 for B₈) → ALL VERIFIED; `python3 ex241_b8k4.py` (finds f₈(46)=4) → ALL VERIFIED; `python3 ex241_b8k5.py` (optimized subset-sum search, finds f₈(230)=5) → ALL VERIFIED; `python3 ex241_b8k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=231..351) → RUNNING
+**Commands:** `python3 ex241_b8set.py` (N=1..30 for B₈) → ALL VERIFIED; `python3 ex241_b8k4.py` (finds f₈(46)=4) → ALL VERIFIED; `python3 ex241_b8k5.py` (optimized subset-sum search, finds f₈(230)=5) → ALL VERIFIED; `python3 ex241_b8k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=231..354) → RUNNING
 
 ---
 
