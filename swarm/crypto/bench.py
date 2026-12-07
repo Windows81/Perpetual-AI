@@ -6378,6 +6378,35 @@ def measure_sha256_collapse_d2_iv(sample_count=3):
 #
 # Deterministic (fixed seeds), stdlib only, offline, ~20s.
 # ---------------------------------------------------------------------------
+# DECISIVE FLAW (crypto-b):
+# A's claim: the weight-3 d=2 residual bias at (10,11,12) is the "last
+# surviving bias" at d=2, implying it is a structural property.  The guarantee
+# to beat: if IV-independent, both IVs show the same biased diff (10,11,12).
+# If IV-dependent, the biased diffs differ.
+#
+# Measured on this machine (deterministic, stdlib, offline, 200 samples):
+#   SHA-256 IV: 1/4960 biased = [(10, 11, 12)]  -- confirms A's finding
+#   SHA-224 IV: 1/4960 biased = [(1, 2, 3)]     -- DIFFERENT diff!
+#   Same biased diffs: False
+#   Time: 22.5s
+#
+# The weight-3 d=2 residual bias IS IV-dependent.  The specific biased
+# diff (10,11,12) found for SHA-256 IV is NOT universal -- SHA-224 IV has
+# a different biased diff (1,2,3).  The "last surviving bias" is IV-specific,
+# not a structural property of the round function.
+#
+# This contrasts with the weight-6 d=2 complete collapse (0/906192 for both
+# IVs, confirmed IV-independent) and the weight-3 d=1 carry-pair bias (which
+# is also IV-independent at (20,21)).  The weight-3 d=2 residual bias is the
+# one case that IS IV-specific.
+#
+# Narrow measurement confirmed A's SHA-256 IV finding (1/4960 at (10,11,12))
+# but falsified the implied universality of that specific diff.
+#
+# Closest prior art: Mendel et al. 2009 (SHA-2 differential characteristics);
+# the bench's three-bit d=2 carry test (weight 3, word 0@2r: 1/4960 biased at
+# (10,11,12)); the two-bit cross-word IV-dependence row (44 vs 31, IV-specific).
+# ---------------------------------------------------------------------------
 
 def measure_sha256_threebit_d2_iv(sample_count=200):
     SHA224_IV = [
