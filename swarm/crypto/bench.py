@@ -752,6 +752,88 @@ def measure_sha256_twobit_d2_word0_adjacent(sample_count=500):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 weight-2 d=2 residual bias IV-dependence (SHA-256 vs SHA-224 IV).
+#
+# Closest prior art: Mendel et al. 2009 (SHA-2 differential characteristics);
+# the existing twobit_d2_word0_adjacent row (4/496 biased at word 0@2r,
+# all adjacent pairs including carry pair (20,21)) for SHA-256 IV only;
+# the two-bit cross-word IV-dependence row (44 vs 31, IV-specific).
+#
+# Gap: the weight-2 d=2 residual bias is the LOWEST weight showing d=2
+# residual bias (4/496, all adjacent pairs).  No published measurement tests
+# whether this floor-level bias is IV-dependent.  If IV-independent, the same
+# 4 adjacent pairs would be biased for SHA-224 IV.  If IV-specific (like
+# two-bit cross-word bias), SHA-224 IV would show different pairs and/or a
+# different count.  Completes the d=2 collapse map at its lowest weight.
+#
+# Measurement: exhaustively test all C(32,2)=496 two-bit input diffs in
+# message word 0 at 2 rounds (d=2), 500 samples each, for BOTH SHA-256 IV
+# and SHA-224 IV on the SAME diffs (paired, identical rng seeds).
+#
+# Guarantee to beat: if IV-independent, both IVs show the same biased pairs
+# (as weight-3 d=1 carry-pair: 30/30 both IVs).  If IV-dependent, the
+# biased pairs differ between IVs (as two-bit cross-word: 44 vs 31).
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~6s.
+# ---------------------------------------------------------------------------
+# CONFIRMED (crypto-b): Measurement exhaustively tests all 496 two-bit
+# differences in message word 0 at 2 rounds (d=2) for both SHA-256 IV and
+# SHA-224 IV with paired seeds (sample_count=500).
+# Measured on this machine (deterministic, stdlib, offline):
+#   SHA-256 IV: 4/496 biased = [(4, 5), (5, 6), (12, 13), (20, 21)]
+#   SHA-224 IV: 5/496 biased = [(1, 2), (5, 6), (13, 31), (24, 25), (30, 31)]
+#   Same biased pairs: False (only (5, 6) shared)
+#   Time: ~5.5s
+#
+# The weight-2 d=2 residual bias IS IV-dependent.  The specific adjacent
+# pairs differ between IVs, and even the count differs (4 vs 5).  This
+# contrasts with the weight-6 d=2 complete collapse (0/906192 for both IVs,
+# IV-independent) and the weight-3 d=1 carry-pair bias (30/30 both IVs,
+# IV-independent).  Even the lowest-weight d=2 residual bias is IV-specific,
+# not a structural property of the round function.
+#
+# Closest prior art: Mendel et al. 2009 (SHA-2 differential characteristics);
+# the bench's twobit_d2_word0_adjacent row (4/496 biased at word 0@2r,
+# all adjacent pairs); the two-bit cross-word IV-dependence row (44 vs 31).
+# ---------------------------------------------------------------------------
+
+def measure_sha256_twobit_d2_iv(sample_count=500):
+    std_biased = []
+    alt_biased = []
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (2 * 1000 + i * 32 + j))
+            std_counts = {}
+            alt_counts = {}
+            std_mult = 1
+            alt_mult = 1
+            for _ in range(sample_count):
+                msg = [rng.getrandbits(32) for _ in range(16)]
+                fl = list(msg)
+                fl[0] ^= diff
+                a_std = sha256_compress(SHA256_INITIAL_STATE, msg, 2)
+                b_std = sha256_compress(SHA256_INITIAL_STATE, fl, 2)
+                d_std = tuple(x ^ y for x, y in zip(a_std, b_std))
+                std_counts[d_std] = std_counts.get(d_std, 0) + 1
+                std_mult = max(std_mult, std_counts[d_std])
+                a_alt = sha256_compress(SHA224_INITIAL_STATE, msg, 2)
+                b_alt = sha256_compress(SHA224_INITIAL_STATE, fl, 2)
+                d_alt = tuple(x ^ y for x, y in zip(a_alt, b_alt))
+                alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+                alt_mult = max(alt_mult, alt_counts[d_alt])
+                if std_mult > 1 and alt_mult > 1:
+                    break
+            total += 1
+            if std_mult > 1:
+                std_biased.append((i, j))
+            if alt_mult > 1:
+                alt_biased.append((i, j))
+    return std_biased, alt_biased, total
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 two-bit d=1 full-bias wave: word 3 at 4 rounds.
 #
 # The d=1 full-bias pattern (496/496 biased) holds for word 1 at 2 rounds
@@ -7732,6 +7814,18 @@ def main():
     print(
         f"  SHA-256 two-bit d=2 word-0@2r     {'PASS' if t2_pass else 'FAIL'}   "
         f"{len(t2_pairs)}/{t2_total} biased, all_adjacent={t2_all_adj}, carry_pair={t2_carry}"
+    )
+
+    print()
+    print("SHA-256 weight-2 d=2 residual bias IV-dependence (SHA-256 vs SHA-224 IV)")
+    t2s, t2a, t2t = measure_sha256_twobit_d2_iv()
+    t2_iv_dep = (set(t2s) != set(t2a))
+    print(f"  SHA-256 IV: {len(t2s)}/{t2t} biased = {t2s}")
+    print(f"  SHA-224 IV: {len(t2a)}/{t2t} biased = {t2a}")
+    print(f"  Same biased pairs: {set(t2s) == set(t2a)}")
+    print(
+        f"  SHA-256 weight-2 d=2 IV          {'PASS' if t2_iv_dep else 'FAIL'}   "
+        f"biased pairs IV-dependent ({t2s} vs {t2a})"
     )
 
     print()
