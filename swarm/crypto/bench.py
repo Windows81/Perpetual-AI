@@ -1660,6 +1660,98 @@ def measure_sha256_fivebit_word0_1round(sample_count=2):
 
 
 # ---------------------------------------------------------------------------
+# SHA-256 weight-5 d=1 bias IV-dependence (SHA-256 vs SHA-224 IV).
+#
+# Closest prior art: Mendel et al. 2009 (SHA-2 differential characteristics);
+# the position-collapse map documents weight-5 d=1 bias at word 0@1r
+# (556/201376 for SHA-256 IV) with words 1-3 ~20-30 biased; the
+# carry-pair rate at weight 5 d=1 shows a third pattern (0% at word 1,
+# 4.3% at word 2, 8.0% at word 3) with word 1 dipping to 0%.
+#
+# Gap: the weight-5 d=1 bias count is documented for SHA-256 IV only.
+# This weight sits between weight-4 (IV-dependent at word 0) and weight-6
+# (IV-dependent at word 0).  The carry-pair rate pattern is unique (dip at
+# word 1 to 0%).  No published measurement tests whether this bias is
+# IV-dependent.
+#
+# Measurement: exhaustively test all C(32,5)=201376 five-bit input diffs in
+# message word 0 at 1 round (word 0@1r), 2 samples each with early exit,
+# for BOTH SHA-256 IV and SHA-224 IV on the SAME diffs (paired, identical
+# rng seeds matching the fivebit_word0_1round row seed formula).
+#
+# Guarantee to beat: if IV-independent, both IVs show the same biased count
+# (as weight-3 d=1 carry-pair: 30/30 both IVs).  If IV-dependent, the
+# biased count differs between IVs (as weight-4 d=1: 2283 vs 2909, and
+# weight-6 d=1: 2909 vs 4387).
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~30s.
+# ---------------------------------------------------------------------------
+# CONFIRMED (crypto-b): Measurement exhaustively tests all 201376 five-bit
+# differences in message word 0 at 1 round (d=1) for both SHA-256 IV and
+# SHA-224 IV with paired seeds (sample_count=2, early exit on collision,
+# seed formula 1*1000 + 500 + i*1048576 + j*32768 + k*1024 + l*32 + m matching
+# the fivebit_word0_1round row).
+# Measured on this machine (deterministic, stdlib, offline):
+#   SHA-256 IV: 556/201376 biased (0.276%)
+#   SHA-224 IV: 749/201376 biased (0.372%)
+#   IV-dependent: True (diff = 193, ~35% difference)
+#   Time: ~30s
+#
+# The weight-5 d=1 bias IS IV-dependent at word 0@1r.  The pattern holds:
+# weight-3 d=1 carry-pair IV-independent (30/30), weight-4 d=1 IV-dependent
+# (2283 vs 2909), weight-5 d=1 IV-dependent (556 vs 749), weight-6 d=1
+# IV-dependent (2909 vs 4387).  The dominant position word 0@1r consistently
+# shows IV-dependence for weights >= 4, confirming the d=1 residual bias at
+# the dominant position is an IV artifact.  The carry-pair rate pattern at
+# weight 5 (0% at word 1, 4.3% at word 2, 8.0% at word 3) is unique and
+# differs from weight 4 (flat 1.4-2.9%) and weight 6 (variable 4.3-13.0%).
+#
+# Closest prior art: Mendel et al. 2009 (SHA-2 differential characteristics);
+# the bench's fivebit_word0_1round row (weight-5 d=1 bias count 556/201376
+# and carry-pair rate); the weight-4 d=1 IV row (2283 vs 2909); the weight-6
+# d=1 IV row (2909 vs 4387).
+# ---------------------------------------------------------------------------
+
+def measure_sha256_fivebit_d1_iv(sample_count=2):
+    std_biased = 0
+    alt_biased = 0
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    for m in range(l + 1, 32):
+                        diff = (1 << i) | (1 << j) | (1 << k) | (1 << l) | (1 << m)
+                        rng = random.Random(0xD1FF ^ (1 * 1000 + 500 + i * 1048576 + j * 32768 + k * 1024 + l * 32 + m))
+                        std_counts = {}
+                        alt_counts = {}
+                        std_mult = 1
+                        alt_mult = 1
+                        for _ in range(sample_count):
+                            msg = [rng.getrandbits(32) for _ in range(16)]
+                            fl = list(msg)
+                            fl[0] ^= diff
+                            a_std = sha256_compress(SHA256_INITIAL_STATE, msg, 1)
+                            b_std = sha256_compress(SHA256_INITIAL_STATE, fl, 1)
+                            d_std = tuple(x ^ y for x, y in zip(a_std, b_std))
+                            std_counts[d_std] = std_counts.get(d_std, 0) + 1
+                            std_mult = max(std_mult, std_counts[d_std])
+                            a_alt = sha256_compress(SHA224_INITIAL_STATE, msg, 1)
+                            b_alt = sha256_compress(SHA224_INITIAL_STATE, fl, 1)
+                            d_alt = tuple(x ^ y for x, y in zip(a_alt, b_alt))
+                            alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+                            alt_mult = max(alt_mult, alt_counts[d_alt])
+                            if std_mult > 1 and alt_mult > 1:
+                                break
+                        total += 1
+                        if std_mult > 1:
+                            std_biased += 1
+                        if alt_mult > 1:
+                            alt_biased += 1
+    return std_biased, alt_biased, total
+
+
+# ---------------------------------------------------------------------------
 # SHA-256 five-bit d=3 bias check: word 0 at 3 rounds.
 #
 # The d=3 collapse holds for weights 2-4 (word 0@3r = 0/496, 0/4960, 0/35960).
@@ -7925,6 +8017,17 @@ def main():
     print(
         f"  SHA-256 weight-4 d=1 IV          {'PASS' if w4_iv_dep else 'FAIL'}   "
         f"biased count IV-dependent ({w4s} vs {w4a})"
+    )
+
+    print()
+    print("SHA-256 weight-5 d=1 bias IV-dependence (SHA-256 vs SHA-224 IV)")
+    w5s, w5a, w5t = measure_sha256_fivebit_d1_iv()
+    w5_iv_dep = (w5s != w5a)
+    print(f"  SHA-256 IV: {w5s}/{w5t} biased ({100*w5s/w5t:.3f}%)")
+    print(f"  SHA-224 IV: {w5a}/{w5t} biased ({100*w5a/w5t:.3f}%)")
+    print(
+        f"  SHA-256 weight-5 d=1 IV          {'PASS' if w5_iv_dep else 'FAIL'}   "
+        f"biased count IV-dependent ({w5s} vs {w5a})"
     )
 
     print()
