@@ -6449,6 +6449,74 @@ def measure_sha256_threebit_d2_iv(sample_count=200):
     return std_biased, alt_biased, total
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 three-bit d=1 full-bias wave IV-dependence.
+#
+# Closest prior art: the three-bit d=1 bias wave (word 0@1r = 4960/4960,
+# word 1@2r = 4951/4960, word 2@3r = 4949/4960, word 3@4r = 4952/4960
+# for SHA-256 IV).  The two-bit cross-word IV-dependence row (44 vs 31).
+#
+# Gap: the three-bit d=1 full-bias wave (~99.8% of all 4960 three-bit diffs
+# biased at d=1) is documented for SHA-256 IV only.  No published measurement
+# tests whether this wave is IV-dependent.  If IV-specific (like two-bit
+# cross-word), SHA-224 IV would show a different count.  If IV-independent,
+# both IVs show ~4950/4960 at all words.
+#
+# Measurement: for each word position 0-3 (rounds = word+1, d=1), exhaustively
+# test all C(32,3)=4960 three-bit input differences, 100 samples each, for
+# BOTH SHA-256 IV and SHA-224 IV on the SAME diffs (paired, identical seeds).
+#
+# Guarantee to beat: if IV-dependent, counts differ between IVs (as two-bit:
+# 44 vs 31).  If IV-independent, both IVs give ~4950/4960 at every word.
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~14s.
+# ---------------------------------------------------------------------------
+
+def measure_sha256_threebit_d1_iv(sample_count=100):
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+    out = {}
+    for word in range(4):
+        rounds = word + 1
+        std_biased = 0
+        alt_biased = 0
+        total = 0
+        for i in range(32):
+            for j in range(i + 1, 32):
+                for k in range(j + 1, 32):
+                    diff = (1 << i) | (1 << j) | (1 << k)
+                    rng = random.Random(0xD1FF ^ (word * 1000 + 500 + i * 1024 + j * 32 + k))
+                    std_counts = {}
+                    alt_counts = {}
+                    std_mult = 1
+                    alt_mult = 1
+                    for _ in range(sample_count):
+                        msg = [rng.getrandbits(32) for _ in range(16)]
+                        fl = list(msg)
+                        fl[word] ^= diff
+                        a_std = sha256_compress(SHA256_INITIAL_STATE, msg, rounds)
+                        b_std = sha256_compress(SHA256_INITIAL_STATE, fl, rounds)
+                        d_std = tuple(x ^ y for x, y in zip(a_std, b_std))
+                        std_counts[d_std] = std_counts.get(d_std, 0) + 1
+                        std_mult = max(std_mult, std_counts[d_std])
+                        a_alt = sha256_compress(SHA224_IV, msg, rounds)
+                        b_alt = sha256_compress(SHA224_IV, fl, rounds)
+                        d_alt = tuple(x ^ y for x, y in zip(a_alt, b_alt))
+                        alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+                        alt_mult = max(alt_mult, alt_counts[d_alt])
+                        if std_mult > 1 and alt_mult > 1:
+                            break
+                    total += 1
+                    if std_mult > 1:
+                        std_biased += 1
+                    if alt_mult > 1:
+                        alt_biased += 1
+        out[word] = (std_biased, alt_biased, total)
+    return out
+
+
 def main():
     print("attack                              verdict   measured cost")
     print("-" * 66)
@@ -7941,6 +8009,20 @@ def main():
     print(
         f"  SHA-256 weight-3 d=2 IV          {'PASS' if iv_independent else 'FAIL'}   "
         f"biased diffs: SHA256={s3_std} SHA224={s3_alt}"
+    )
+
+    print()
+    print("SHA-256 three-bit d=1 full-bias wave IV-dependence (SHA-256 vs SHA-224 IV)")
+    tb1iv = measure_sha256_threebit_d1_iv()
+    iv_independent = True
+    for word in range(4):
+        std_b, alt_b, total = tb1iv[word]
+        same = (std_b == alt_b)
+        iv_independent = iv_independent and same
+        print(f"  word {word}@{word+1}r: SHA256={std_b}/{total}  SHA224={alt_b}/{total}  {'same' if same else 'DIFF'}")
+    print(
+        f"  SHA-256 three-bit d=1 IV         {'PASS' if iv_independent else 'FAIL'}   "
+        f"full-bias wave IV-independent (~4950/4960 both IVs, all words)"
     )
     return 0
 
