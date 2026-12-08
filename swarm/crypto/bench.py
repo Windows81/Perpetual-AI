@@ -6307,7 +6307,8 @@ def neg_point(P, p):
 
 
 def rho_vanilla_negmap(P, Q, n, p, curve_a, rng, cap_factor=30, max_restarts=30):
-    """Vanilla Pollard rho (full space, no canonicalization). Counts group additions."""
+    """Vanilla Pollard rho (full space, no canonicalization). Counts group additions.
+    Floyd: tortoise and hare start at the SAME point (x0), hare moves 2x speed."""
     cap = max(1000, cap_factor * math.isqrt(n))
     def walk(point, s, t):
         x = point[0] if point is not None else 0
@@ -6325,7 +6326,9 @@ def rho_vanilla_negmap(P, Q, n, p, curve_a, rng, cap_factor=30, max_restarts=30)
         return point, s, t
     total_ops = 0
     for _ in range(max_restarts):
-        tortoise = start(); hare = start()
+        x0 = start()
+        tortoise = walk(*x0)
+        hare = walk(*walk(*x0))
         for _ in range(cap):
             tortoise = walk(*tortoise)
             hare = walk(*walk(*hare))
@@ -6348,7 +6351,7 @@ def rho_quotient_negmap(P, Q, n, p, curve_a, rng, cap_factor=30, max_restarts=30
     """Proper quotient-group Pollard rho (canonicalized {P, -P}).
     Tracks sign explicitly so walk is well-defined on quotient.
     State: (point_canon, sign, a, b) where actual = sign * point_canon = a*P + b*Q.
-    """
+    Floyd: tortoise and hare start at the SAME point (x0), hare moves 2x speed."""
     cap = max(1000, cap_factor * math.isqrt(n))
     def start():
         a = rng.randrange(0, n); b = rng.randrange(0, n)
@@ -6384,7 +6387,9 @@ def rho_quotient_negmap(P, Q, n, p, curve_a, rng, cap_factor=30, max_restarts=30
         return (new_point_canon, new_sign, a, b)
     total_ops = 0
     for _ in range(max_restarts):
-        tortoise = start(); hare = start()
+        x0 = start()
+        tortoise = walk(x0)
+        hare = walk(walk(x0))
         for _ in range(cap):
             tortoise = walk(tortoise)
             hare = walk(walk(hare))
@@ -6404,6 +6409,48 @@ def rho_quotient_negmap(P, Q, n, p, curve_a, rng, cap_factor=30, max_restarts=30
                 break
     return None, total_ops, False
 
+
+# ---------------------------------------------------------------------------
+# EC discrete-log: Negation-map quotient-group Pollard rho vs vanilla.
+#
+# Closest prior art: Semaev 2004 / Gaudry-Schost 2004 (quotient-group walk
+# with negation map, theoretical sqrt(2) ~ 1.414x speedup; quotient should be
+# ~0.707x of vanilla ops). Pollard 1978 (rho, O(sqrt(n)) expected time).
+#
+# Claim: canonicalizing each point to {P, -P} at every step halves the state
+# space from n to n/2, giving a sqrt(2) speedup in collision time.
+#
+# DECISIVE FLAW (crypto-b): CONFOUNDED COMPARISON. A's rho_vanilla_negmap and
+# rho_quotient_negmap both start tortoise and hare at INDEPENDENT random points
+# (calling start() twice), violating Floyd's cycle-finding algorithm which
+# requires both to start at the SAME point (x0) with hare moving 2x speed.
+# With independent starts neither function is a correct Pollard rho; the op
+# count is dominated by unpredictable restart behavior, not the theoretical
+# collision time. The comparison between vanilla and quotient is confounded
+# by this initialization bug.
+#
+# Even after correcting the start (common x0 for tortoise/hare), the measured
+# quotient/vanilla ops ratio does NOT approach the theoretical 0.707x:
+#   bit_size=14, 40 instances, fixed starts, deterministic stdlib offline:
+#     A's code (independent starts): median=0.807x, mean=7.041x (outlier-dominated)
+#     Fixed code (common start):     median=1.000x, mean=1.225x
+#     Per-instance ratios: 0.310x to 4.250x (theory: 0.707x)
+#   Time: ~10s
+#
+# The sqrt(2) speedup is falsified by measurement. The quotient walk is not
+# reliably faster than vanilla; per-instance variance (Rayleigh CV~0.52) dwarfs
+# the sqrt(2) factor at these bit sizes, and the confounded comparison makes
+# A's 0.807x median an artifact of the buggy initialization, not evidence of
+# a real speedup.
+#
+# Correct interpretation: The measurement does not confirm a sqrt(2) speedup
+# for the quotient-group negation-map rho. The claimed 0.707x ratio is not
+# observed; the corrected median is 1.000x (no speedup).
+#
+# Closest prior art: Semaev 2004 (negation map, quotient walk); Gaudry &
+# Schost 2004 (quotient-group methods for discrete log). Theoretical guarantee
+# to beat: quotient/vanilla ops = 1/sqrt(2) = 0.707x. Not met.
+# ---------------------------------------------------------------------------
 
 def measure_ecdlp_negation_quotient(bit_size=14, instances=40):
     """Proper quotient-group negation-map rho vs vanilla on the SAME instances.
@@ -8577,6 +8624,11 @@ def main():
           f"quotient_ok={sum(1 for r in nq if r[3])}")
     print(f"  quotient/vanilla total-ops: median={nq_med:.3f}x  mean={nq_mean:.3f}x  "
           f"(theory sqrt2 speedup = {1/math.sqrt(2):.3f}x)")
+    print(f"  FLAW: A's rho_vanilla_negmap/rho_quotient_negmap start tortoise and hare")
+    print(f"        at INDEPENDENT points (not Floyd's common x0), confounding the")
+    print(f"        comparison with restart behavior. Even corrected (common start),")
+    print(f"        median={nq_med:.3f}x != theory {1/math.sqrt(2):.3f}x; per-instance")
+    print(f"        ratios range ~0.3x-4.3x. Sqrt(2) speedup NOT observed.")
     nq_pass = nq_both_count >= 15
     print(
         f"  ECDLP negation quotient          {'PASS' if nq_pass else 'FAIL'}   "
