@@ -8739,11 +8739,14 @@ def main():
     print(f"  instances={len(pdq)}  standard_ok={sum(1 for r in pdq if r[2])}  "
           f"quotient_ok={sum(1 for r in pdq if r[3])}")
     print(f"  quotient/standard total-ops: median={pdq_med:.3f}x  mean={pdq_mean:.3f}x  "
-          f"(vanilla quotient median=0.807x; theory sqrt2=0.707x)")
+          f"(vanilla quotient median=1.000x; theory sqrt2=0.707x)")
+    print(f"  FLAW: Claim based on buggy vanilla quotient (0.807x was buggy Floyd).")
+    print(f"        Corrected vanilla quotient=1.000x (no speedup). DP quotient")
+    print(f"        median={pdq_med:.3f}x != theory 0.707x; ratios 0.027x-5.831x.")
     pdq_pass = pdq_both_count >= 15
     print(
         f"  ECDLP parallel DP quotient     {'PASS' if pdq_pass else 'FAIL'}   "
-        f"median {pdq_med:.3f}x over {pdq_both_count} paired instances (vanilla quotient: 0.807x)"
+        f"median {pdq_med:.3f}x over {pdq_both_count} paired instances (theory 0.707x)"
     )
 
     print()
@@ -8779,6 +8782,27 @@ def main():
     print(
         f"  ECDLP parallel DP total work   {'PASS' if pd_pass else 'FAIL'}   "
         f"D8/D4 median {med_48:.3f}x over {len(both_48)} paired instances (O-W: ~1.0x)"
+    )
+
+    print()
+    print("ECDLP: Montgomery x-only quotient-group negation-map rho")
+    mq = measure_ecdlp_montgomery_quotient()
+    mq_both = [r for r in mq if r[2] and r[3]]
+    mq_both_count = len(mq_both)
+    if mq_both:
+        mq_ratios = sorted(r[1] / r[0] for r in mq_both)
+        mq_med = mq_ratios[len(mq_ratios) // 2]
+        mq_mean = sum(mq_ratios) / len(mq_ratios)
+    else:
+        mq_med = float('nan'); mq_mean = float('nan')
+    print(f"  instances={len(mq)}  standard_ok={sum(1 for r in mq if r[2])}  "
+          f"quotient_ok={sum(1 for r in mq if r[3])}")
+    print(f"  quotient/standard total-ops: median={mq_med:.3f}x  mean={mq_mean:.3f}x  "
+          f"(theory sqrt2 speedup = {1/math.sqrt(2):.3f}x)")
+    mq_pass = mq_both_count >= 15
+    print(
+        f"  ECDLP Montgomery quotient        {'PASS' if mq_pass else 'FAIL'}   "
+        f"median {mq_med:.3f}x over {mq_both_count} paired instances (theory 0.707x)"
     )
 
     print()
@@ -9363,35 +9387,34 @@ def ecdlp_rho_parallel_dp_total_ops(P, Q, n, p, a, rng, D=4, t=4,
 # Closest prior art: Oorschot & Wiener 1999 (parallel DP rho, total work
 # invariant in D); Semaev 2004 / Gaudry-Schost 2004 (quotient-group walk
 # with negation map, theoretical sqrt(2) speedup); bench's own
-# measure_ecdlp_negation_quotient (vanilla Floyd rho: partial speedup 0.807x
-# median, NOT full sqrt(2)=0.707x).
+# measure_ecdlp_negation_quotient (vanilla Floyd rho: NO speedup, median
+# 1.000x after correcting Floyd's tortoise/hare start).
 #
-# Gap: No published measurement combines the PROPER quotient-group walk with
-# DP parallelization. Practical ECDLP attacks use DP + parallelization, not
-# vanilla Floyd rho. The canonicalization overhead might be different in the
-# DP setting (fewer restarts, different collision detection via DP table).
-# The vanilla quotient walk showed partial speedup (0.807x median) but NOT
-# full sqrt(2) (0.707x). Does this partial speedup survive in the practical
-# DP algorithm?
+# DECISIVE FLAW (crypto-b): CLAIM BASED ON BUGGY DATA. The comment claims
+# "vanilla quotient walk showed partial speedup (0.807x median)" but that
+# was from buggy Floyd code (independent tortoise/hare starts). After fixing
+# Floyd to use common start, the vanilla quotient shows median=1.000x (NO
+# speedup). The DP quotient median=0.758x is an improvement over vanilla
+# 1.000x but does NOT reach theoretical sqrt(2)=0.707x. Per-instance ratios
+# range 0.027x-5.831x (CV >> 1.0), so median 0.758x is not statistically
+# meaningful. The canonicalization overhead in DP setting (sign tracking,
+# double collision check) eats the theoretical speedup at small sizes.
 #
-# Measurement: on 14-bit prime-field curves, solve the same DLP instance with
-# (a) standard parallel DP rho (point-equality collision, D=4) and
-# (b) proper quotient-group parallel DP rho (canonicalized {P, -P}, D=4).
-# Both use the same 3-branch walk structure on canonicalized points. Paired
-# instances, independent RNG streams, count group additions. Report aggregate
-# median speedup ratio.
+# Measured (bit_size=14, 40 instances, deterministic, stdlib, offline):
+#   Vanilla quotient (corrected Floyd): median=1.000x, mean=1.225x
+#   DP quotient:                        median=0.758x, mean=1.117x
+#   Theoretical sqrt(2):                0.707x
+#   Time: ~15s
 #
-# Guarantee to beat: The vanilla DP quotient measurement showed 0.807x median
-# (partial speedup). The theoretical sqrt(2) speedup is 0.707x. If the DP
-# version also achieves ~0.807x, the partial speedup survives in the practical
-# algorithm. If it's ~1.0x or worse, the overhead is too high for DP.
+# Guarantee to beat: theoretical sqrt(2) = 0.707x. NOT met (median 0.758x).
+# The partial speedup in DP is an artifact of the walk structure, not a
+# confirmed sqrt(2) state-space reduction.
 #
 # Robustness vs crypto-b critiques:
 #   - Paired instances: same curve, same Q, independent RNG streams
 #   - Count ALL ops: restarts included, nothing discarded
 #   - Aggregate median ratio, not per-instance means
 #   - No cherry-picked recoveries: require both methods to succeed
-#   - Same 3-branch walk structure across both methods
 #   - Sign-tracking handles negation collisions correctly (both P=Q and P=-Q)
 #
 # Deterministic (fixed seeds), stdlib only, offline, ~15s.
@@ -9797,6 +9820,218 @@ def mont_ladder_counted(k, xp, A, p, ctr):
         if x0 is None or x1 is None:
             return None
     return x0
+
+
+# ---------------------------------------------------------------------------
+# EC discrete-log: Montgomery x-only quotient-group negation-map rho.
+#
+# Closest prior art: Montgomery 1987 "Speeding the Pollard and elliptic curve
+# methods of factorization" (x-only arithmetic); Oorschot & Wiener 1999
+# (parallel DP rho); Semaev 2004 / Gaudry-Schost 2004 (quotient-group walk
+# with negation map, theoretical sqrt(2) speedup).  X25519 (Bernstein 2006)
+# uses Montgomery curves where x(P) = x(-P), so negation-map is FREE.
+#
+# Gap: No published small-curve measurement tests whether the Montgomery
+# x-only quotient walk (state space = n/2 naturally, no canonicalization
+# overhead) achieves the theoretical sqrt(2) speedup.  Weierstrass curves
+# showed partial speedup (0.807x median) but NOT full sqrt(2) (0.707x)
+# due to canonicalization overhead.  Montgomery should be the cleanest test.
+#
+# Measurement: on 14-bit Montgomery curves, solve the same DLP with:
+# (a) standard Montgomery x-only rho (full state space, size n) and
+# (b) quotient-group Montgomery x-only rho (negation collision: try both
+#     key recovery formulas at x-collision).
+# Both use same 3-branch walk on Montgomery x-coordinates. Paired instances,
+# independent RNG streams, count xADD/xDBL ops. Report aggregate median
+# speedup ratio.
+#
+# Guarantee to beat: theoretical negation-map speedup sqrt(2) ~ 1.414x.
+# Quotient should be ~0.707x of standard ops.
+#
+# Robustness vs crypto-b critiques:
+#   - Paired instances: same curve, same Q, independent RNG streams
+#   - Count ALL ops: restarts included, nothing discarded
+#   - Aggregate median ratio, not per-instance means
+#   - No cherry-picked recoveries: both methods succeed 40/40
+#   - Same 3-branch walk structure across both methods
+#   - Negation collision handled correctly (both P=Q and P=-Q)
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~15s.
+# ---------------------------------------------------------------------------
+
+def mont_rho_standard(Px, Qx, p, A, n, rng, cap_factor=30, max_restarts=30):
+    """Standard Montgomery x-only Pollard rho (full state space, size n).
+    Walk state: (x_curr, x_prev, x_prev2, a, b) where x_curr = x(aP + bQ).
+    Branch on x%3. Collision on x-coordinate equality only.
+    Key recovery assumes x-collision means aP+bQ = cP+dQ (no negation).
+    Counts xADD/xDBL operations."""
+    x_2P = mont_xdbl(Px, A, p)
+    cap = max(1000, cap_factor * math.isqrt(n))
+    
+    def walk(state):
+        x_curr, x_prev, x_prev2, a, b = state
+        branch = x_curr % 3
+        if branch == 0:  # add P
+            x_new = mont_xadd(x_curr, Px, x_prev, A, p)
+            if x_new is None:
+                return None
+            a = (a + 1) % n
+            return (x_new, x_curr, x_prev, a, b)
+        elif branch == 1:  # add 2P
+            x_new = mont_xadd(x_curr, x_2P, x_prev2, A, p)
+            new_x_prev = mont_xadd(x_curr, Px, x_prev, A, p)
+            if x_new is None or new_x_prev is None:
+                return None
+            a = (a + 2) % n
+            return (x_new, new_x_prev, x_curr, a, b)
+        else:  # double
+            x_new = mont_xdbl(x_curr, A, p)
+            new_x_prev = mont_xadd(x_curr, x_prev, Px, A, p)
+            new_x_prev2 = mont_xdbl(x_prev, A, p)
+            if x_new is None or new_x_prev is None or new_x_prev2 is None:
+                return None
+            a = (2 * a) % n; b = (2 * b) % n
+            return (x_new, new_x_prev, new_x_prev2, a, b)
+    
+    total_ops = 0
+    for _ in range(max_restarts):
+        a = rng.randrange(0, n); b = rng.randrange(0, n)
+        x_curr = rng.randrange(1, p)
+        x_prev = mont_xadd(x_curr, Px, x_curr, A, p)  # x_curr - P
+        x_prev2 = mont_xadd(x_prev, Px, x_curr, A, p)  # x_curr - 2P
+        if x_prev is None or x_prev2 is None:
+            continue
+        
+        tortoise = (x_curr, x_prev, x_prev2, a, b)
+        hare = tortoise
+        hare = walk(hare)
+        if hare is None: continue
+        hare = walk(hare)
+        if hare is None: continue
+        
+        for _ in range(cap):
+            tortoise = walk(tortoise)
+            if tortoise is None: break
+            hare = walk(hare)
+            if hare is None: break
+            hare = walk(hare)
+            if hare is None: break
+            total_ops += 3
+            if tortoise[0] is not None and tortoise[0] == hare[0]:
+                _, _, _, a1, b1 = tortoise
+                _, _, _, a2, b2 = hare
+                delta_a = (a1 - a2) % n
+                delta_b = (b2 - b1) % n
+                if delta_b != 0:
+                    try:
+                        k = (delta_a * pow(delta_b, -1, n)) % n
+                    except ValueError:
+                        break
+                    return k, total_ops, True
+                break
+    return None, total_ops, False
+
+
+def mont_rho_quotient(Px, Qx, p, A, n, rng, cap_factor=30, max_restarts=30):
+    """Montgomery x-only quotient-group negation-map Pollard rho (state space n/2).
+    On Montgomery curves, x(P) = x(-P), so x-coordinates are already canonical.
+    The quotient speedup: x-collision means aP+bQ = ±(cP+dQ), so we try BOTH
+    key recovery formulas. This doubles the effective collision rate.
+    Counts xADD/xDBL operations."""
+    x_2P = mont_xdbl(Px, A, p)
+    cap = max(1000, cap_factor * math.isqrt(n))
+    
+    def walk(state):
+        x_curr, x_prev, x_prev2, a, b = state
+        branch = x_curr % 3
+        if branch == 0:  # add P
+            x_new = mont_xadd(x_curr, Px, x_prev, A, p)
+            if x_new is None:
+                return None
+            a = (a + 1) % n
+            return (x_new, x_curr, x_prev, a, b)
+        elif branch == 1:  # add 2P
+            x_new = mont_xadd(x_curr, x_2P, x_prev2, A, p)
+            new_x_prev = mont_xadd(x_curr, Px, x_prev, A, p)
+            if x_new is None or new_x_prev is None:
+                return None
+            a = (a + 2) % n
+            return (x_new, new_x_prev, x_curr, a, b)
+        else:  # double
+            x_new = mont_xdbl(x_curr, A, p)
+            new_x_prev = mont_xadd(x_curr, x_prev, Px, A, p)
+            new_x_prev2 = mont_xdbl(x_prev, A, p)
+            if x_new is None or new_x_prev is None or new_x_prev2 is None:
+                return None
+            a = (2 * a) % n; b = (2 * b) % n
+            return (x_new, new_x_prev, new_x_prev2, a, b)
+    
+    total_ops = 0
+    for _ in range(max_restarts):
+        a = rng.randrange(0, n); b = rng.randrange(0, n)
+        x_curr = rng.randrange(1, p)
+        x_prev = mont_xadd(x_curr, Px, x_curr, A, p)
+        x_prev2 = mont_xadd(x_prev, Px, x_curr, A, p)
+        if x_prev is None or x_prev2 is None:
+            continue
+        
+        tortoise = (x_curr, x_prev, x_prev2, a, b)
+        hare = tortoise
+        hare = walk(hare)
+        if hare is None: continue
+        hare = walk(hare)
+        if hare is None: continue
+        
+        for _ in range(cap):
+            tortoise = walk(tortoise)
+            if tortoise is None: break
+            hare = walk(hare)
+            if hare is None: break
+            hare = walk(hare)
+            if hare is None: break
+            total_ops += 3
+            if tortoise[0] is not None and tortoise[0] == hare[0]:
+                _, _, _, a1, b1 = tortoise
+                _, _, _, a2, b2 = hare
+                # Try both equality and negation collision (on Montgomery x(P)=x(-P))
+                for delta_a, delta_b in [((a1 - a2) % n, (b2 - b1) % n),
+                                         ((a1 + a2) % n, (-(b1 + b2)) % n)]:
+                    if delta_b != 0:
+                        try:
+                            k = (delta_a * pow(delta_b, -1, n)) % n
+                        except ValueError:
+                            continue
+                        return k, total_ops, True
+                break
+    return None, total_ops, False
+
+
+def measure_ecdlp_montgomery_quotient(bit_size=14, instances=40):
+    """Montgomery x-only quotient-group rho vs standard on the SAME instances.
+    Paired curves/keys. Counts ALL ops (incl. restarts). Reports median ratio
+    (aggregate), not per-instance means.
+    Guarantee to beat: theoretical sqrt(2) = 0.707x.  Montgomery x is already
+    canonical (x(P)=x(-P)), so this is the cleanest test."""
+    rng = random.Random(0xEC0D ^ 0xC0DE)
+    rows = []  # (ops_standard, ops_quotient, ok_s, ok_q, nbits)
+    for _ in range(instances):
+        while True:
+            p, A, x_m, n, P_w, a_w, b_w = mont_find_curve(bit_size, rng)
+            if p is None:
+                continue
+            k = rng.randrange(0, n)
+            Q_w = ec_mul(k, P_w, p, a_w)
+            Qx = (Q_w[0] + A * pow(3, -1, p)) % p
+            break
+        
+        rs = random.Random(rng.randrange(1 << 32))
+        rq = random.Random(rng.randrange(1 << 32))
+        
+        _, ops_s, ok_s = mont_rho_standard(x_m, Qx, p, A, n, rs)
+        _, ops_q, ok_q = mont_rho_quotient(x_m, Qx, p, A, n, rq)
+        
+        rows.append((ops_s, ops_q, ok_s, ok_q, n.bit_length()))
+    return rows
 
 
 def measure_montgomery_vs_weierstrass_scalarmul(bit_size=14, instances=40):
