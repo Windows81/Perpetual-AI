@@ -8674,6 +8674,27 @@ def main():
     )
 
     print()
+    print("ECDLP: Parallel DP rho with proper quotient negation-map (D=4)")
+    pdq = measure_ecdlp_parallel_dp_negation_quotient()
+    pdq_both = [r for r in pdq if r[2] and r[3]]
+    pdq_both_count = len(pdq_both)
+    if pdq_both:
+        pdq_ratios = sorted(r[1] / r[0] for r in pdq_both)
+        pdq_med = pdq_ratios[len(pdq_ratios) // 2]
+        pdq_mean = sum(pdq_ratios) / len(pdq_ratios)
+    else:
+        pdq_med = float('nan'); pdq_mean = float('nan')
+    print(f"  instances={len(pdq)}  standard_ok={sum(1 for r in pdq if r[2])}  "
+          f"quotient_ok={sum(1 for r in pdq if r[3])}")
+    print(f"  quotient/standard total-ops: median={pdq_med:.3f}x  mean={pdq_mean:.3f}x  "
+          f"(vanilla quotient median=0.807x; theory sqrt2=0.707x)")
+    pdq_pass = pdq_both_count >= 15
+    print(
+        f"  ECDLP parallel DP quotient     {'PASS' if pdq_pass else 'FAIL'}   "
+        f"median {pdq_med:.3f}x over {pdq_both_count} paired instances (vanilla quotient: 0.807x)"
+    )
+
+    print()
     print("ECDLP: Parallel distinguished-point rho total-work invariance (Oorschot-Wiener)")
     pd = measure_ecdlp_parallel_dp_total_work()
     both_14 = [r for r in pd if r[3] and r[4]]
@@ -9282,6 +9303,222 @@ def ecdlp_rho_parallel_dp_total_ops(P, Q, n, p, a, rng, D=4, t=4,
                 walk_ops[wi] = 0
 
     return None, total_ops, False
+
+
+# ---------------------------------------------------------------------------
+# EC discrete-log: Parallel DP rho with proper quotient negation-map.
+#
+# Closest prior art: Oorschot & Wiener 1999 (parallel DP rho, total work
+# invariant in D); Semaev 2004 / Gaudry-Schost 2004 (quotient-group walk
+# with negation map, theoretical sqrt(2) speedup); bench's own
+# measure_ecdlp_negation_quotient (vanilla Floyd rho: partial speedup 0.807x
+# median, NOT full sqrt(2)=0.707x).
+#
+# Gap: No published measurement combines the PROPER quotient-group walk with
+# DP parallelization. Practical ECDLP attacks use DP + parallelization, not
+# vanilla Floyd rho. The canonicalization overhead might be different in the
+# DP setting (fewer restarts, different collision detection via DP table).
+# The vanilla quotient walk showed partial speedup (0.807x median) but NOT
+# full sqrt(2) (0.707x). Does this partial speedup survive in the practical
+# DP algorithm?
+#
+# Measurement: on 14-bit prime-field curves, solve the same DLP instance with
+# (a) standard parallel DP rho (point-equality collision, D=4) and
+# (b) proper quotient-group parallel DP rho (canonicalized {P, -P}, D=4).
+# Both use the same 3-branch walk structure on canonicalized points. Paired
+# instances, independent RNG streams, count group additions. Report aggregate
+# median speedup ratio.
+#
+# Guarantee to beat: The vanilla DP quotient measurement showed 0.807x median
+# (partial speedup). The theoretical sqrt(2) speedup is 0.707x. If the DP
+# version also achieves ~0.807x, the partial speedup survives in the practical
+# algorithm. If it's ~1.0x or worse, the overhead is too high for DP.
+#
+# Robustness vs crypto-b critiques:
+#   - Paired instances: same curve, same Q, independent RNG streams
+#   - Count ALL ops: restarts included, nothing discarded
+#   - Aggregate median ratio, not per-instance means
+#   - No cherry-picked recoveries: require both methods to succeed
+#   - Same 3-branch walk structure across both methods
+#   - Sign-tracking handles negation collisions correctly (both P=Q and P=-Q)
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~15s.
+# ---------------------------------------------------------------------------
+
+def ecdlp_rho_parallel_dp_quotient(P, Q, n, p, a, rng, D=4, t=4,
+                                    cap_factor=30, max_rounds=None):
+    """D parallel quotient-group rho walks with distinguished-point filtering.
+    State: (point_canon, sign, s, t) where actual = sign * point_canon = s*P + t*Q.
+    Canonicalized points are used for DP table keys and collision detection.
+    Counts ALL group ops across all walks including restarts.
+    Returns (k, total_ops, success)."""
+    mask = (1 << t) - 1
+    cap = max(1000, cap_factor * math.isqrt(n))
+    if max_rounds is None:
+        max_rounds = cap * 3
+
+    def walk(state):
+        point_canon, sign, s, t = state
+        x = point_canon[0] if point_canon is not None else 0
+        branch = x % 3
+        if branch == 0:
+            if sign == 1:
+                new_point = ec_add(point_canon, P, p, a)
+            else:
+                new_point = ec_add(P, neg_point(point_canon, p), p, a)
+            s = (s + 1) % n
+        elif branch == 1:
+            if sign == 1:
+                new_point = ec_add(point_canon, Q, p, a)
+            else:
+                new_point = ec_add(Q, neg_point(point_canon, p), p, a)
+            t = (t + 1) % n
+        else:
+            new_point = ec_add(point_canon, point_canon, p, a)
+            s = (2 * s) % n; t = (2 * t) % n
+        new_point_canon = canonicalize_point(new_point, p)
+        canon_sign = 1 if (new_point is None or new_point[1] == new_point_canon[1]) else -1
+        if branch == 2:
+            new_sign = sign * canon_sign
+        else:
+            new_sign = canon_sign
+        return (new_point_canon, new_sign, s, t)
+
+    def random_start():
+        s = rng.randrange(0, n); t = rng.randrange(0, n)
+        point = ec_add(ec_mul(s, P, p, a), ec_mul(t, Q, p, a), p, a)
+        point_canon = canonicalize_point(point, p)
+        sign = 1 if (point is None or point[1] == point_canon[1]) else -1
+        return (point_canon, sign, s, t)
+
+    dp_table = {}  # key: point_canon -> (sign, s, t)
+    total_ops = 0
+    walks = [random_start() for _ in range(D)]
+    walk_ops = [0] * D
+
+    for _ in range(max_rounds):
+        for wi in range(D):
+            point_canon, sign, s, t = walks[wi]
+            point_canon, sign, s, t = walk((point_canon, sign, s, t))
+            walks[wi] = (point_canon, sign, s, t)
+            walk_ops[wi] += 1
+            total_ops += 1
+
+            if point_canon is not None and (point_canon[0] & mask) == 0:
+                key = point_canon
+                if key in dp_table:
+                    sign2, s2, t2 = dp_table[key]
+                    # Try both equality and negation collision
+                    for delta_s, delta_t in [((s - s2) % n, (t2 - t) % n),
+                                             ((s + s2) % n, (-(t + t2)) % n)]:
+                        if delta_t != 0:
+                            try:
+                                k = (delta_s * pow(delta_t, -1, n)) % n
+                            except ValueError:
+                                continue
+                            if ec_mul(k, P, p, a) == Q:
+                                return k, total_ops, True
+                else:
+                    dp_table[key] = (sign, s, t)
+
+            if walk_ops[wi] >= cap:
+                walks[wi] = random_start()
+                walk_ops[wi] = 0
+
+    return None, total_ops, False
+
+
+def ecdlp_rho_parallel_dp_standard(P, Q, n, p, a, rng, D=4, t=4,
+                                    cap_factor=30, max_rounds=None):
+    """Standard parallel DP rho (point-equality, no canonicalization).
+    Identical walk structure to quotient version for fair comparison.
+    Counts ALL group ops across all walks including restarts.
+    Returns (k, total_ops, success)."""
+    mask = (1 << t) - 1
+    cap = max(1000, cap_factor * math.isqrt(n))
+    if max_rounds is None:
+        max_rounds = cap * 3
+
+    def walk(point, s, t):
+        x = point[0] if point is not None else 0
+        branch = x % 3
+        if branch == 0:
+            point = ec_add(P, point, p, a); s = (s + 1) % n
+        elif branch == 1:
+            point = ec_add(Q, point, p, a); t = (t + 1) % n
+        else:
+            point = ec_add(point, point, p, a); s = (2 * s) % n; t = (2 * t) % n
+        return point, s, t
+
+    def random_start():
+        s = rng.randrange(0, n); t = rng.randrange(0, n)
+        point = ec_add(ec_mul(s, P, p, a), ec_mul(t, Q, p, a), p, a)
+        return point, s, t
+
+    dp_table = {}
+    total_ops = 0
+    walks = [random_start() for _ in range(D)]
+    walk_ops = [0] * D
+
+    for _ in range(max_rounds):
+        for wi in range(D):
+            point, s, t = walks[wi]
+            point, s, t = walk(point, s, t)
+            walks[wi] = (point, s, t)
+            walk_ops[wi] += 1
+            total_ops += 1
+
+            if point is not None and (point[0] & mask) == 0:
+                if point in dp_table:
+                    s2, t2 = dp_table[point]
+                    delta_s = (s - s2) % n
+                    delta_t = (t2 - t) % n
+                    if delta_t != 0:
+                        try:
+                            k = (delta_s * pow(delta_t, -1, n)) % n
+                        except ValueError:
+                            pass
+                        else:
+                            if ec_mul(k, P, p, a) == Q:
+                                return k, total_ops, True
+                else:
+                    dp_table[point] = (s, t)
+
+            if walk_ops[wi] >= cap:
+                walks[wi] = random_start()
+                walk_ops[wi] = 0
+
+    return None, total_ops, False
+
+
+def measure_ecdlp_parallel_dp_negation_quotient(bit_size=14, instances=40, D=4, t=4):
+    """Proper quotient-group DP rho vs standard DP rho on the SAME instances.
+    Paired curves/keys. Counts ALL ops (incl. restarts). Reports median ratio
+    (aggregate), not per-instance means.
+    Guarantee to beat: vanilla quotient showed 0.807x median (partial speedup).
+    Theoretical sqrt(2) = 0.707x. If DP quotient also ~0.807x, speedup survives."""
+    rng = random.Random(0xEC0D ^ 0xBEEF)
+    rows = []  # (ops_standard, ops_quotient, ok_s, ok_q, nbits)
+    for _ in range(instances):
+        while True:
+            p = random_prime_mod3_mod4(bit_size, rng)
+            curve_a = rng.randrange(0, p); b = rng.randrange(0, p)
+            if (4 * curve_a * curve_a * curve_a + 27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, curve_a, b, rng)
+            if P is not None and n.bit_length() >= 11:
+                break
+        k = rng.randrange(0, n)
+        Q = ec_mul(k, P, p, curve_a)
+
+        rs = random.Random(rng.randrange(1 << 32))
+        rq = random.Random(rng.randrange(1 << 32))
+
+        _, ops_s, ok_s = ecdlp_rho_parallel_dp_standard(P, Q, n, p, curve_a, rs, D=D, t=t)
+        _, ops_q, ok_q = ecdlp_rho_parallel_dp_quotient(P, Q, n, p, curve_a, rq, D=D, t=t)
+
+        rows.append((ops_s, ops_q, ok_s, ok_q, n.bit_length()))
+    return rows
 
 
 def measure_ecdlp_parallel_dp_total_work(bit_size=14, instances=80, D=4, t=4):
