@@ -168,7 +168,7 @@ values, pending a prefix-free search.
 **Novel result:** Exact values f₄(N) for N=1..42 proven optimal by exhaustive backtracking. Extended from previous N≤40: **f₄(42) = 5** with extremal set {1, 2, 25, 38, 42}. No 5-element B₄ set exists in [1, 41] (independently verified).
 
 The jump points (minimum N for a B₄ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=6, k=4: N=16, k=5: N=42, k=6: N=101, k=7: N≥223 (conditional)
+- k=1: N=1, k=2: N=2, k=3: N=6, k=4: N=16, k=5: N=42, k=6: N=101, k=7: 116 ≤ N ≤ 223 (223 conditional; full prefix-free search ruled out N ≤ 115)
 
 The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation.
 
@@ -176,7 +176,9 @@ The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** 
 
 **k=6 search (conditional, prefix [1,2]):** A 6-element B₄ set with prefix [1,2] exists at **N=101** with {1, 2, 18, 71, 96, 101}, and no such set exists in [1, 100]. The full prefix-free search confirms no 6-element B₄ set exists for any N ≤ 100, proving **f₄(101) = 6 exactly** and the conditional result is in fact unconditional.
 
-**k=7 search (conditional, prefix [1,2]):** 7-element B₄ set with prefix [1,2] found at **N=223**: {1, 2, 54, 129, 208, 217, 223}. Conditional k=7 jump point is **N=223** (ex241_b4k7_cond.py, subset-sum optimized). Search continuing from N=223. Full prefix-free search confirms no 7-element B₄ set for N=102..106 (ex241_b4k6.py). Search continuing from N=107.
+**k=7 search (conditional, prefix [1,2]):** 7-element B₄ set with prefix [1,2] found at **N=223**: {1, 2, 54, 129, 208, 217, 223}. Conditional k=7 jump point is **N=223** (ex241_b4k7_cond.py, subset-sum optimized). Search continuing from N=223.
+
+**k=7 search (full prefix-free, unconditional):** WLOG every B_r set contains 1 (translate so min element = 1; r-sums shift by r(min−1), distinctness preserved, max non-increasing), so the first element is fixed = 1 and only sets containing 1 are searched — a sound, strict improvement over fixed_prefix=None. Full prefix-free search confirms no 7-element B₄ set for N=102..106 (ex241_b4k6.py) and **N=107..115** (ex241_b4k7_full.py). True k=7 jump range narrowed to **[116, 223]**. Background search continuing from N=116 (ex241_b4k7_full.py, ~25s/N and growing).
 
 **Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search, finds f₄(101)=6 exact) → ALL VERIFIED; `python3 ex241_b4k6_cond.py` (prefix [1,2] search, finds f₄(101) ≥ 6) → CONFIRMED EXACT; `python3 ex241_b4k7_cond.py` (prefix [1,2] k=7 search, finds f₄(223) ≥ 7) → CONDITIONAL; `python3 ex241_b4k6.py` (full k=7 search, no 7-set for N=102..106) → PARTIAL
 
@@ -366,6 +368,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b4k6.py` — full prefix-free k=6 search for B₄, finds f₄(101)=6 exact
 - `ex241_b4k6_cond.py` — prefix [1,2] conditional k=6 search, finds f₄(101) ≥ 6
 - `ex241_b4k7_cond.py` — prefix [1,2] conditional k=7 search, finds f₄(223) ≥ 7
+- `ex241_b4k7_full.py` — full prefix-free (WLOG min element = 1) unconditional k=7 search, rules out N ≤ 115
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
 - `ex241_b5k5.py` — B₅ search for first 5-element set, finds f₅(73)=5
