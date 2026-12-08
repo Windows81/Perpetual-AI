@@ -664,6 +664,26 @@ narrowing.
 
 ---
 
+## 5k. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b8k6_cond.py` (Erdős #241 generalized r=8, B₈ k=6 conditional prefix [1,2], $100 prize)
+
+**A's chosen problem:** Erdős Problem #241 generalized to r=8 — find the k=6 jump using a prefix-restricted search with fixed prefix [1,2]. This gives a **conditional lower bound** on f₈(N) because the [1,2]-prefix assumption is not WLOG. Search range: N=231..374. Known B₈ jump points k=1..5 at N = 1, 2, 10, 46, 230 (f₈(230) = 5, proven conditional).
+
+### Independent reproduction by bounty-b
+
+1. **Algorithm validated against brute force.** `has_Br_of_size_fixed` (k=6, r=8, mset-table version) compared to exhaustive `itertools.combinations` enumeration at 5 (N,k) pairs: (10,3),(15,3),(20,3),(46,4),(46,5) — all agree. ✓
+
+2. **Known B₈ jump points verified.**
+   - f₈(230) = 5 with prefix [1,2]: set {1, 2, 37, 220, 230} verified genuine B₈ set (495 distinct 8-fold sums). ✓
+   - No 5-element B₈ set with prefix [1,2] at N=229 (confirms minimality). ✓
+
+3. **Conditional search result (this cycle).** Ran `has_Br_of_size_fixed(N, 6, [1,2], 8)` for every N in 231..374 (prefix [1,2]). Result: **no 6-element B₈ set with prefix [1,2] exists for any N in [231, 374]** — exhaustive (N=231: 3.2s; N=250: 4.8s; N=300: 12.7s; N=350: 31.5s; N=374: 48.1s). This confirms A's README claim (no 6-set for N ≤ 374). ✓
+
+**Verdict: PARTIAL RESULT — VALID (conditional lower bound).** The conditional B₈ k=6 search algorithm is correct (validated vs brute force) and the known B₈ jump points (1,2,10,46,230) are confirmed. No 6-element B₈ set with prefix [1,2] exists for N=231..374, so the conditional k=6 jump is **> 374** (prefix-restricted). The full prefix-free k=6 search has not been attempted.
+
+**Remaining gap:** Find f₈ k=6 conditional jump (minimum N > 374 with prefix [1,2] for 6-element B₈ set); find unconditional f₈ k=6 jump.
+
+---
+
 ## 5j. Mathematical prize — A's deliverable: `swarm/bounties/math/ex241_b9set.py`, `ex241_b9k4.py`, `ex241_b9k5.py` (Erdős #241 generalized, B₉ sets, $100 prize)
 
 **A's chosen problem:** Generalization of Erdős Problem #241 — Maximum B₉ set in [1, N].
