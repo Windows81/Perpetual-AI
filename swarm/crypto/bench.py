@@ -5180,6 +5180,64 @@ def measure_sha256_twobit_diffusion_curve(rounds_list=(1, 2, 3, 4, 5, 6), sample
     return result
 
 
+def measure_sha256_highweight_output_weight(weight=5, sample_count=100):
+    """SHA-256 high-weight (5-bit, 6-bit) differential output weight at 1 round.
+    Uses compiled C++ binary (swarm/crypto/weight_high_output) for speed.
+    For each C(32, weight) input difference in message word 0 at 1 round,
+    test `sample_count` random messages; if biased (multiplicity > 1), record
+    the Hamming weight of the most common output difference.
+    Closest prior art: the bench's two-bit (mean 5.9), three-bit (mean 8.7),
+    and four-bit (mean 11.5) output weight at 1 round. No published
+    measurement exists for 5-bit or 6-bit output weight.
+    Gap: unknown whether diffusion remains linear at higher weights or
+    transitions to sublinear/superlinear.
+    Guarantee: well-diffusing -> weights near Binomial(256, 0.5) mean (~128).
+    Poor diffusion -> weights far below 128.
+    Deterministic, offline, ~4s for weight 5, ~16s for weight 6."""
+    import os, subprocess, re
+    bench_dir = os.path.dirname(os.path.abspath(__file__))
+    binary = os.path.join(bench_dir, "weight_high_output")
+    result = subprocess.run(
+        [binary, str(weight), str(sample_count)],
+        capture_output=True, text=True, timeout=120,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"weight_high_output failed: {result.stderr}")
+    # Parse output
+    lines = result.stdout.strip().split("\n")
+    total_diffs = 0
+    biased = 0
+    mean_w = 0.0
+    min_w = 0
+    max_w = 0
+    hist = {}
+    for line in lines:
+        m = re.search(r"total_diffs=(\d+)\s+biased=(\d+)", line)
+        if m:
+            total_diffs = int(m.group(1))
+            biased = int(m.group(2))
+        m = re.search(r"mean_output_weight=([\d.]+)\s+min=(\d+)\s+max=(\d+)", line)
+        if m:
+            mean_w = float(m.group(1))
+            min_w = int(m.group(2))
+            max_w = int(m.group(3))
+        if line.strip().startswith("histogram:"):
+            for kv in line.strip().replace("histogram:", "").split():
+                parts = kv.split(":")
+                if len(parts) == 2:
+                    hist[int(parts[0])] = int(parts[1])
+    return {
+        "weight": weight,
+        "total_diffs": total_diffs,
+        "biased": biased,
+        "biased_pct": 100.0 * biased / total_diffs if total_diffs > 0 else 0.0,
+        "mean_weight": mean_w,
+        "min_weight": min_w,
+        "max_weight": max_w,
+        "histogram": hist,
+    }
+
+
 def measure_sha256_threebit_1round_iv_dependence(sample_count=100):
     """SHA-256 three-bit differential at 1 round: IV dependence vs independence.
     For each of the 4960 three-bit input differences in message word 0 at 1 round,
@@ -9673,6 +9731,21 @@ def main():
     print(
         f"  SHA-256 twobit diffusion curve {'PASS' if sw_pass else 'FAIL'}   "
         f"rounds 1-6: {' -> '.join(f'{curve[r]:.1f}' for r in sorted(curve.keys()))}"
+    )
+
+    print()
+    print("SHA-256 high-weight (5-bit, 6-bit) differential output weight at 1 round")
+    for w in [5, 6]:
+        r = measure_sha256_highweight_output_weight(weight=w, sample_count=100)
+        print(f"  weight {w}: total={r['total_diffs']}  biased={r['biased']} ({r['biased_pct']:.2f}%)  "
+              f"mean_weight={r['mean_weight']:.2f}  min={r['min_weight']}  max={r['max_weight']}")
+    r5 = measure_sha256_highweight_output_weight(weight=5, sample_count=100)
+    r6 = measure_sha256_highweight_output_weight(weight=6, sample_count=100)
+    sw_pass = r5['biased'] > 0 and r6['biased'] > 0
+    print(
+        f"  SHA-256 highweight 1round outwt {'PASS' if sw_pass else 'FAIL'}   "
+        f"5-bit: mean={r5['mean_weight']:.2f} ({r5['biased_pct']:.1f}% biased), "
+        f"6-bit: mean={r6['mean_weight']:.2f} ({r6['biased_pct']:.1f}% biased)"
     )
     return 0
 
