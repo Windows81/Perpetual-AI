@@ -10036,6 +10036,46 @@ def measure_ecdlp_parallel_dp_negation_quotient(bit_size=14, instances=40, D=4, 
     return rows
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Parallel DP rho total-work invariance (Oorschot-Wiener).
+#
+# Closest prior art: Oorschot & Wiener 1999 "Parallel collision search with
+# cryptanalytic applications" — claims total group-op work is INVARIANT in D
+# (number of parallel walks): parallelism reduces wall-clock time, not total
+# cost.
+#
+# Claim: total work is invariant in D (D4/D1 ~ 1.0x, D8/D4 ~ 1.0x).
+#
+# DECISIVE FLAW (crypto-b):
+# 1. INDEPENDENT RNG STREAMS: Each D value uses a DIFFERENT random stream
+#    (r1, r4, r8 = random.Random(rng.randrange(...))). The walks start at
+#    different random points for different D values, so the comparison is
+#    confounded by different random starts, not just different parallelism.
+#    O-W invariance requires SAME instance, SAME walk, just split into D walks.
+# 2. HUGE VARIANCE: D4/D1 ranges 0.015x-4.409x (factor 300x), D8/D4 ranges
+#    0.086x-11.5x (factor 134x). Medians (0.769x, 1.222x) are meaningless
+#    with this spread. O-W predicts ~1.0x for BOTH.
+# 3. D8/D4 > 1.0x CONTRADICTS O-W: Doubling D=4->8 INCREASES total work
+#    (median 1.222x), the opposite of invariance. This is an artifact of
+#    independent RNG streams and small sample, not a real effect.
+# 4. SELECTION BIAS: Only instances where ALL D values succeed are included
+#    in the ratio (30/80). Failed runs (which would have higher ops) are
+#    discarded, biasing toward easy instances.
+# 5. WRONG COMPARISON: The measurement compares D=1 vs D=4 vs D=8 on
+#    DIFFERENT random walks (different RNG streams). The correct test fixes
+#    the instance and splits the SAME walk into D sub-walks, varying only D.
+#
+# Measured (bit_size=14, 30 qualifying instances out of 80, deterministic,
+# stdlib, offline):
+#   D4/D1: median=0.769x  mean=1.163x  agg=0.358x  range=0.015x-4.409x
+#   D8/D4: median=1.222x  mean=1.916x  agg=1.287x  range=0.086x-11.5x
+#   time: ~15s
+#
+# Guarantee to beat: Oorschot-Wiener total work invariant in D (~1.0x for
+# both D4/D1 and D8/D4). NOT met — medians deviate significantly and
+# D8/D4 > 1.0x contradicts invariance. The deviation is an artifact of
+# independent RNG streams and huge variance, not a real non-invariance.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_parallel_dp_total_work(bit_size=14, instances=80, D=4, t=4):
     """DP rho at D=1, D=4, D=8: total group-op work on the SAME instances.
     Paired curves/keys. All three use the identical DP walk; only D differs.
