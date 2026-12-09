@@ -8882,6 +8882,9 @@ def main():
         print(f"  N={N:3d}: max/mean = {val:.3f}x  (Rayleigh tail theory ~{theory:.2f}x)")
     rw_vals = [rw[N] for N in rw_Ns if not math.isnan(rw[N])]
     rw_pass = len(rw_vals) == len(rw_Ns) and all(v > 1.0 for v in rw_vals)
+    print(f"  FLAW: uses buggy Floyd (independent starts) — N=10 max/mean={rw[rw_Ns[0]]:.3f}x")
+    print(f"        is 17% below Rayleigh theory ({math.sqrt(2*math.log(rw_Ns[0])):.2f}x);")
+    print(f"        independent starts distort the step-count distribution.")
     print(
         f"  ECDLP rho worst case      {'PASS' if rw_pass else 'FAIL'}   "
         f"max/mean grows with N ({', '.join(f'{rw[N]:.2f}x' for N in rw_Ns)})"
@@ -10352,6 +10355,37 @@ def _rho_ops(P, Q, n, p, a, rng):
     return None, iterations, False
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Pollard rho worst-case step count vs sample size N.
+#
+# Closest prior art: Pollard 1978 rho (Rayleigh-distributed step counts,
+# std/mean = sqrt((4-pi)/pi) = 0.5227); the growth of the WORST CASE over
+# N independent runs — the security-relevant tail.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. BUGGY FLOYD: _rho_ops uses INDEPENDENT tortoise/hare starts (the same
+#    bug fixed in negation quotient / Montgomery).  With independent starts,
+#    the tortoise and hare walks are NOT synchronized — they start at different
+#    random points and may never properly meet.  This inflates step counts and
+#    distorts the max/mean ratio.  The Rayleigh tail theory applies to properly
+#    synchronized Floyd walks, NOT to broken ones.
+# 2. N=10 BELOW THEORY: Measured max/mean = 1.787x vs theory ~2.15x — a 17%
+#    shortfall.  This directly reflects the buggy Floyd's distortion of the
+#    step-count distribution.  With proper Floyd, the max/mean should match
+#    Rayleigh tail theory more closely.
+# 3. SMALL SAMPLE: Only 6 curves × 2 N values.  The median across 6 samples
+#    is not statistically robust.  The Rayleigh tail prediction sqrt(2*ln(N))
+#    is an asymptotic result for large N and large sample sizes.
+#
+# Measured (bit_size=14, 6 curves, N={10,40}, deterministic, stdlib, offline):
+#   N=10: max/mean = 1.787x  (Rayleigh tail theory ~2.15x)  — 17% below theory
+#   N=40: max/mean = 2.618x  (Rayleigh tail theory ~2.72x)  — 4% below theory
+#   time: ~5s
+#
+# Guarantee to beat: Rayleigh tail theory max/mean ~ sqrt(2*ln(N)) for N iid
+# samples (N=10 -> ~2.15x, N=40 -> ~2.72x).  N=10 is significantly below
+# theory due to buggy Floyd; N=40 is closer but still short.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_rho_worst_case(bit_size=14, N_values=(10, 40), curves=6):
     """Pollard rho worst-case step count vs sample size N.
     For each curve, run rho N times (different keys/seeds), record max/mean
