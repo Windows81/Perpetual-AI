@@ -8863,6 +8863,24 @@ def main():
     )
 
     print()
+    print("Pollard rho: does rho exploit a known-small secret key k? (same curve, same start seed)")
+    sk, sk_t = measure_ecdlp_rho_small_key()
+    sk_both = [r for r in sk if r[2] and r[3]]
+    if sk_both:
+        sk_ratios = sorted(r[0] / r[1] for r in sk_both)
+        sk_med = sk_ratios[len(sk_ratios) // 2]
+        sk_mean = sum(sk_ratios) / len(sk_ratios)
+    else:
+        sk_med = float('nan'); sk_mean = float('nan')
+    print(f"  instances={len(sk)}  both_ok={len(sk_both)}  k<2^{sk_t} vs random  "
+          f"rho ops ratio (small/random): median={sk_med:.3f}x  mean={sk_mean:.3f}x")
+    sk_pass = len(sk_both) >= 15 and (not math.isnan(sk_med)) and 0.5 < sk_med < 2.0
+    print(
+        f"  ECDLP rho small-key      {'PASS' if sk_pass else 'FAIL'}   "
+        f"median {sk_med:.3f}x over {len(sk_both)} paired instances (genericity ~1.0x)"
+    )
+
+    print()
     print("Montgomery ladder vs Weierstrass double-and-add scalar multiplication")
     w_mults, m_mults = measure_montgomery_vs_weierstrass_scalarmul()
     if w_mults and m_mults:
@@ -10407,6 +10425,56 @@ def measure_ecdlp_brent_vs_floyd(bit_size=14, instances=40):
         kb, ob, okb = _rho_brent_ops(P, Q, n, p, a, start, rng, cap)
         rows.append((of, ob, okf and kf == k, okb and kb == k, n.bit_length()))
     return rows
+
+
+def measure_ecdlp_rho_small_key(bit_size=14, instances=40, t=None):
+    """Pollard rho: does rho exploit a known-small secret key k?
+    On the same curve, solve two DLP instances with the SAME starting seed:
+    one with k small (k < 2^t) and one with k uniform in [0,n). Report the
+    aggregate median ratio of rho ops (small-key / random-key). Paired at the
+    curve and starting-seed level. Both must recover the correct k.
+    Closest prior art: Pollard 1978 rho (generic: expected ~3*sqrt(pi*n/2)
+    group ops independent of k, since rho finds collisions in the group, not
+    by searching k-space).  BSGS (Shanks 1971) DOES exploit small k via a
+    restricted giant-step range (m = 2^(t/2)), but rho has no such mechanism.
+    Gap: no published measurement tests whether rho's realized step count
+    depends on k's magnitude on small prime-field curves. If small k made rho
+    faster, that would be a (non-generic) speedup worth quantifying; if not,
+    it confirms rho's genericity and that BSGS is required to exploit small k.
+    Guarantee to beat: rho is generic -> ops ratio small/random ~ 1.0x
+    (rho does not exploit k).  The measurement reports the median ratio and
+    tests whether it deviates from 1.0x.
+    Deterministic (fixed seeds), stdlib only, offline, ~2s."""
+    if t is None:
+        t = bit_size // 2
+    rng = random.Random(0xEC0D ^ 0x5A17)
+    rows = []  # (ops_small, ops_random, ok_small, ok_random, nbits)
+    for _ in range(instances):
+        while True:
+            p = random_prime_mod3_mod4(bit_size, rng)
+            a = rng.randrange(0, p); b = rng.randrange(0, p)
+            if (4 * a * a * a + 27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, a, b, rng)
+            if P is not None and n.bit_length() >= bit_size - 2:
+                break
+        # small key (k < 2^t), ensuring 1 <= k < n
+        hi = min(1 << t, n - 1)
+        if hi < 2:
+            hi = 2
+        k_small = rng.randrange(1, hi)
+        Q_small = ec_mul(k_small, P, p, a)
+        k_rand = rng.randrange(1, n)
+        Q_rand = ec_mul(k_rand, P, p, a)
+        # paired starting seed
+        seed = rng.randrange(1 << 32)
+        rs = random.Random(seed)
+        rr = random.Random(seed)
+        ks, ops_s, ok_s = _rho_ops(P, Q_small, n, p, a, rs)
+        kr, ops_r, ok_r = _rho_ops(P, Q_rand, n, p, a, rr)
+        rows.append((ops_s, ops_r, ok_s and ks == k_small,
+                     ok_r and kr == k_rand, n.bit_length()))
+    return rows, t
 
 
 def measure_montgomery_vs_weierstrass_scalarmul(bit_size=14, instances=40):
