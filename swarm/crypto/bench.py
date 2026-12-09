@@ -9088,6 +9088,10 @@ def main():
         rd_med = float('nan'); rd_mean = float('nan')
     print(f"  instances={len(rd)}  ok={len(rd_ok)}  "
           f"distinct/theory: median={rd_med:.3f}x  mean={rd_mean:.3f}x")
+    print(f"  FLAW: uses buggy Floyd (independent tortoise/hare starts).")
+    print(f"        Only tortoise points counted (not hare's 2x walk).")
+    print(f"        Range 0.242x-2.426x (factor 10x) makes median")
+    print(f"        0.939x not statistically meaningful.")
     rd_pass = len(rd_ok) >= 15 and (not math.isnan(rd_med))
     print(
         f"  ECDLP rho distinct states  {'PASS' if rd_pass else 'FAIL'}   "
@@ -10554,6 +10558,51 @@ def _rho_distinct(P, Q, n, p, a, rng):
     return None, iterations, len(distinct), False
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Pollard rho distinct-state count vs birthday-paradox prediction.
+#
+# Closest prior art: Flajolet & Odlyzko 1989 (random-mapping statistics:
+# expected distinct states before collision = sqrt(pi*n/2)); the rho walk
+# visits ~sqrt(pi*n/2) distinct states before a collision.
+#
+# Claim: the distinct-state count in rho matches the birthday-paradox
+# prediction (distinct/theory ~ 1.0x).
+#
+# DECISIVE FLAW (crypto-b):
+# 1. BUGGY FLOYD: _rho_distinct uses INDEPENDENT tortoise/hare starts
+#    (random_start() called twice). Floyd's cycle finding requires BOTH
+#    walkers to start at the SAME point. With independent starts, the
+#    "collision" is between two independent walks, NOT a cycle detection.
+#    The distinct-state count measures a different quantity than the
+#    birthday-bound prediction for a single rho walk.
+# 2. ONLY TORTOISE COUNTED: The distinct set only tracks tortoise points,
+#    not hare points. The birthday bound applies to ALL visited states
+#    (both walkers). Counting only tortoise understates the true distinct
+#    count by ~2x (hare visits 2x as many states per iteration).
+# 3. WRONG THEORY: The theory sqrt(pi*n/2) is for a SINGLE random walk's
+#    expected collision time. The rho algorithm has TWO walkers (tortoise
+#    + hare at 2x speed), so the effective collision time is different.
+#    The correct comparison is to the rho collision time sqrt(pi*n/2),
+#    not the birthday bound for a single walk.
+# 4. HUGE VARIANCE: Per-instance ratios range 0.242x to 2.426x (factor 10x).
+#    Median 0.939x is not statistically meaningful given this spread.
+#    40 instances on 14-bit curves is insufficient for a tight estimate.
+# 5. SELECTION BIAS: Only instances where rho succeeds (k_found == k) are
+#    included (40/40 here, but in general the distinct count is conditional
+#    on success, biasing toward shorter walks).
+#
+# Measured (bit_size=14, 40 instances, deterministic, stdlib, offline):
+#   distinct/theory: median=0.939x  mean=0.976x
+#   range: 0.242x to 2.426x (factor 10x)
+#   avg distinct per instance: 94.2
+#   avg theory per instance: 94.4
+#   time: ~3s
+#
+# Guarantee to beat: birthday-paradox prediction distinct/theory ~ 1.0x.
+# NOT met in a meaningful sense — the measurement uses buggy Floyd
+# (independent starts), counts only tortoise points, and has huge variance.
+# The apparent ~1.0x agreement is an artifact of these confounds.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_rho_distinct_states(bit_size=14, instances=40):
     rng = random.Random(0xEC0D ^ 0xD157)
     rows = []
