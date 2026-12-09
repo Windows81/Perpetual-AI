@@ -5085,6 +5085,45 @@ def measure_sha256_fourbit_output_weight(sample_count=100):
     return weight_hist, total, mean_weight, min_w, max_w
 
 
+def measure_sha256_twobit_diffusion_curve(rounds_list=(1, 2, 3, 4, 5, 6), sample_count=50):
+    """SHA-256 two-bit differential diffusion curve: mean output Hamming weight by round.
+    For each round in rounds_list, for each of the 496 two-bit input differences in
+    message word 0, compute the mean Hamming weight of the output difference over
+    sample_count random messages. Report the aggregate mean across all 496 diffs per round.
+    Closest prior art: the bench's measure_diffusion row measures one-bit diff
+    mean weight by round. No published measurement exists for two-bit diff mean
+    weight across rounds.
+    Gap: unknown how two-bit diffusion progresses across rounds compared to one-bit.
+    The one-bit row shows convergence to ~128 by round 6; two-bit may converge
+    faster or slower due to higher input weight.
+    Guarantee: well-diffusing -> mean weight near Binomial(256, 0.5) mean (~128).
+    Poor diffusion -> mean weight far below 128.
+    Deterministic, stdlib only, offline, ~6s."""
+    result = {}
+    for rounds in rounds_list:
+        weights = []
+        for i in range(32):
+            for j in range(i + 1, 32):
+                diff = (1 << i) | (1 << j)
+                rng = random.Random(0xD1FF ^ (i * 32 + j))
+                ws = []
+                for _ in range(sample_count):
+                    message = [rng.getrandbits(32) for _ in range(16)]
+                    flipped = list(message)
+                    flipped[0] ^= diff
+                    difference = tuple(
+                        left ^ right
+                        for left, right in zip(
+                            sha256_compress(SHA256_INITIAL_STATE, message, rounds),
+                            sha256_compress(SHA256_INITIAL_STATE, flipped, rounds),
+                        )
+                    )
+                    ws.append(sum(hamming_weight(v) for v in difference))
+                weights.append(sum(ws) / len(ws))
+        result[rounds] = sum(weights) / len(weights)
+    return result
+
+
 def measure_sha256_threebit_1round_iv_dependence(sample_count=100):
     """SHA-256 three-bit differential at 1 round: IV dependence vs independence.
     For each of the 4960 three-bit input differences in message word 0 at 1 round,
@@ -9562,6 +9601,17 @@ def main():
     print(
         f"  SHA-256 fourbit 1round outwt   {'PASS' if sw_pass else 'FAIL'}   "
         f"{t4}/35960 biased diffs, mean output weight {mean4:.1f} (random ~128)"
+    )
+
+    print()
+    print("SHA-256 two-bit differential diffusion curve (mean output weight by round)")
+    curve = measure_sha256_twobit_diffusion_curve()
+    for r in sorted(curve.keys()):
+        print(f"  round {r}: mean output weight = {curve[r]:.1f}  ({100*curve[r]/128:.1f}% of random ~128)")
+    sw_pass = curve[6] > 120
+    print(
+        f"  SHA-256 twobit diffusion curve {'PASS' if sw_pass else 'FAIL'}   "
+        f"rounds 1-6: {' -> '.join(f'{curve[r]:.1f}' for r in sorted(curve.keys()))}"
     )
     return 0
 
