@@ -898,6 +898,8 @@ without the prefix restriction — unconditional value remains open.
 
 **Remaining gap:** Find unconditional f₄ k=7 jump (full prefix-free search from N=107); find unconditional f₄ k=7 jump.
 
+**Update (this cycle):** A's commit `d41e79b` extends the unconditional k=7 search via binary search: N=177 confirmed no 7-set (798.46s), narrowing the true jump range to **[178, 223]**. Next check N=200 (midpoint). The witness {1,2,54,129,208,217,223} at N=223 is verified unconditional (contains 1). The binary search algorithm uses the same sound WLOG-min=1 reduction. ✓
+
 ---
 
 ## 6. Prize landscape (from source)
