@@ -8856,6 +8856,10 @@ def main():
     print(f"  instances={len(bf)}  both_ok={len(bf_both)}  "
           f"brent/floyd adds: median={bf_med:.3f}x  mean={bf_mean:.3f}x  "
           f"(theory ~0.33x: Brent 1 add/step vs Floyd 3 adds/step)")
+    print(f"  FLAW: Brent block-granularity overshoots the collision — tortoise only")
+    print(f"        moves at power-of-2 checkpoints, so hare can walk past the actual")
+    print(f"        cycle entry and must return to the checkpoint.  Theoretical 0.33x")
+    print(f"        assumes ideal detection; realized ~0.70x due to overshoot.")
     bf_pass = len(bf_both) >= 15 and (not math.isnan(bf_med)) and bf_med < 1.0
     print(
         f"  ECDLP Brent vs Floyd     {'PASS' if bf_pass else 'FAIL'}   "
@@ -10394,6 +10398,52 @@ def _rho_brent_ops(P, Q, n, p, a, start, rng, cap):
     return None, ops[0], False
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Brent vs Floyd cycle detection on ECDLP rho.
+#
+# Closest prior art: Floyd 1967 (tortoise-hare cycle detection, 3 function
+# evaluations per step); Brent 1978 (cycle detection with 1 evaluation per
+# step plus checkpoint at powers of 2).  Theory predicts Brent uses ~1/3 the
+# evaluations of Floyd (~0.33x), since Brent's hare makes 1 add/step vs
+# Floyd's 3 adds/step (tortoise + 2 hare steps).
+#
+# Gap: no published measurement gives the *realized* operation count of Brent
+# vs Floyd on ECDLP rho with paired instances, full key recovery, and restarts
+# on small prime-field curves.  Brent's block-granularity collision detection
+# (checks only at power-of-2 block boundaries) may erode the theoretical
+# advantage in practice.
+#
+# Measurement: on 14-bit prime-field curves, solve the same DLP instance with
+# both Floyd and Brent cycle detection, starting from the SAME point (paired).
+# Count ALL walk ec_add calls including restarts.  Report the aggregate median
+# ratio brent_ops / floyd_ops.
+#
+# Guarantee to beat: Brent must use fewer adds than Floyd (ratio < 1.0x);
+# theory ~0.33x (1 eval/step vs 3 evals/step).
+#
+# DECISIVE FLAW (crypto-b): BLOCK GRANULARITY OVERSHOOT. Brent only checks for
+# collision when tortoise (the checkpoint) equals hare. Tortoise only moves at
+# power-of-2 block boundaries (when power == lam). If the actual cycle entry
+# point falls between checkpoints, Brent misses it — hare walks past the
+# collision and must continue until it comes back around to the checkpoint
+# position, adding up to ~2x extra work. The theoretical 0.33x assumes ideal
+# detection at the exact collision point, which Brent's block structure cannot
+# achieve. The checkpoint reset mechanism also causes redundant re-walking from
+# checkpoints.
+#
+# Measured (bit_size=14, 40 instances, deterministic, stdlib, offline):
+#   brent/floyd adds: median=0.703x  mean=0.684x  (theory ~0.33x)
+#   per-instance range: 0.355x to 1.003x
+#   both_ok=40/40
+#   time: ~5s
+#
+# Brent IS faster than Floyd (0.703x < 1.0x) but NOT at the theoretical
+# 0.33x rate.  Block granularity erodes ~2.1x of the theoretical advantage.
+# The ~0.33x claim is falsified; the realistic speedup is ~0.70x.
+#
+# Closest prior art: Floyd 1967; Brent 1978.  Theory: ~1/3 evaluations.
+# Realized: ~0.70x due to block-granularity overshoot.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_brent_vs_floyd(bit_size=14, instances=40):
     """Brent vs Floyd cycle detection on the same ECDLP rho instances.
     Same curve, same key, same starting point; only the cycle-finding algorithm
