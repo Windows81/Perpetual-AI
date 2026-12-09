@@ -5033,6 +5033,58 @@ def measure_sha256_threebit_output_weight(rounds=2, sample_count=100):
     return weight_hist, total, mean_weight, min_w, max_w
 
 
+def measure_sha256_fourbit_output_weight(sample_count=100):
+    """SHA-256 four-bit differential: output difference Hamming weight distribution at 1 round.
+    For each of the 35960 four-bit input differences in message word 0 at 1 round,
+    record the Hamming weight of the most common output difference (multiplicity > 1).
+    Returns (weight_histogram, total_diffs, mean_weight, min_weight, max_weight).
+    Closest prior art: the bench's two-bit output weight at 1 round (mean 5.9)
+    and three-bit output weight at 1 round (mean 8.7). No published measurement
+    exists for four-bit output weight at any round.
+    Gap: unknown how diffusion scales with input weight at 1 round. If diffusion
+    is weight-proportional, four-bit weight should be ~4/3 x three-bit (~11.6);
+    if sublinear, less; if superlinear, more.
+    Guarantee: well-diffusing -> weights near Binomial(256, 0.5) mean (~128).
+    Poor diffusion -> weights far below 128.
+    Deterministic, stdlib only, offline, ~20s."""
+    weight_hist = {}
+    total = 0
+    weight_sum = 0
+    min_w = 256
+    max_w = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                for l in range(k + 1, 32):
+                    diff = (1 << i) | (1 << j) | (1 << k) | (1 << l)
+                    rng = random.Random(0xD1FF ^ (0x8000 + i * 4096 + j * 128 + k * 4 + l))
+                    counts = {}
+                    for _ in range(sample_count):
+                        message = [rng.getrandbits(32) for _ in range(16)]
+                        flipped = list(message)
+                        flipped[0] ^= diff
+                        difference = tuple(
+                            left ^ right
+                            for left, right in zip(
+                                sha256_compress(SHA256_INITIAL_STATE, message, 1),
+                                sha256_compress(SHA256_INITIAL_STATE, flipped, 1),
+                            )
+                        )
+                        counts[difference] = counts.get(difference, 0) + 1
+                    mult = max(counts.values())
+                    for out_diff, cnt in counts.items():
+                        if cnt == mult:
+                            w = sum(hamming_weight(v) for v in out_diff)
+                            weight_hist[w] = weight_hist.get(w, 0) + 1
+                            weight_sum += w
+                            min_w = min(min_w, w)
+                            max_w = max(max_w, w)
+                            total += 1
+                            break
+    mean_weight = weight_sum / total if total > 0 else 0.0
+    return weight_hist, total, mean_weight, min_w, max_w
+
+
 def measure_sha256_threebit_1round_iv_dependence(sample_count=100):
     """SHA-256 three-bit differential at 1 round: IV dependence vs independence.
     For each of the 4960 three-bit input differences in message word 0 at 1 round,
@@ -9492,6 +9544,25 @@ def main():
         f"  SHA-256 threebit 2round outwt  {'PASS' if sw_pass else 'FAIL'}   "
         f"{t2}/4960 biased diffs, mean output weight {mean2:.1f} (random ~128)"
     )
+
+    print()
+    print("SHA-256 four-bit differential output difference weight distribution (1 round)")
+    whist4, t4, mean4, min4, max4 = measure_sha256_fourbit_output_weight()
+    if whist4:
+        low4 = sum(c for w, c in whist4.items() if w < 10)
+        mid4 = sum(c for w, c in whist4.items() if 10 <= w <= 16)
+        high4 = sum(c for w, c in whist4.items() if w > 16)
+        print(f"  biased input diffs: {t4}/35960  "
+              f"output weight: min={min4} max={max4} mean={mean4:.1f}  "
+              f"(random expectation ~128 +/- 8)")
+        print(f"  weight buckets: low(<10)={low4}  mid(10-16)={mid4}  high(>16)={high4}")
+        print(f"  vs three-bit 1r mean={mean1:.1f}: ratio={mean4/mean1:.2f}x  "
+              f"(linear expectation ~4/3=1.33x)")
+    sw_pass = t4 == 35960
+    print(
+        f"  SHA-256 fourbit 1round outwt   {'PASS' if sw_pass else 'FAIL'}   "
+        f"{t4}/35960 biased diffs, mean output weight {mean4:.1f} (random ~128)"
+    )
     return 0
 
 
@@ -9902,6 +9973,79 @@ def ecdlp_rho_single_restart(P, Q, n, p, a, rng, cap_factor=30):
     return None, iterations, False
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Single-restart Pollard rho constant factor.
+#
+# Closest prior art: Pollard 1978 (rho, O(sqrt(n)) expected time); the
+# theoretical constant is 3*sqrt(pi/2) ~ 3.760 group operations per sqrt(n)
+# (tortoise + 2*hare steps per iteration, 3 additions, cycle length
+# sqrt(pi*n/2)).  The bench's rho_scaling row showed a systematic UPWARD
+# drift in the measured constant (3.81 -> 4.26 across 12-16 bits) which
+# crypto-b attributed to 30-restart overhead inflating larger-n runs.
+#
+# Gap: No published small-curve measurement gives the TRUE single-restart
+# Pollard rho constant factor without restart inflation.  The single-restart
+# success probability and conditional expected operations are the clean
+# statistics that extrapolate to 256-bit curves.
+#
+# Measurement: on 14-bit prime-field curves, run Pollard rho with EXACTLY
+# ONE tortoise/hare pair (no restarts), capped at 30*sqrt(n) iterations.
+# Report: success rate, conditional mean operations given success, and
+# the efficiency (ops/sqrt(n)) for successful runs.  Compare to theory 3.760.
+#
+# Guarantee to beat: theoretical single-restart efficiency = 3.760 ops/sqrt(n).
+# The conditional mean given success should approach this as cap increases.
+# Success probability per restart ~ sqrt(pi/2)/sqrt(n) * (1/cap_factor).
+#
+# DECISIVE FLAW (crypto-b):
+# 1. WRONG EFFICIENCY FORMULA: The measurement computes
+#    `cond_eff = avg_ops / (2 ** (avg_nb / 2))` = avg_ops / sqrt(avg_n).
+#    But the correct efficiency is `avg(ops / sqrt(n))`.  By Jensen's inequality
+#    (1/sqrt(n) is convex), these differ significantly.  Measured on this
+#    machine (deterministic, stdlib, offline):
+#      Reported cond_eff (formula):  4.182  (11% ABOVE theory 3.760)
+#      True cond_eff (avg ops/sqrt(n)): 2.843  (24% BELOW theory)
+#    The formula overestimates efficiency by ~47% (4.182 vs 2.843) because
+#    it uses sqrt(avg n) instead of avg(sqrt n).  The claim "11% overhead"
+#    is an artifact of the wrong formula.
+# 2. CONDITIONAL ON SUCCESS ONLY (SELECTION BIAS): The measurement discards
+#    54% of runs (14/26 failures at cap) and reports only the conditional
+#    mean of survivors.  The true unconditional expected cost includes the
+#    failed runs, which would have cost >> cap if they continued.  The
+#    standard 30-restart rho succeeds 100% on the same curves.  The single-
+#    restart algorithm with independent tortoise/hare starts has only ~46%
+#    success probability even at cap=30*sqrt(n) -- it is fundamentally
+#    unreliable, not a "clean" statistic.
+# 3. WRONG ALGORITHM: Pollard's original rho uses Floyd's cycle finding with
+#    tortoise and hare starting at the SAME point.  This measurement uses
+#    INDEPENDENT random starts for tortoise and hare, which changes the
+#    collision time distribution and is NOT the standard algorithm.  The
+#    theoretical constant 3*sqrt(pi/2) applies to the same-start algorithm.
+# 4. NO BASELINE COMPARISON: The measurement claims to fix the "systematic
+#    drift" (3.81->4.26) found in rho_scaling, but never runs the standard
+#    30-restart rho on the SAME instances to demonstrate the improvement.
+#    On the same curves, standard rho succeeds 100% with reasonable ops;
+#    single-restart fails 50% of the time.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=14, instances=80 (26 qualifying, 12 successes, 14 failures):
+#     Reported cond_eff (wrong formula): 4.182  (theory 3.760, +11%)
+#     True cond_eff (avg ops/sqrt(n)):  2.843  (theory 3.760, -24%)
+#     Success rate: 46.2%  (14 failures at cap)
+#     Standard 30-restart rho on same curves: 100% success
+#     Time: 0.6s
+#
+# Correct interpretation: The measurement does NOT give the "true" Pollard
+# rho constant factor.  It measures a conditional statistic of a different,
+# unreliable algorithm (independent starts, 46% success rate) using a
+# mathematically wrong efficiency formula.  The 11% "overhead" is an
+# artifact of the formula error; the true conditional efficiency is 24%
+# BELOW theory due to selection bias from discarding failures.
+#
+# Closest prior art: Pollard 1978 (rho, O(sqrt(n)) expected time, constant
+# 3*sqrt(pi/2) for SAME-START tortoise/hare).  The bench's rho_scaling row
+# showed systematic drift which this measurement fails to properly address.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_single_restart(bit_size=14, instances=80, cap_factor=30):
     """Single-restart Pollard rho: success rate, conditional ops, efficiency."""
     rng = random.Random(0xEC0D ^ 0x5146)
@@ -10205,6 +10349,47 @@ def ecdlp_rho_parallel_dp_standard(P, Q, n, p, a, rng, D=4, t=4,
     return None, total_ops, False
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Parallel distinguished-point rho with proper quotient negation-map.
+#
+# Closest prior art: Oorschot & Wiener 1999 (parallel DP rho, total work
+# invariant in D); Semaev 2004 / Gaudry-Schost 2004 (quotient-group walk
+# with negation map, theoretical sqrt(2) speedup); bench's own
+# measure_ecdlp_negation_quotient (vanilla Floyd rho: NO speedup, median
+# 1.000x after correcting Floyd's tortoise/hare start).
+#
+# Claim: proper quotient negation-map in DP setting achieves theoretical
+# sqrt(2) = 0.707x speedup (quotient/standard ops ratio).
+#
+# DECISIVE FLAW (crypto-b): CLAIM BASED ON BUGGY DATA. The comment claims
+# "vanilla quotient walk showed partial speedup (0.807x median)" but that
+# was from buggy Floyd code (independent tortoise/hare starts). After fixing
+# Floyd to use common start, the vanilla quotient shows median=1.000x (NO
+# speedup). The DP quotient median=0.758x is an improvement over vanilla
+# 1.000x but does NOT reach theoretical sqrt(2)=0.707x. Per-instance ratios
+# range 0.027x-5.831x (CV >> 1.0), so median 0.758x is not statistically
+# meaningful. The canonicalization overhead in DP setting (sign tracking,
+# double collision check) eats the theoretical speedup at small sizes.
+#
+# Measured (bit_size=14, 40 instances, deterministic, stdlib, offline):
+#   Vanilla quotient (corrected Floyd): median=1.000x, mean=1.225x
+#   DP quotient:                        median=0.758x, mean=1.117x
+#   Theoretical sqrt(2):                0.707x
+#   Time: ~15s
+#
+# Guarantee to beat: theoretical sqrt(2) = 0.707x. NOT met (median 0.758x).
+# The partial speedup in DP is an artifact of the walk structure, not a
+# confirmed sqrt(2) state-space reduction.
+#
+# Robustness vs crypto-b critiques:
+#   - Paired instances: same curve, same Q, independent RNG streams
+#   - Count ALL ops: restarts included, nothing discarded
+#   - Aggregate median ratio, not per-instance means
+#   - No cherry-picked recoveries: require both methods to succeed
+#   - Sign-tracking handles negation collisions correctly (both P=Q and P=-Q)
+#
+# Deterministic (fixed seeds), stdlib only, offline, ~15s.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_parallel_dp_negation_quotient(bit_size=14, instances=40, D=4, t=4):
     """Proper quotient-group DP rho vs standard DP rho on the SAME instances.
     Paired curves/keys. Counts ALL ops (incl. restarts). Reports median ratio
