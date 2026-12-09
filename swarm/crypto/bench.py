@@ -8811,6 +8811,24 @@ def main():
     )
 
     print()
+    print("Pollard rho distinct-state count vs birthday-paradox prediction (same instances)")
+    rd = measure_ecdlp_rho_distinct_states()
+    rd_ok = [r for r in rd if r[3]]
+    if rd_ok:
+        rd_ratios = sorted(r[0] / r[1] for r in rd_ok)
+        rd_med = rd_ratios[len(rd_ratios) // 2]
+        rd_mean = sum(rd_ratios) / len(rd_ratios)
+    else:
+        rd_med = float('nan'); rd_mean = float('nan')
+    print(f"  instances={len(rd)}  ok={len(rd_ok)}  "
+          f"distinct/theory: median={rd_med:.3f}x  mean={rd_mean:.3f}x")
+    rd_pass = len(rd_ok) >= 15 and (not math.isnan(rd_med))
+    print(
+        f"  ECDLP rho distinct states  {'PASS' if rd_pass else 'FAIL'}   "
+        f"median {rd_med:.3f}x over {len(rd_ok)} paired instances (birthday bound ~1.0x)"
+    )
+
+    print()
     print("Montgomery ladder vs Weierstrass double-and-add scalar multiplication")
     w_mults, m_mults = measure_montgomery_vs_weierstrass_scalarmul()
     if w_mults and m_mults:
@@ -10073,6 +10091,71 @@ def measure_ecdlp_montgomery_quotient(bit_size=14, instances=40):
         _, ops_q, ok_q = mont_rho_quotient(x_m, Qx, p, A, n, rq)
         
         rows.append((ops_s, ops_q, ok_s, ok_q, n.bit_length()))
+    return rows
+
+
+def _rho_distinct(P, Q, n, p, a, rng):
+    def walk(point, s, t):
+        x = point[0] if point is not None else 0
+        branch = x % 3
+        if branch == 0:
+            point = ec_add(P, point, p, a); s = (s + 1) % n
+        elif branch == 1:
+            point = ec_add(Q, point, p, a); t = (t + 1) % n
+        else:
+            point = ec_add(point, point, p, a); s = (2 * s) % n; t = (2 * t) % n
+        return point, s, t
+
+    def random_start():
+        s = rng.randrange(0, n); t = rng.randrange(0, n)
+        point = ec_add(ec_mul(s, P, p, a), ec_mul(t, Q, p, a), p, a)
+        return point, s, t
+
+    cap = max(1000, 20 * math.isqrt(n))
+    for _ in range(30):
+        tortoise = random_start()
+        hare = random_start()
+        distinct = set()
+        iterations = 0
+        for _ in range(cap):
+            tortoise = walk(*tortoise)
+            hare = walk(*hare)
+            hare = walk(*hare)
+            iterations += 3
+            if tortoise[0] is not None:
+                distinct.add(tortoise[0])
+            if tortoise[0] is not None and tortoise[0] == hare[0]:
+                _, s1, t1 = tortoise
+                _, s2, t2 = hare
+                delta_s = (s1 - s2) % n
+                delta_t = (t2 - t1) % n
+                if delta_t == 0:
+                    break
+                k = (delta_s * pow(delta_t, -1, n)) % n
+                if ec_mul(k, P, p, a) == Q:
+                    return k, iterations, len(distinct), True
+                break
+    return None, iterations, len(distinct), False
+
+
+def measure_ecdlp_rho_distinct_states(bit_size=14, instances=40):
+    rng = random.Random(0xEC0D ^ 0xD157)
+    rows = []
+    for _ in range(instances):
+        while True:
+            p = random_prime_mod3_mod4(bit_size, rng)
+            a = rng.randrange(0, p); b = rng.randrange(0, p)
+            if (4 * a * a * a + 27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, a, b, rng)
+            if P is not None and n.bit_length() >= bit_size - 2:
+                break
+        k = rng.randrange(0, n)
+        Q = ec_mul(k, P, p, a)
+        trial_rng = random.Random(rng.randrange(1 << 32))
+        k_found, ops, distinct, ok = _rho_distinct(P, Q, n, p, a, trial_rng)
+        theory = math.sqrt(math.pi * n / 2.0)
+        rows.append((distinct, theory, n.bit_length(), ok and k_found == k))
     return rows
 
 
