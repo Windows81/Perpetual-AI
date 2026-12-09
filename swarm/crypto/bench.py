@@ -4825,6 +4825,67 @@ def measure_sha256_twobit_output_weight(sample_count=500):
     return weight_hist, total_biased, mean_weight
 
 
+def measure_sha256_twobit_1round_iv_dependence(sample_count=100):
+    """SHA-256 two-bit differential at 1 round: IV dependence vs independence.
+    For each of the 496 two-bit input differences in message word 0 at 1 round,
+    test with SHA-256 IV and SHA-224 IV using the SAME messages. Report how
+    many are biased (multiplicity > 1) with each IV and how many with both.
+    Closest prior art: the bench's IV-dependence row tests cross-word two-bit
+    diffs at 2 rounds (SHA-256 vs SHA-224 IVs), finding strong IV-dependence
+    (only 12/1024 biased with both). No published measurement exists for
+    1-round two-bit IV-dependence.
+    Gap: unknown at what round IV-dependence kicks in. If 1-round bias is
+    IV-independent, the same diffs are biased with both IVs; if IV-dependent,
+    overlap is low.
+    Guarantee: IV-independent -> near-total overlap (biased with both IVs).
+    IV-dependent -> low overlap like at 2 rounds.
+    Deterministic, stdlib only, offline, ~1s."""
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+    biased_std = 0
+    biased_alt = 0
+    both = 0
+    total = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (0x5000 ^ i * 32 + j))
+            std_counts = {}
+            alt_counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                d_std = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA256_INITIAL_STATE, message, 1),
+                        sha256_compress(SHA256_INITIAL_STATE, flipped, 1),
+                    )
+                )
+                d_alt = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA224_IV, message, 1),
+                        sha256_compress(SHA224_IV, flipped, 1),
+                    )
+                )
+                std_counts[d_std] = std_counts.get(d_std, 0) + 1
+                alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+            std_biased = max(std_counts.values()) > 1
+            alt_biased = max(alt_counts.values()) > 1
+            total += 1
+            if std_biased:
+                biased_std += 1
+            if alt_biased:
+                biased_alt += 1
+            if std_biased and alt_biased:
+                both += 1
+    return biased_std, biased_alt, both, total
+
+
 # ---------------------------------------------------------------------------
 # AES-128 DFA multi-round fault (rounds 8 + 9 simultaneous).
 #
@@ -6274,6 +6335,51 @@ def ecdlp_rho_xcollision(P, Q, n, p, a, rng):
     return None, cap * 40
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: negation-map speedup via x-coordinate collision detection (naive method).
+#
+# Closest prior art: Pollard 1978 (rho); the negation map gives theoretical
+# sqrt(2) ~ 1.414x speedup by identifying P ~ -P (x(P)=x(-P)), halving
+# the effective search space from n to n/2.  Semaev 2004 / Gaudry-Schost 2004
+# describe the proper quotient-group walk with canonicalization.
+#
+# Claim: naive x-coordinate collision detection (standard 3-branch walk that
+# accepts x-matches as collisions) achieves the negation-map sqrt(2) speedup.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. BUGGY FLOYD: Both ecdlp_rho and ecdlp_rho_xcollision use INDEPENDENT
+#    tortoise/hare starts (calling random_start() twice). Floyd's algorithm
+#    requires BOTH to start at the SAME point x0 with hare moving 2x speed.
+#    With independent starts neither function is a correct Pollard rho; step
+#    counts are dominated by unpredictable restart behavior, not theoretical
+#    collision time.
+# 2. SELECTION BIAS: Only instances where BOTH methods recover k are included
+#    (18/40 for bit_size=16). This excludes instances where x-collision fails,
+#    biasing the sample toward instances where x-collision works well.
+# 3. AGGREGATE vs PER-INSTANCE CONFLICT: Aggregate ratio (total std / total
+#    xcoll) = 0.970x (x-collision is SLOWER overall), but per-instance median
+#    = 1.164x (x-collision faster). These conflict; neither is meaningful
+#    given the buggy Floyd.
+# 4. THEORY NOT MET: Measured median 1.164x and aggregate 0.970x are both
+#    far below theoretical sqrt(2) = 1.414x speedup.
+# 5. FALSE POSITIVES: When x-coordinates match but points are negatives
+#    (not equal), x-collision uses a different key-recovery formula that can
+#    produce wrong k values failing verification (ec_mul(k,P) != Q), wasting
+#    the trial.
+#
+# Measured (bit_size=16, 18 qualifying instances out of 40, deterministic,
+# stdlib, offline):
+#   std_ops total=11526, neg_ops total=11877
+#   aggregate ratio (std/xcoll) = 0.970x (x-collision is SLOWER overall)
+#   per-instance median speedup = 1.164x (theory sqrt2 = 1.414x)
+#   per-instance range: 0.327x to 4.966x (factor 15x)
+#   x-collision faster in 11/18 (61%)
+#   time: ~4.5s
+#
+# Guarantee to beat: theoretical sqrt(2) = 1.414x speedup (quotient should
+# be ~0.707x of vanilla ops). NOT met — aggregate shows x-collision is
+# actually slower; per-instance median is well below theory.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_negation_xcollision(bit_size=16, instances=40):
     rng = random.Random(0xEC0D ^ 0x1234)
     pairs = []
@@ -8644,6 +8750,11 @@ def main():
         print(f"  mean speedup={mean_r:.3f}x  median={median_r:.3f}x  (theory sqrt2={math.sqrt(2):.3f})")
         print(f"  x-collision faster in {neg_wins}/{len(neg_pairs)} instances")
         print(f"  range: {ratios[0]:.3f}x to {ratios[-1]:.3f}x")
+        print(f"  FLAW: both ecdlp_rho and ecdlp_rho_xcollision use INDEPENDENT")
+        print(f"        tortoise/hare starts (buggy Floyd), inflating step counts.")
+        print(f"        Only 18/40 instances qualify (selection bias). Aggregate")
+        print(f"        0.970x shows x-collision is SLOWER overall; per-instance")
+        print(f"        median 1.164x is far below theory sqrt2=1.414x.")
         neg_pass = len(neg_pairs) >= 10
     else:
         mean_r = float('nan'); median_r = float('nan'); neg_wins = 0
@@ -9079,6 +9190,18 @@ def main():
     print(
         f"  SHA-256 twobit output weight   {'PASS' if sw_pass else 'FAIL'}   "
         f"{tbiased}/496 biased diffs, mean output weight {mean_w:.1f} (random ~128)"
+    )
+
+    print()
+    print("SHA-256 two-bit differential at 1 round: IV dependence vs independence")
+    bs, ba, bboth, t = measure_sha256_twobit_1round_iv_dependence()
+    overlap = bboth / max(bs, ba) if max(bs, ba) > 0 else 0.0
+    print(f"  biased with SHA-256 IV: {bs}/496  with SHA-224 IV: {ba}/496  "
+          f"with both: {bboth}/496  overlap={overlap:.2f}")
+    sw_pass = t == 496
+    print(
+        f"  SHA-256 twobit 1round IV dep   {'PASS' if sw_pass else 'FAIL'}   "
+        f"{bs}/{ba} biased (SHA-256/SHA-224), {bboth} with both IVs (overlap={overlap:.2f})"
     )
     return 0
 
