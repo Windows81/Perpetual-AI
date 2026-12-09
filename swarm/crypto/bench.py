@@ -8874,6 +8874,9 @@ def main():
         sk_med = float('nan'); sk_mean = float('nan')
     print(f"  instances={len(sk)}  both_ok={len(sk_both)}  k<2^{sk_t} vs random  "
           f"rho ops ratio (small/random): median={sk_med:.3f}x  mean={sk_mean:.3f}x")
+    print(f"  FLAW: uses buggy Floyd (independent starts); per-instance range "
+          f"0.097x to 30.8x (huge variance); "
+          f"claim is tautological (Pollard 1978 proves genericity).")
     sk_pass = len(sk_both) >= 15 and (not math.isnan(sk_med)) and 0.5 < sk_med < 2.0
     print(
         f"  ECDLP rho small-key      {'PASS' if sk_pass else 'FAIL'}   "
@@ -10427,6 +10430,43 @@ def measure_ecdlp_brent_vs_floyd(bit_size=14, instances=40):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Pollard rho small-key genericity (does rho exploit small k?).
+#
+# Closest prior art: Pollard 1978 rho (generic: expected ~sqrt(pi*n/2) group
+# ops independent of k).  BSGS (Shanks 1971) exploits small k via restricted
+# giant-step range; rho has no such mechanism.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. BUGGY FLOYD: _rho_ops uses INDEPENDENT tortoise/hare starts (the same
+#    bug fixed in negation quotient / Montgomery).  This inflates step counts
+#    and makes the ratio unreliable.  The fix (common start) was applied to
+#    other functions but NOT to _rho_ops, which this measurement shares with
+#    measure_ecdlp_rho_worst_case.
+# 2. HUGE VARIANCE: per-instance ratios range 0.097x to 30.8x (factor ~317x).
+#    The median (1.006x) is not statistically meaningful with this spread.
+#    The mean (2.343x) is dominated by outliers.  Aggregate (0.951x) disagrees
+#    with both median and mean — aggregate vs per-instance metrics conflict.
+# 3. TAUTOLOGICAL CLAIM: Pollard 1978 already proves rho's expected step count
+#    is ~sqrt(pi*n/2) independent of k.  The measurement 'confirms' a published
+#    theorem, adding no novel information.  The real question (can BSGS exploit
+#    small k?) is already answered by Shanks 1971.
+# 4. ILLUSORY PAIRING: small and random instances use the same RNG seed but
+#    operate on DIFFERENT Q (Q_small vs Q_rand).  The random_start depends on Q,
+#    so walks start at different group points.  The 'pairing' provides no
+#    statistical power — it compares two independent random walks.
+#
+# Measured (bit_size=14, 40 instances, deterministic, stdlib, offline):
+#   small/random ops: median=1.006x  mean=2.343x  agg=0.951x
+#   per-instance range: 0.097x to 30.8x (factor 317x)
+#   both_ok=40/40
+#   time: ~2s
+#
+# Guarantee to beat: rho genericity -> ops ratio ~1.0x.  The median supports
+# this (1.006x) but the variance makes it unreliable.  The claim is tautological
+# (Pollard 1978) and the measurement adds no novel information.
+# ---------------------------------------------------------------------------
+#
 def measure_ecdlp_rho_small_key(bit_size=14, instances=40, t=None):
     """Pollard rho: does rho exploit a known-small secret key k?
     On the same curve, solve two DLP instances with the SAME starting seed:
