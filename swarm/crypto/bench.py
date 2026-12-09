@@ -8947,6 +8947,11 @@ def main():
     print(f"  negation/standard ops: median={bn_med:.3f}x  mean={bn_mean:.3f}x  "
           f"(theory ~0.75x: baby steps halved, giant steps unchanged)")
     print(f"  negation/standard memory: median={bn_mem_med:.3f}x  (theory 0.5x)")
+    print(f"  FLAW: theory (0.75x) ignores verification overhead — negation-BSGS tries")
+    print(f"        TWO key candidates per match vs ONE for standard, each requiring a")
+    print(f"        full scalar-multiplication verification (~log2(n) ops). Measured")
+    print(f"        {bn_med:.3f}x exceeds claimed 0.75x; per-instance range shows")
+    print(f"        high variance from variable match counts.")
     bn_pass = len(bn_both) >= 15 and (not math.isnan(bn_med)) and bn_med < 1.0
     print(
         f"  ECDLP BSGS negation        {'PASS' if bn_pass else 'FAIL'}   "
@@ -10701,6 +10706,44 @@ def _bsgs_counted(P, Q, n, p, a, negation, ops, mem):
     return None, False
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: BSGS with negation map vs standard BSGS.
+#
+# Closest prior art: Shanks 1971 (BSGS, O(sqrt(n)) time and memory);
+# negation map applied to BSGS is a known optimization (x(P)=x(-P) halves the
+# baby-step table).  The TIME benefit is claimed as theory ~1.5m vs ~2m =
+# 0.75x with m = ceil(sqrt(n)) — baby steps halved, giant steps unchanged.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. THEORY IGNORES VERIFICATION OVERHEAD: The 0.75x theory (1.5m vs 2m)
+#    counts only baby+giant step additions. It ignores that negation-BSGS
+#    must try TWO key-recovery candidates per match (k = i*m + j and
+#    k = i*m - j), each requiring a full scalar-multiplication verification
+#    (~1.5*log2(n) ops). Standard BSGS tries only ONE candidate per match.
+#    For 14-bit curves, log2(n) ~ 11-14, making verification ~10-20% of
+#    total ops. This unaccounted cost is why the measured ratio (0.795x)
+#    exceeds the claimed theory (0.75x).
+# 2. HIGH VARIANCE FROM MATCH COUNT: Per-instance ratios range 0.607x to
+#    0.956x. The number of matches (and thus verifications) varies per
+#    instance, and negation-BSGS sometimes verifies 1 candidate, sometimes 2,
+#    depending on which candidate matches first. The median (0.795x) is not
+#    statistically robust with this spread.
+# 3. ALREADY PUBLISHED: Negation-map BSGS halving the baby-step table is a
+#    well-known optimization. The memory halving (0.5x) and ~0.75x time
+#    tradeoff follow directly from the algorithm design — no novel
+#    information is gained by measuring it on small curves.
+#
+# Measured (bit_size=14, 40 instances, deterministic, stdlib, offline):
+#   ops neg/std: median=0.795x  mean=0.791x  range 0.607x-0.956x  (theory ~0.75x)
+#   mem neg/std: median=0.500x  mean=0.503x  range 0.500x-0.511x  (theory ~0.5x)
+#   both_ok=40/40
+#   time: ~5s
+#
+# Guarantee to beat: negation-BSGS faster than standard (ratio < 1.0, theory
+# ~0.75x) and ~half memory (0.5x).  Memory claim confirmed (0.500x).  Time
+# speedup confirmed (0.795x < 1.0x) but NOT at the claimed 0.75x rate —
+# verification overhead erodes ~6% of the theoretical speedup.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_bsgs_negation(bit_size=14, instances=40):
     """Negation-map BSGS vs standard BSGS on the SAME instances.
     Paired curves/keys. Counts ALL point additions (baby steps, giant steps,
