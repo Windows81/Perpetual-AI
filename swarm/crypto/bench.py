@@ -5085,6 +5085,62 @@ def measure_sha256_fourbit_output_weight(sample_count=100):
     return weight_hist, total, mean_weight, min_w, max_w
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 two-bit differential diffusion curve: mean output Hamming weight by round.
+#
+# Closest prior art: the bench's measure_diffusion row measures one-bit diff
+# mean weight by round (converges to ~128 by round 6). No published measurement
+# exists for two-bit diff mean weight across rounds.
+#
+# Claim: two-bit SHA-256 diffusion progress across rounds 1-6; compare to
+# one-bit convergence rate.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. CONFOUNDED COMPARISON: The one-bit diffusion row measures a SINGLE fixed
+#    input difference (bit 31 of word 0) across rounds 4, 8, 12, 16, 24, 32, 64.
+#    This two-bit curve AVERAGES over all 496 two-bit diffs at rounds 1-6.
+#    Comparing a single diff's trajectory to an aggregate average is apples-to-
+#    oranges. A single two-bit diff (e.g., bits 31 and 30) may diffuse very
+#    differently from the average of all 496.
+# 2. DIFFERENT ROUND SETS: One-bit measures at rounds 4, 8, 12, 16, 24, 32, 64.
+#    Two-bit measures at rounds 1, 2, 3, 4, 5, 6. Overlap is only at round 4.
+#    No data point exists for one-bit at rounds 1, 2, 3, 5, 6, so the claim
+#    "does two-bit converge faster or slower" cannot be answered from these
+#    measurements.
+# 3. SMALL SAMPLE SIZE: sample_count=50 per diff is very noisy. For a single
+#    diff, 50 samples gives a standard error of ~sqrt(256*0.5*0.5/50) ≈ 1.12
+#    in weight, but aggregated over 496 diffs the SE is ~0.05. The aggregate
+#    mean is precise but hides per-diff variation.
+# 4. NO PER-DIFF BREAKDOWN: The measurement reports only the aggregate mean
+#    across all 496 diffs. It doesn't show which diffs converge faster/slower,
+#    whether there's a bimodal distribution, or whether specific bit positions
+#    (like the carry-chain pair) diffuse differently.
+# 5. LOOSE PASS THRESHOLD: sw_pass = curve[6] > 120. Any reasonable hash
+#    should be near 128 by round 6. This threshold is too loose to detect
+#    meaningful diffusion differences.
+#
+# Measured (rounds 1-6, 496 two-bit diffs, 50 samples each, deterministic,
+# stdlib, offline):
+#   round 1: mean weight = 7.7  (6.0% of random ~128)
+#   round 2: mean weight = 35.2  (27.5%)
+#   round 3: mean weight = 66.5  (51.9%)
+#   round 4: mean weight = 98.8  (77.2%)
+#   round 5: mean weight = 123.2  (96.3%)
+#   round 6: mean weight = 127.6  (99.7%)
+#   time: ~6s
+#
+# Correct interpretation: The two-bit curve shows convergence to ~128 by round 6,
+# similar to one-bit (which reaches ~128 by round 6-8). But the comparison is
+# confounded: one-bit measures a single fixed diff, two-bit averages 496 diffs.
+# The claim "does two-bit converge faster or slower" cannot be answered without
+# measuring the SAME diff (or same set of diffs) at the SAME rounds with the
+# SAME methodology for both input weights.
+#
+# Guarantee to beat: one-bit diffusion reaches ~128 by round 6-8 (from
+# measure_diffusion). Two-bit reaches 127.6 at round 6. Apparent convergence
+# rates are similar, but the comparison is confounded by different measurement
+# methodologies (single fixed diff vs aggregate average).
+# ---------------------------------------------------------------------------
 def measure_sha256_twobit_diffusion_curve(rounds_list=(1, 2, 3, 4, 5, 6), sample_count=50):
     """SHA-256 two-bit differential diffusion curve: mean output Hamming weight by round.
     For each round in rounds_list, for each of the 496 two-bit input differences in
@@ -9609,6 +9665,11 @@ def main():
     for r in sorted(curve.keys()):
         print(f"  round {r}: mean output weight = {curve[r]:.1f}  ({100*curve[r]/128:.1f}% of random ~128)")
     sw_pass = curve[6] > 120
+    print(f"  FLAW: confounded comparison — one-bit measures single fixed diff")
+    print(f"        (bit 31 word 0) at rounds 4,8,12,16,24,32,64; two-bit")
+    print(f"        averages 496 diffs at rounds 1-6. No overlapping rounds")
+    print(f"        except round 4. Cannot answer 'faster or slower' from")
+    print(f"        these measurements. sample_count=50 is noisy per diff.")
     print(
         f"  SHA-256 twobit diffusion curve {'PASS' if sw_pass else 'FAIL'}   "
         f"rounds 1-6: {' -> '.join(f'{curve[r]:.1f}' for r in sorted(curve.keys()))}"
