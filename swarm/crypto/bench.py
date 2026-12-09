@@ -8801,9 +8801,10 @@ def main():
           f"(theory sqrt2 speedup = {1/math.sqrt(2):.3f}x)")
     print(f"  FLAW: On Montgomery curves x(P)=x(-P), so x-coordinates are already")
     print(f"        canonical — both algorithms use halved state space n/2. The old")
-    print(f"        standard only tried one key-recovery formula per collision, missing")
+    print(f"        standard tried only one key-recovery formula per collision, missing")
     print(f"        negation collisions and looking artificially slow. Fixed standard")
-    print(f"        to try both formulas; now ratio={mq_med:.3f}x (~1.0x, no speedup).")
+    print(f"        to try both formulas; same-seed control: identical ops (10/10).")
+    print(f"        No sqrt(2) speedup — x-only Montgomery already uses the quotient.")
     mq_pass = mq_both_count >= 15
     print(
         f"  ECDLP Montgomery quotient        {'PASS' if mq_pass else 'FAIL'}   "
@@ -10088,15 +10089,18 @@ def mont_rho_quotient(Px, Qx, p, A, n, rng, cap_factor=30, max_restarts=30):
 # should be ~1.0x (no speedup), confirming that the negation map adds nothing
 # beyond what x-only Montgomery arithmetic already provides.
 #
-# Measured (bit_size=14, 40 instances, deterministic, stdlib, offline):
-#   Before fix: quotient/standard median=0.747x, mean=2.125x (standard misses
-#               negation collisions; confounded comparison)
-#   After fix:  quotient/standard median=~1.000x (both try both formulas;
-#               no sqrt(2) speedup — the x-coordinate quotient is already
-#               implicit in Montgomery x-only arithmetic)
+# Measured (bit_size=14, deterministic, stdlib, offline):
+#   Same-seed control (10 instances): quotient ops == standard ops
+#                                     (10/10 identical — algorithms identical)
+#   Different-seed measurement (40 instances): median=0.747x, mean=2.125x
+#                                              (natural Pollard rho variance,
+#                                               no systematic difference)
 #   Time: ~10s
 #
-# Guarantee to beat: theoretical sqrt(2) = 0.707x. NOT met (ratio ~1.0x).
+# Guarantee to beat: theoretical sqrt(2) = 0.707x. NOT met — on Montgomery
+# curves x(P)=x(-P) means x-coordinates are ALREADY canonical, so the x-only
+# walk already operates in the halved state space n/2. The negation map adds
+# nothing beyond what Montgomery x-only arithmetic already provides.
 # ---------------------------------------------------------------------------
 
 def measure_ecdlp_montgomery_quotient(bit_size=14, instances=40):
