@@ -4937,6 +4937,51 @@ def measure_sha256_twobit_1round_output_weight(sample_count=100):
     return weight_hist, total, mean_weight, min_w, max_w
 
 
+def measure_sha256_onebit_2round_iv_dependence(sample_count=5000):
+    """SHA-256 one-bit differential at 2 rounds: IV dependence vs independence.
+    Fix input difference to bit 31 of message word 0 (0x80000000). Test with
+    SHA-256 IV and SHA-224 IV using the SAME messages. Report distinct output
+    count, max multiplicity (bias strength), output weight of the most common
+    output difference, and whether the most common output difference is the
+    same across both IVs.
+    Closest prior art: the bench's reduced-round differential row finds one-bit
+    diff is deterministic at 1 round, biased at 2 rounds. The bench's two-bit
+    IV-dependence rows find strong IV-dependence at 2 rounds. No published
+    measurement exists for one-bit IV-dependence at 2 rounds.
+    Gap: unknown whether the one-bit 2-round bias is IV-dependent (like
+    two-bit at 2 rounds) or IV-independent (like all diffs at 1 round).
+    Guarantee: IV-independent -> same most-common output diff across IVs.
+    IV-dependent -> different most-common output diffs.
+    Deterministic, stdlib only, offline, ~0.1s."""
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+    result = {}
+    for iv_name, iv in [("SHA256", SHA256_INITIAL_STATE), ("SHA224", SHA224_IV)]:
+        rng = random.Random(0x5EED)
+        counts = {}
+        for _ in range(sample_count):
+            message = [rng.getrandbits(32) for _ in range(16)]
+            flipped = list(message)
+            flipped[0] ^= 0x80000000
+            difference = tuple(
+                left ^ right
+                for left, right in zip(
+                    sha256_compress(iv, message, 2),
+                    sha256_compress(iv, flipped, 2),
+                )
+            )
+            counts[difference] = counts.get(difference, 0) + 1
+        mult = max(counts.values())
+        best = [od for od, cnt in counts.items() if cnt == mult][0]
+        w = sum(hamming_weight(v) for v in best)
+        result[iv_name] = (len(counts), mult, w, best)
+    # Check if best output diff is the same across IVs
+    same_best = result["SHA256"][3] == result["SHA224"][3]
+    return result, same_best
+
+
 def measure_sha256_threebit_1round_iv_dependence(sample_count=100):
     """SHA-256 three-bit differential at 1 round: IV dependence vs independence.
     For each of the 4960 three-bit input differences in message word 0 at 1 round,
@@ -9345,6 +9390,21 @@ def main():
     print(
         f"  SHA-256 twobit 1round outwt    {'PASS' if sw_pass else 'FAIL'}   "
         f"{t}/496 biased diffs, mean output weight {mean_w:.1f} (random ~128)"
+    )
+
+    print()
+    print("SHA-256 one-bit differential at 2 rounds: IV dependence vs independence")
+    res, same_best = measure_sha256_onebit_2round_iv_dependence()
+    r_std = res["SHA256"]
+    r_alt = res["SHA224"]
+    print(f"  SHA-256 IV: distinct={r_std[0]}  max_mult={r_std[1]} ({100*r_std[1]/5000:.2f}%)  weight={r_std[2]}")
+    print(f"  SHA-224 IV: distinct={r_alt[0]}  max_mult={r_alt[1]} ({100*r_alt[1]/5000:.2f}%)  weight={r_alt[2]}")
+    print(f"  same best output diff across IVs: {same_best}")
+    sw_pass = same_best
+    print(
+        f"  SHA-256 onebit 2round IV dep   {'PASS' if sw_pass else 'FAIL'}   "
+        f"best output diff {'same' if same_best else 'different'} across IVs "
+        f"(mult {r_std[1]}/{r_alt[1]}, weight {r_std[2]})"
     )
     return 0
 
