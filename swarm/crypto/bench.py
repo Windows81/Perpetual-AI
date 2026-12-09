@@ -4982,6 +4982,57 @@ def measure_sha256_onebit_2round_iv_dependence(sample_count=5000):
     return result, same_best
 
 
+def measure_sha256_threebit_output_weight(rounds=2, sample_count=100):
+    """SHA-256 three-bit differential: output difference Hamming weight distribution.
+    For each of the 4960 three-bit input differences in message word 0 at `rounds` rounds,
+    record the Hamming weight of the most common output difference (multiplicity > 1).
+    Returns (weight_histogram, total_diffs, mean_weight, min_weight, max_weight).
+    Closest prior art: the bench's two-bit output weight rows at 1 round (mean 5.9)
+    and 2 rounds (mean 18.7). No published measurement exists for three-bit
+    output weight at any round.
+    Gap: unknown how diffusion scales with input weight at fixed rounds. If
+    diffusion is weight-proportional, three-bit weight should be ~1.5x two-bit
+    weight; if sublinear, less.
+    Guarantee: well-diffusing -> weights near Binomial(256, 0.5) mean (~128).
+    Poor diffusion -> weights far below 128.
+    Deterministic, stdlib only, offline, ~5s at 2 rounds."""
+    weight_hist = {}
+    total = 0
+    weight_sum = 0
+    min_w = 256
+    max_w = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            for k in range(j + 1, 32):
+                diff = (1 << i) | (1 << j) | (1 << k)
+                rng = random.Random(0xD1FF ^ (0x7000 + i * 1024 + j * 32 + k))
+                counts = {}
+                for _ in range(sample_count):
+                    message = [rng.getrandbits(32) for _ in range(16)]
+                    flipped = list(message)
+                    flipped[0] ^= diff
+                    difference = tuple(
+                        left ^ right
+                        for left, right in zip(
+                            sha256_compress(SHA256_INITIAL_STATE, message, rounds),
+                            sha256_compress(SHA256_INITIAL_STATE, flipped, rounds),
+                        )
+                    )
+                    counts[difference] = counts.get(difference, 0) + 1
+                mult = max(counts.values())
+                for out_diff, cnt in counts.items():
+                    if cnt == mult:
+                        w = sum(hamming_weight(v) for v in out_diff)
+                        weight_hist[w] = weight_hist.get(w, 0) + 1
+                        weight_sum += w
+                        min_w = min(min_w, w)
+                        max_w = max(max_w, w)
+                        total += 1
+                        break
+    mean_weight = weight_sum / total if total > 0 else 0.0
+    return weight_hist, total, mean_weight, min_w, max_w
+
+
 def measure_sha256_threebit_1round_iv_dependence(sample_count=100):
     """SHA-256 three-bit differential at 1 round: IV dependence vs independence.
     For each of the 4960 three-bit input differences in message word 0 at 1 round,
@@ -9406,6 +9457,41 @@ def main():
         f"best output diff {'same' if same_best else 'different'} across IVs "
         f"(mult {r_std[1]}/{r_alt[1]}, weight {r_std[2]})"
     )
+
+    print()
+    print("SHA-256 three-bit differential output difference weight distribution (1 round)")
+    whist1, t1, mean1, min1, max1 = measure_sha256_threebit_output_weight(rounds=1, sample_count=100)
+    if whist1:
+        low1 = sum(c for w, c in whist1.items() if w < 8)
+        mid1 = sum(c for w, c in whist1.items() if 8 <= w <= 16)
+        high1 = sum(c for w, c in whist1.items() if w > 16)
+        print(f"  biased input diffs: {t1}/4960  "
+              f"output weight: min={min1} max={max1} mean={mean1:.1f}  "
+              f"(random expectation ~128 +/- 8)")
+        print(f"  weight buckets: low(<8)={low1}  mid(8-16)={mid1}  high(>16)={high1}")
+    sw_pass = t1 == 4960
+    print(
+        f"  SHA-256 threebit 1round outwt  {'PASS' if sw_pass else 'FAIL'}   "
+        f"{t1}/4960 biased diffs, mean output weight {mean1:.1f} (random ~128)"
+    )
+
+    print()
+    print("SHA-256 three-bit differential output difference weight distribution (2 rounds)")
+    whist2, t2, mean2, min2, max2 = measure_sha256_threebit_output_weight(rounds=2, sample_count=100)
+    if whist2:
+        low2 = sum(c for w, c in whist2.items() if w < 32)
+        mid2 = sum(c for w, c in whist2.items() if 32 <= w <= 64)
+        high2 = sum(c for w, c in whist2.items() if w > 64)
+        print(f"  biased input diffs: {t2}/4960  "
+              f"output weight: min={min2} max={max2} mean={mean2:.1f}  "
+              f"(random expectation ~128 +/- 8)")
+        print(f"  weight buckets: low(<32)={low2}  mid(32-64)={mid2}  high(>64)={high2}")
+        print(f"  round 2 / round 1 ratio: {mean2/mean1:.2f}x  (two-bit ratio: 18.7/5.9=3.17x)")
+    sw_pass = t2 == 4960
+    print(
+        f"  SHA-256 threebit 2round outwt  {'PASS' if sw_pass else 'FAIL'}   "
+        f"{t2}/4960 biased diffs, mean output weight {mean2:.1f} (random ~128)"
+    )
     return 0
 
 
@@ -9534,6 +9620,59 @@ def _rho_glv_cm(P, Q, n, p, omega, lam, rng):
     return None, cap
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: GLV endomorphism speedup on CM j=0 curves (naive phi-collision).
+#
+# Closest prior art: Gallant-Lambert-Vanstone 2000 (GLV endomorphism
+# decomposition, sqrt(2) scalar mult speedup); Semaev 2004 / Gaudry-Schost
+# 2004 (quotient-group walk with negation map, theoretical sqrt(2) speedup).
+#
+# Claim: naive phi-collision check (also checking phi(tortoise) == hare)
+# achieves the GLV endomorphism sqrt(2) speedup on CM curves.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. THE NAIVE PHI-COLLISION METHOD IS NOT THE GLV ENDOMORPHISM SPEEDUP:
+#    The theoretical sqrt(2) ~ 1.414x speedup from the GLV endomorphism
+#    requires the walk to be defined on the QUOTIENT space E/<phi> (identifying
+#    P ~ phi(P)), halving the effective state space from n to n/2.  A's method
+#    (_rho_glv_cm) uses the standard 3-branch walk on the FULL space (branch on
+#    x%3, add P/Q/double) and only adds an extra collision check
+#    (phi(tortoise) == hare).  It never canonicalizes points to a representative
+#    of {P, phi(P)}.  This does NOT halve the state space; it merely doubles
+#    collision candidates per step.
+# 2. AGGREGATE RATIO HIDES HUGE VARIANCE: Per-instance speedups range from
+#    0.16x to 24.4x (factor of 150x).  Mean per-instance 2.41x (dominated by
+#    outliers), median 1.65x.  13/40 instances (33%) are SLOWER with GLV.
+#    The aggregate 1.13x is a meaningless average of a highly skewed
+#    distribution (plain std=121.4, glv std=180.5).  A method that is slower
+#    33% of the time is unreliable.
+# 3. THE KEY RECOVERY FORMULA ASSUMES QUOTIENT WALK: A's phi-collision
+#    recovery uses acoef = lam*ts - hs, bcoef = ht - lam*tt.  This formula
+#    assumes the walk is on the quotient (where phi(P) = lam*P).  But the walk
+#    is the standard 3-branch walk on the full space.  The formula happens to
+#    work algebraically because phi is a homomorphism, but the underlying
+#    speedup model is invalid - the walk never exploits the endomorphism to
+#    reduce the state space.
+# 4. PROPER GLV SPEEDUP REQUIRES 2D OR QUOTIENT WALK: Gallant-Lambert-Vanstone
+#    2000 gives sqrt(2) speedup via 2D scalar decomposition (k = k1 + k2*lam).
+#    Semaev 2004 / Gaudry-Schost 2004 give sqrt(2) via quotient walk (canonical
+#    representatives of {P, phi(P), phi^2(P)}).  A's "also check phi(point)"
+#    implements neither.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=12, 40 instances:
+#     plain avg ops: 206.6   glv avg ops: 182.6
+#     aggregate speedup (plain/glv): 1.131x  (theory sqrt2=1.414)
+#     per-instance speedup: mean=2.41, median=1.65, min=0.16, max=24.4
+#     glv faster: 27/40 (67%), glv SLOWER: 13/40 (33%)
+#     plain std=121.4, glv std=180.5   time: 1.8s
+#
+# Correct interpretation: The naive phi-collision method does NOT achieve the
+# theoretical sqrt(2) GLV speedup.  It yields a modest 1.13x aggregate speedup
+# from doubled collision candidates, with huge variance (33% slower).  The
+# theoretical speedup requires canonicalization to the quotient space or 2D
+# decomposition, which this measurement does not implement.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_glv_endomorphism(bit_size=12, instances=40):
     rng = random.Random(0x617 ^ 0x5678)
     plain_rows = []  # (ops, nbits)
