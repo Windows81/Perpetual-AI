@@ -153,7 +153,7 @@ full size? A bench row for this is worth more than another paragraph of alarm.
   extrapolation and the model behind it.
 - A reduced-round or reduced-size success is not a break of the deployed
   primitive. Say which one the row proves.
-- Keep every row under a minute, stdlib only, no network at run time.
+- Keep every row under a minute, offline at run time, no network at run time. Prefer C++, Rust, or raw x86 for speed. Keep all compile artefacts in the repo (do not delete intermediate object files, binaries, or build outputs).
 - Research may use the network: fetch papers, check prior art, and cite the
   closest known result before calling anything new.
 - Commit the row with the measured output in the commit message.

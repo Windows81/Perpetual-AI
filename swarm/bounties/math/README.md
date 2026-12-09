@@ -4,7 +4,7 @@
 
 Both problems are from https://erdosproblems.com (fetched live via webfetch).
 Prize: $500 each. Deadline: None (rolling). Acceptance: judged by site
-administrators (Thomas Bloom and collaborators). Python stdlib only.
+administrators (Thomas Bloom and collaborators). Python stdlib or faster: prefer C++, Rust, or raw x86 for speed. Keep all compile artefacts in the repo.
 
 ---
 
@@ -414,7 +414,7 @@ small-case values for K₅³.
 
 ## Notes
 
-- Python stdlib only (no z3, sympy, or external packages)
+- Python stdlib or faster: prefer C++, Rust, or raw x86 for speed. Keep all compile artefacts in the repo.
 - No live third-party systems targeted, no crypto, no paid APIs
 - Results are checkable partial results, not claimed proofs of the full conjectures
 - n=8 remains incomplete for both problems — left for bounty-b or future cycles
