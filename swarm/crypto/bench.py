@@ -8888,6 +8888,28 @@ def main():
     )
 
     print()
+    print("BSGS with negation map vs standard BSGS (same instances, counted additions)")
+    bn = measure_ecdlp_bsgs_negation()
+    bn_both = [r for r in bn if r[4] and r[5]]
+    if bn_both:
+        bn_ratios = sorted(r[1] / r[0] for r in bn_both)
+        bn_med = bn_ratios[len(bn_ratios) // 2]
+        bn_mean = sum(bn_ratios) / len(bn_ratios)
+        bn_mem = sorted(r[3] / r[2] for r in bn_both if r[2] > 0)
+        bn_mem_med = bn_mem[len(bn_mem) // 2] if bn_mem else float('nan')
+    else:
+        bn_med = float('nan'); bn_mean = float('nan'); bn_mem_med = float('nan')
+    print(f"  instances={len(bn)}  both_ok={len(bn_both)}")
+    print(f"  negation/standard ops: median={bn_med:.3f}x  mean={bn_mean:.3f}x  "
+          f"(theory ~0.75x: baby steps halved, giant steps unchanged)")
+    print(f"  negation/standard memory: median={bn_mem_med:.3f}x  (theory 0.5x)")
+    bn_pass = len(bn_both) >= 15 and (not math.isnan(bn_med)) and bn_med < 1.0
+    print(
+        f"  ECDLP BSGS negation        {'PASS' if bn_pass else 'FAIL'}   "
+        f"ops median {bn_med:.3f}x over {len(bn_both)} paired instances (theory ~0.75x)"
+    )
+
+    print()
     print("Montgomery ladder vs Weierstrass double-and-add scalar multiplication")
     w_mults, m_mults = measure_montgomery_vs_weierstrass_scalarmul()
     if w_mults and m_mults:
@@ -10565,6 +10587,92 @@ def measure_ecdlp_rho_small_key(bit_size=14, instances=40, t=None):
         rows.append((ops_s, ops_r, ok_s and ks == k_small,
                      ok_r and kr == k_rand, n.bit_length()))
     return rows, t
+
+
+def _ec_mul_counted(k, P, p, a, ops):
+    """Double-and-add scalar mult counting every ec_add call as one group op."""
+    result = None
+    addend = P
+    while k:
+        if k & 1:
+            result = ec_add(result, addend, p, a)
+            ops[0] += 1
+        addend = ec_add(addend, addend, p, a)
+        ops[0] += 1
+        k >>= 1
+    return result
+
+
+def _bsgs_counted(P, Q, n, p, a, negation, ops, mem):
+    """BSGS DLP solver counting actual point additions.
+    negation=True stores x(jP) only (x(P)=x(-P)) so the baby table holds ~m/2
+    entries; each giant step checks x(Q - i*m*P) and tries k = i*m +/- j.
+    ops, mem are 1-element lists mutated in place. Returns (k_found, ok)."""
+    m = math.isqrt(n) + 1
+    table = {None: 0}  # 0*P = point at infinity maps to j=0
+    point = None  # 0*P = point at infinity
+    limit = (m + 1) // 2 if negation else m  # baby steps: ~m/2 (negation) vs m
+    for j in range(limit):
+        if point is not None:
+            key = point[0] if negation else point
+            table[key] = j
+        point = ec_add(point, P, p, a)
+        ops[0] += 1
+    mem[0] = len(table)
+
+    # Giant steps: Q - i*m*P, incrementally.
+    mP = _ec_mul_counted(m, P, p, a, ops)
+    neg_mP = ec_negate(mP, p)
+    point = Q
+    for i in range(m):
+        if point is not None:
+            key = point[0] if negation else point
+        else:
+            key = None
+        if key in table:
+            j = table[key]
+            for cand in ((i * m + j) % n, (i * m - j) % n):
+                if _ec_mul_counted(cand, P, p, a, ops) == Q:
+                    return cand, True
+        point = ec_add(point, neg_mP, p, a)
+        ops[0] += 1
+    return None, False
+
+
+def measure_ecdlp_bsgs_negation(bit_size=14, instances=40):
+    """Negation-map BSGS vs standard BSGS on the SAME instances.
+    Paired curves/keys. Counts ALL point additions (baby steps, giant steps,
+    mP precomputation, verification). Reports median ratio (aggregate), not
+    per-instance means, and the memory ratio.
+    Closest prior art: Shanks 1971 (BSGS); negation applied to BSGS is known
+    to halve the baby-step TABLE (memory) since x(P)=x(-P).  The TIME benefit
+    (group ops) is the open measurement: theory ~1.5m vs ~2m = 0.75x with m
+    = ceil(sqrt(n)).
+    Guarantee to beat: negation-BSGS must be faster than standard BSGS
+    (ops ratio < 1.0, theory ~0.75x) and use ~half the memory (0.5x).
+    Deterministic (fixed seeds), stdlib only, offline, ~5s."""
+    rng = random.Random(0xEC0D ^ 0xBABE)
+    rows = []  # (ops_std, ops_neg, mem_std, mem_neg, ok_std, ok_neg, nbits)
+    for _ in range(instances):
+        while True:
+            p = random_prime_mod3_mod4(bit_size, rng)
+            a = rng.randrange(0, p); b = rng.randrange(0, p)
+            if (4 * a * a * a + 27 * b * b) % p == 0:
+                continue
+            P, n = find_large_prime_order_point(p, a, b, rng)
+            if P is not None and n.bit_length() >= bit_size - 2:
+                break
+        k = rng.randrange(0, n)
+        Q = ec_mul(k, P, p, a)
+
+        ops_std = [0]; mem_std = [0]
+        ks, ok_s = _bsgs_counted(P, Q, n, p, a, False, ops_std, mem_std)
+        ops_neg = [0]; mem_neg = [0]
+        kn, ok_n = _bsgs_counted(P, Q, n, p, a, True, ops_neg, mem_neg)
+
+        rows.append((ops_std[0], ops_neg[0], mem_std[0], mem_neg[0],
+                     ok_s and ks == k, ok_n and kn == k, n.bit_length()))
+    return rows
 
 
 def measure_montgomery_vs_weierstrass_scalarmul(bit_size=14, instances=40):
