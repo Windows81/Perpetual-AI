@@ -4886,6 +4886,65 @@ def measure_sha256_twobit_1round_iv_dependence(sample_count=100):
     return biased_std, biased_alt, both, total
 
 
+def measure_sha256_threebit_1round_iv_dependence(sample_count=100):
+    """SHA-256 three-bit differential at 1 round: IV dependence vs independence.
+    For each of the 4960 three-bit input differences in message word 0 at 1 round,
+    test with SHA-256 IV and SHA-224 IV using the SAME messages. Report how
+    many are biased (multiplicity > 1) with each IV and how many with both.
+    Closest prior art: the bench's two-bit 1-round IV-dependence row found
+    100% IV-independence (496/496 biased with both IVs). No published
+    measurement exists for three-bit IV-dependence at 1 round.
+    Gap: unknown whether IV-independence at 1 round extends to higher-weight
+    (three-bit) differentials, or is specific to two-bit.
+    Guarantee: IV-independent -> near-total overlap (biased with both IVs).
+    IV-dependent -> low overlap.
+    Deterministic, stdlib only, offline, ~5s."""
+    import itertools
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+    biased_std = 0
+    biased_alt = 0
+    both = 0
+    total = 0
+    for combo in itertools.combinations(range(32), 3):
+        diff = (1 << combo[0]) | (1 << combo[1]) | (1 << combo[2])
+        rng = random.Random(0xD1FF ^ (0x6000 + combo[0] * 1024 + combo[1] * 32 + combo[2]))
+        std_counts = {}
+        alt_counts = {}
+        for _ in range(sample_count):
+            message = [rng.getrandbits(32) for _ in range(16)]
+            flipped = list(message)
+            flipped[0] ^= diff
+            d_std = tuple(
+                left ^ right
+                for left, right in zip(
+                    sha256_compress(SHA256_INITIAL_STATE, message, 1),
+                    sha256_compress(SHA256_INITIAL_STATE, flipped, 1),
+                )
+            )
+            d_alt = tuple(
+                left ^ right
+                for left, right in zip(
+                    sha256_compress(SHA224_IV, message, 1),
+                    sha256_compress(SHA224_IV, flipped, 1),
+                )
+            )
+            std_counts[d_std] = std_counts.get(d_std, 0) + 1
+            alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+        std_biased = max(std_counts.values()) > 1
+        alt_biased = max(alt_counts.values()) > 1
+        total += 1
+        if std_biased:
+            biased_std += 1
+        if alt_biased:
+            biased_alt += 1
+        if std_biased and alt_biased:
+            both += 1
+    return biased_std, biased_alt, both, total
+
+
 # ---------------------------------------------------------------------------
 # AES-128 DFA multi-round fault (rounds 8 + 9 simultaneous).
 #
@@ -9202,6 +9261,18 @@ def main():
     print(
         f"  SHA-256 twobit 1round IV dep   {'PASS' if sw_pass else 'FAIL'}   "
         f"{bs}/{ba} biased (SHA-256/SHA-224), {bboth} with both IVs (overlap={overlap:.2f})"
+    )
+
+    print()
+    print("SHA-256 three-bit differential at 1 round: IV dependence vs independence")
+    bs3, ba3, bboth3, t3 = measure_sha256_threebit_1round_iv_dependence()
+    overlap3 = bboth3 / max(bs3, ba3) if max(bs3, ba3) > 0 else 0.0
+    print(f"  biased with SHA-256 IV: {bs3}/{t3}  with SHA-224 IV: {ba3}/{t3}  "
+          f"with both: {bboth3}/{t3}  overlap={overlap3:.2f}")
+    sw_pass = t3 == 4960
+    print(
+        f"  SHA-256 threebit 1round IV dep {'PASS' if sw_pass else 'FAIL'}   "
+        f"{bs3}/{ba3} biased (SHA-256/SHA-224), {bboth3} with both IVs (overlap={overlap3:.2f})"
     )
     return 0
 
