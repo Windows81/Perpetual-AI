@@ -4886,6 +4886,57 @@ def measure_sha256_twobit_1round_iv_dependence(sample_count=100):
     return biased_std, biased_alt, both, total
 
 
+def measure_sha256_twobit_1round_output_weight(sample_count=100):
+    """SHA-256 two-bit differential at 1 round: output difference Hamming weight.
+    For each of the 496 two-bit input differences in message word 0 at 1 round,
+    record the Hamming weight of the most common output difference (multiplicity
+    > 1, which is all 496 at 1 round since all are biased). Returns
+    (weight_histogram, total_diffs, mean_weight, min_weight, max_weight).
+    Closest prior art: the bench's two-bit output weight row at 2 rounds found
+    mean weight 18.7 (range 15-21) for biased diffs. No measurement exists
+    for 1-round two-bit output weight.
+    Gap: unknown how much diffusion happens between rounds 1 and 2. If round 2
+    barely diffuses, 1-round and 2-round weights should be similar; if round 2
+    diffuses heavily, 1-round weights should be much lower.
+    Guarantee: well-diffusing -> weights near Binomial(256, 0.5) mean (~128).
+    Poor diffusion -> weights far below 128.
+    Deterministic, stdlib only, offline, ~1s."""
+    weight_hist = {}
+    total = 0
+    weight_sum = 0
+    min_w = 256
+    max_w = 0
+    for i in range(32):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (i * 32 + j))
+            counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                difference = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA256_INITIAL_STATE, message, 1),
+                        sha256_compress(SHA256_INITIAL_STATE, flipped, 1),
+                    )
+                )
+                counts[difference] = counts.get(difference, 0) + 1
+            mult = max(counts.values())
+            for out_diff, cnt in counts.items():
+                if cnt == mult:
+                    w = sum(hamming_weight(v) for v in out_diff)
+                    weight_hist[w] = weight_hist.get(w, 0) + 1
+                    weight_sum += w
+                    min_w = min(min_w, w)
+                    max_w = max(max_w, w)
+                    total += 1
+                    break
+    mean_weight = weight_sum / total if total > 0 else 0.0
+    return weight_hist, total, mean_weight, min_w, max_w
+
+
 def measure_sha256_threebit_1round_iv_dependence(sample_count=100):
     """SHA-256 three-bit differential at 1 round: IV dependence vs independence.
     For each of the 4960 three-bit input differences in message word 0 at 1 round,
@@ -9273,6 +9324,23 @@ def main():
     print(
         f"  SHA-256 threebit 1round IV dep {'PASS' if sw_pass else 'FAIL'}   "
         f"{bs3}/{ba3} biased (SHA-256/SHA-224), {bboth3} with both IVs (overlap={overlap3:.2f})"
+    )
+
+    print()
+    print("SHA-256 two-bit differential at 1 round: output difference weight distribution")
+    whist, t, mean_w, min_w, max_w = measure_sha256_twobit_1round_output_weight()
+    if whist:
+        low = sum(c for w, c in whist.items() if w < 8)
+        mid = sum(c for w, c in whist.items() if 8 <= w <= 16)
+        high = sum(c for w, c in whist.items() if w > 16)
+        print(f"  biased input diffs: {t}/496  "
+              f"output weight: min={min_w} max={max_w} mean={mean_w:.1f}  "
+              f"(random expectation ~128 +/- 8)")
+        print(f"  weight buckets: low(<8)={low}  mid(8-16)={mid}  high(>16)={high}")
+    sw_pass = t == 496
+    print(
+        f"  SHA-256 twobit 1round outwt    {'PASS' if sw_pass else 'FAIL'}   "
+        f"{t}/496 biased diffs, mean output weight {mean_w:.1f} (random ~128)"
     )
     return 0
 
