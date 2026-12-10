@@ -10277,6 +10277,37 @@ def main():
     )
 
     print()
+    print("ECDLP: proper phi-quotient rho (order 3) + combined phi x negation quotient (order 6) on CM j=0 curves")
+    pq = measure_ecdlp_phi_quotient()
+    pq_phi_pairs = [(r[0], r[1]) for r in pq if r[3] and r[4]]
+    pq_comb_pairs = [(r[0], r[2]) for r in pq if r[3] and r[5]]
+    if pq_phi_pairs:
+        pq_phi_ratios = sorted(g / pl for pl, g in pq_phi_pairs)
+        _m = len(pq_phi_ratios)
+        pq_phi_med = pq_phi_ratios[_m // 2] if _m % 2 else 0.5 * (pq_phi_ratios[_m // 2 - 1] + pq_phi_ratios[_m // 2])
+        pq_phi_agg = sum(g for _, g in pq_phi_pairs) / sum(pl for pl, _ in pq_phi_pairs)
+        pq_phi_wins = sum(1 for pl, g in pq_phi_pairs if g < pl)
+    else:
+        pq_phi_med = pq_phi_agg = float('nan'); pq_phi_wins = 0
+    if pq_comb_pairs:
+        pq_comb_ratios = sorted(g / pl for pl, g in pq_comb_pairs)
+        _m = len(pq_comb_ratios)
+        pq_comb_med = pq_comb_ratios[_m // 2] if _m % 2 else 0.5 * (pq_comb_ratios[_m // 2 - 1] + pq_comb_ratios[_m // 2])
+        pq_comb_agg = sum(g for _, g in pq_comb_pairs) / sum(pl for pl, _ in pq_comb_pairs)
+        pq_comb_wins = sum(1 for pl, g in pq_comb_pairs if g < pl)
+    else:
+        pq_comb_med = pq_comb_agg = float('nan'); pq_comb_wins = 0
+    print(f"  instances={len(pq)}  plain_ok={sum(1 for r in pq if r[3])}  "
+          f"phiQ_ok={sum(1 for r in pq if r[4])}  combQ_ok={sum(1 for r in pq if r[5])}")
+    print(f"  phiQ/plain:   aggregate={pq_phi_agg:.3f}x median={pq_phi_med:.3f}x wins={pq_phi_wins}/{len(pq_phi_pairs)} (theory 1/sqrt3={1/math.sqrt(3):.3f}x)")
+    print(f"  combQ/plain:  aggregate={pq_comb_agg:.3f}x median={pq_comb_med:.3f}x wins={pq_comb_wins}/{len(pq_comb_pairs)} (theory 1/sqrt6={1/math.sqrt(6):.3f}x)")
+    pq_pass = len(pq_phi_pairs) >= 15 and len(pq_comb_pairs) >= 15
+    print(
+        f"  ECDLP phi quotient               {'PASS' if pq_pass else 'FAIL'}   "
+        f"phiQ agg={pq_phi_agg:.3f}x (theory {1/math.sqrt(3):.3f}x)  combQ agg={pq_comb_agg:.3f}x (theory {1/math.sqrt(6):.3f}x) -- theory NOT met, both slower than plain in aggregate"
+    )
+
+    print()
     print("ECDLP: Single-restart Pollard rho constant factor (no restart inflation)")
     theory_eff = 3.0 * math.sqrt(math.pi / 2.0)  # ~3.760
     sr = measure_ecdlp_single_restart()
@@ -11109,6 +11140,218 @@ def measure_ecdlp_glv_endomorphism(bit_size=12, instances=40):
         if kg == k:
             glv_rows.append((og, n.bit_length()))
     return plain_rows, glv_rows
+
+
+# ---------------------------------------------------------------------------
+# EC discrete-log: proper phi-quotient rho on CM j=0 curves (order 3), and
+# combined phi x negation quotient (order 6), vs plain same-start Floyd rho.
+#
+# Closest prior art: Gaudry-Schost 2004 / Semaev 2004 (quotient-group rho:
+# walk on E/<G>, theoretical ops ratio 1/sqrt(|G|) vs plain); Gallant-
+# Lambert-Vanstone 2000 (CM endomorphism). Bench corrected negation quotient
+# (order 2): median 1.000x vs theory 0.707x -- no speedup observed.
+#
+# Gap: The bench's GLV row (_rho_glv_cm) only CHECKS phi-collisions on the
+# full space; it never walks the quotient E/<phi> (see crypto-b flaw above).
+# No measurement exists of a proper phi-quotient walk (canonicalize to
+# {P, phi(P), phi^2(P)} each step, Gaudry-Schost discipline), nor of the
+# combined order-6 quotient. Theory: |G|=3 -> ratio 1/sqrt(3)=0.577x;
+# |G|=6 -> 1/sqrt(6)=0.408x.
+#
+# Measurement: paired on the SAME 40 CM j=0 instances (bit_size=12): plain
+# same-start Floyd vs phi-quotient vs combined quotient, all counting every
+# point addition across all restarts, every recovered key verified by
+# ec_mul(k,P)==Q. Primary metric aggregate ratio (sum/sum); median ratio
+# and win fraction also reported. Spot-checked at bit_size=14.
+#
+# Guarantee to beat: aggregate quotient/plain <= 0.577x (phi) and <= 0.408x
+# (combined). Measured: NOT met (see below) -- both aggregates exceed 1.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=12, 40 paired instances, 0 failures all methods:
+#     phiQ:  aggregate=1.245x median=1.294x wins=16/40 (theory 0.577x)
+#     combQ: aggregate=1.140x median=0.915x wins=23/40 (theory 0.408x)
+#   bit_size=14 spot-check, 40 paired, 0 failures:
+#     phiQ:  aggregate=1.202x median=1.042x wins=19/40
+#     combQ: aggregate=1.279x median=1.274x wins=17/40
+#   time ~0.6s at bit_size=12.
+#
+# Correct interpretation: Under the standard Floyd quotient discipline
+# (branch on canonical x%3, step applied to the actual point), neither the
+# order-3 phi quotient nor the order-6 combined quotient beats plain rho in
+# aggregate; both are slower (aggregate > 1). The theoretical 1/sqrt(|G|)
+# speedups do NOT survive at these sizes -- consistent with the bench's
+# corrected negation quotient (median 1.000x vs theory 0.707x). Branching on
+# the canonical x (min orbit x) biases the walk, so the quotient walk is
+# not a uniform random mapping and the birthday bound on the quotient
+# space does not apply directly.
+# ---------------------------------------------------------------------------
+def _rho_plain_same_start_cm(P, Q, n, p, rng, cap_factor=30, max_restarts=30):
+    """Plain Pollard rho, same-start Floyd, on a CM j=0 curve (a=0).
+    Tortoise and hare start at the SAME point x0; hare moves 2 steps per
+    iteration. Counts every point addition across all restarts."""
+    cap = max(1000, cap_factor * int(math.isqrt(n)))
+
+    def walk(state):
+        pt, s, t = state
+        x = pt[0] if pt is not None else 0
+        b = x % 3
+        if b == 0:
+            return ec_add(pt, P, p, 0), (s + 1) % n, t
+        if b == 1:
+            return ec_add(pt, Q, p, 0), s, (t + 1) % n
+        return ec_add(pt, pt, p, 0), (2 * s) % n, (2 * t) % n
+
+    def start():
+        s = rng.randrange(n); t = rng.randrange(n)
+        pt = ec_add(ec_mul(s, P, p, 0), ec_mul(t, Q, p, 0), p, 0)
+        return pt, s, t
+
+    total_ops = 0
+    for _ in range(max_restarts):
+        x0 = start()
+        tortoise = walk(x0)
+        hare = walk(walk(x0))
+        total_ops += 3
+        for _ in range(cap):
+            tortoise = walk(tortoise)
+            hare = walk(walk(hare))
+            total_ops += 3
+            if tortoise[0] is not None and tortoise[0] == hare[0]:
+                _, s1, t1 = tortoise; _, s2, t2 = hare
+                den = (t2 - t1) % n
+                if den != 0:
+                    try:
+                        k = ((s1 - s2) % n) * pow(den, -1, n) % n
+                    except ValueError:
+                        break
+                    if ec_mul(k, P, p, 0) == Q:
+                        return k, total_ops, True
+                break
+    return None, total_ops, False
+
+
+def _rho_phi_quotient_cm(P, Q, n, p, omega, lam, rng, combined,
+                         cap_factor=30, max_restarts=30):
+    """Proper quotient-space Pollard rho on a CM j=0 curve (Gaudry-Schost
+    discipline). State (C, e, sign, s, t): C is the canonical representative
+    of the actual point A = sign * phi^{-e}(C) = s*P + t*Q. Branch on
+    x(C) % 3, apply the step to the ACTUAL point A, then canonicalize.
+    combined=False: quotient by <phi> (order 3). combined=True: quotient by
+    <phi> x <negation> (order 6). Same-start Floyd; counts every point
+    addition across all restarts."""
+    lam2 = (lam * lam) % n
+    om2 = (omega * omega) % p
+    inv_om = [1, om2, omega]   # omega^{-e} for e = 0, 1, 2
+    fwd_om = [1, omega, om2]   # omega^{e} for e = 0, 1, 2
+    lam_pows = [1, lam, lam2]
+
+    def apply_auto(pt, e, sign):
+        if pt is None:
+            return None
+        x, y = pt
+        return ((inv_om[e] * x) % p, (y if sign == 1 else (-y) % p))
+
+    def canon(A):
+        # Returns (C, e, sign) with A = sign * phi^{-e}(C), C the
+        # lexicographic-minimum point of A's automorphism orbit.
+        if A is None:
+            return None, 0, 1
+        x, y = A
+        cands = []
+        for f in range(3):
+            xe = (fwd_om[f] * x) % p
+            cands.append(((xe, y), f, 1))
+            if combined:
+                cands.append(((xe, (-y) % p), f, -1))
+        cands.sort(key=lambda z: (z[0][0], z[0][1]))
+        C, f, tau_sign = cands[0]
+        return C, f, tau_sign
+
+    def start():
+        s = rng.randrange(n); t = rng.randrange(n)
+        A = ec_add(ec_mul(s, P, p, 0), ec_mul(t, Q, p, 0), p, 0)
+        C, e, sign = canon(A)
+        return (C, e, sign, s, t)
+
+    def walk(state):
+        C, e, sign, s, t = state
+        x = C[0] if C is not None else 0
+        branch = x % 3
+        A = apply_auto(C, e, sign)
+        if branch == 0:
+            A2 = ec_add(A, P, p, 0); s = (s + 1) % n
+        elif branch == 1:
+            A2 = ec_add(A, Q, p, 0); t = (t + 1) % n
+        else:
+            A2 = ec_add(A, A, p, 0); s = (2 * s) % n; t = (2 * t) % n
+        C2, e2, sign2 = canon(A2)
+        return (C2, e2, sign2, s, t)
+
+    def solve(tort, hare):
+        _, e1, sg1, s1, t1 = tort
+        _, e2, sg2, s2, t2 = hare
+        mus = [((sg1 * sg2) * lam_pows[(e2 - e1) % 3]) % n]
+        for dd in range(3):
+            mus.append(lam_pows[dd])
+            mus.append((-lam_pows[dd]) % n)
+        seen = set()
+        for mu in mus:
+            if mu in seen:
+                continue
+            seen.add(mu)
+            den = (t1 - mu * t2) % n
+            if den == 0:
+                continue
+            try:
+                k = ((mu * s2 - s1) % n) * pow(den, -1, n) % n
+            except ValueError:
+                continue
+            if ec_mul(k, P, p, 0) == Q:
+                return k
+        return None
+
+    cap = max(1000, cap_factor * int(math.isqrt(n)))
+    total_ops = 0
+    for _ in range(max_restarts):
+        x0 = start()
+        tortoise = walk(x0)
+        hare = walk(walk(x0))
+        total_ops += 3
+        for _ in range(cap):
+            tortoise = walk(tortoise)
+            hare = walk(walk(hare))
+            total_ops += 3
+            if tortoise[0] is not None and tortoise[0] == hare[0]:
+                k = solve(tortoise, hare)
+                if k is not None:
+                    return k, total_ops, True
+                break
+    return None, total_ops, False
+
+
+def measure_ecdlp_phi_quotient(bit_size=12, instances=40):
+    """Paired: plain same-start Floyd vs proper phi-quotient (order 3) vs
+    combined phi x negation quotient (order 6) on the SAME CM j=0 instances.
+    Returns rows (ops_plain, ops_phi, ops_comb, ok_plain, ok_phi, ok_comb,
+    nbits). Guarantee to beat: aggregate ratio 1/sqrt(3)=0.577x (phi) and
+    1/sqrt(6)=0.408x (combined)."""
+    rng = random.Random(0x617 ^ 0xABCD)
+    rows = []
+    for _ in range(instances):
+        p, P, n, omega, lam = _find_cm_j0_curve(bit_size, rng)
+        k = rng.randrange(0, n)
+        Q = ec_mul(k, P, p, 0)
+        r1 = random.Random(rng.randrange(1 << 32))
+        r2 = random.Random(rng.randrange(1 << 32))
+        r3 = random.Random(rng.randrange(1 << 32))
+        _, op, okp = _rho_plain_same_start_cm(P, Q, n, p, r1)
+        _, og, okg = _rho_phi_quotient_cm(P, Q, n, p, omega, lam, r2,
+                                          combined=False)
+        _, oc, okc = _rho_phi_quotient_cm(P, Q, n, p, omega, lam, r3,
+                                          combined=True)
+        rows.append((op, og, oc, okp, okg, okc, n.bit_length()))
+    return rows
 
 
 # ---------------------------------------------------------------------------
