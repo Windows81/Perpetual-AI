@@ -173,6 +173,42 @@ def measure_diffusion(rounds, sample_count=20):
 # Guarantee: full coverage (256/256) by round 4 (well-diffused).  If
 # coverage is much less than 256 at round 4, diffusion is incomplete.
 # Deterministic, stdlib only, offline, ~0.5s.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. STRUCTURAL TRIVIALITY: At r rounds, exactly r of the 8 state words have
+#    been computed from message words; the other 8-r are unchanged from the
+#    initial state and CANNOT be affected by message differences. The
+#    affected-bit count is exactly 64r for r <= 4 by construction (64, 128,
+#    192, 256). 'Full coverage at round 4' proves nothing about avalanche
+#    quality — it just counts which words were touched.
+# 2. WITHIN-WORD COVERAGE NOT MEASURED: Even within touched words, only a
+#    subset of bits may be affected. The measurement unions over 6400 samples
+#    (200 per input bit x 32 input bits) — 'ever flipped' with 6400 samples
+#    is expected even for low per-bit flip probabilities. At round 4, mean
+#    Hamming weight is ~98.8/256, meaning ~61% of bits do NOT flip per sample.
+#    'Ever flipped' != 'avalanche'.
+# 3. DOES NOT DISTINGUISH CLAIMS: The stated gap is '7-8 bits always flip'
+#    vs '256 bits rarely flip'. This measurement cannot distinguish these:
+#    both produce 64/256 affected at round 1 (if the 7-8 bits are in word 0,
+#    the other 192 bits are in untouched words or never flip).
+# 4. PASS CRITERION IS STRUCTURAL: cov_pass = (cov[4] == 256) is guaranteed
+#    by the SHA-256 structure at 4 rounds (all 8 words touched). It is not
+#    a measurement result — it is a tautology.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   rounds_list=(1,2,3,4), sample_count=200:
+#     Round 1: 64/256 (25%)   Round 2: 128/256 (50%)
+#     Round 3: 192/256 (75%)  Round 4: 256/256 (100%)
+#   Exactly 64r bits — structural, not empirical.
+#   time: ~0.5s
+#
+# Correct interpretation: The linear 64r pattern is a structural consequence
+# of SHA-256's round function (r words touched in r rounds), not a measurement
+# of diffusion quality. 'Full coverage at round 4' is guaranteed by
+# construction and proves nothing about avalanche. A meaningful measurement
+# would track per-bit flip probabilities within touched words.
+#
+# Closest prior art: bench's diffusion row (mean weight by round).
 # ---------------------------------------------------------------------------
 def measure_sha256_avalanche_coverage(rounds_list=(1, 2, 3, 4), sample_count=200):
     """SHA-256 avalanche coverage: count of output bits ever affected by
@@ -11378,6 +11414,9 @@ def main():
         f"  SHA-256 avalanche coverage         {'PASS' if cov_pass else 'FAIL'}   "
         f"rounds 1-4: {' -> '.join(f'{cov[r][0]}' for r in sorted(cov))}/256 (64 per round, full at round 4)"
     )
+    print(f"  FLAW: 64r pattern is structural — at r rounds only r words are touched.")
+    print(f"        'Full at round 4' is guaranteed by construction, not measured.")
+    print(f"        'Ever flipped' over 6400 samples != avalanche (mean weight ~99/256).")
     return 0
 
 
