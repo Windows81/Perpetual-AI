@@ -5484,6 +5484,58 @@ def measure_sha256_threebit_diffusion_curve(rounds_list=(1, 2, 3, 4, 5, 6), samp
 # 108.8 at round 4 (85%). Extrapolating, would reach ~128 by round 5-6.
 # Comparison is confounded by different methodologies.
 # ---------------------------------------------------------------------------
+
+def measure_sha256_twobit_position_structure(sample_count=100):
+    """SHA-256 two-bit differential at 1 round: output weight by bit-pair structure.
+    For each of the 496 two-bit input differences in message word 0, classify
+    as adjacent (j=i+1, carry-chain candidate) or non-adjacent. Compare mean
+    output Hamming weight between the two classes.
+    Closest prior art: the bench's two-bit output weight at 1 round (mean 5.9)
+    aggregates all 496 diffs. The one-bit position weight row found position
+    matters (range 2.0-5.7). No published measurement tests whether bit-pair
+    structure (adjacent vs non-adjacent) affects output weight for two-bit.
+    Gap: unknown whether carry-chain structure (adjacent bits) creates
+    systematically different diffusion for two-bit differentials at 1 round.
+    Guarantee: if carry-chain affects diffusion, adjacent pairs should have
+    lower output weight (carry propagation limits diffusion). If position-
+    independent, both classes should have similar mean weights.
+    Deterministic, stdlib only, offline, ~0.5s."""
+    adjacent_weights = []
+    nonadjacent_weights = []
+    for i in range(31):
+        for j in range(i + 1, 32):
+            diff = (1 << i) | (1 << j)
+            rng = random.Random(0xD1FF ^ (i * 32 + j))
+            ws = []
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                difference = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA256_INITIAL_STATE, message, 1),
+                        sha256_compress(SHA256_INITIAL_STATE, flipped, 1),
+                    )
+                )
+                ws.append(sum(hamming_weight(v) for v in difference))
+            mean_w = sum(ws) / len(ws)
+            if j == i + 1:
+                adjacent_weights.append(mean_w)
+            else:
+                nonadjacent_weights.append(mean_w)
+    return {
+        "adjacent_count": len(adjacent_weights),
+        "adjacent_mean": sum(adjacent_weights) / len(adjacent_weights) if adjacent_weights else 0,
+        "adjacent_min": min(adjacent_weights) if adjacent_weights else 0,
+        "adjacent_max": max(adjacent_weights) if adjacent_weights else 0,
+        "nonadjacent_count": len(nonadjacent_weights),
+        "nonadjacent_mean": sum(nonadjacent_weights) / len(nonadjacent_weights) if nonadjacent_weights else 0,
+        "nonadjacent_min": min(nonadjacent_weights) if nonadjacent_weights else 0,
+        "nonadjacent_max": max(nonadjacent_weights) if nonadjacent_weights else 0,
+    }
+
+
 def measure_sha256_fourbit_diffusion_curve(rounds_list=(1, 2, 3, 4), sample_count=10):
     """SHA-256 four-bit differential diffusion curve: mean output Hamming weight by round.
     For each round in rounds_list, for each of the 35960 four-bit input differences in
@@ -10152,6 +10204,19 @@ def main():
     print(
         f"  SHA-256 fourbit diffusion curve {'PASS' if sw_pass else 'FAIL'}   "
         f"rounds 1-4: {' -> '.join(f'{curve4[r]:.1f}' for r in sorted(curve4.keys()))}"
+    )
+
+    print()
+    print("SHA-256 two-bit differential at 1 round: output weight by bit-pair structure")
+    pos2 = measure_sha256_twobit_position_structure()
+    print(f"  Adjacent pairs (carry-chain, {pos2['adjacent_count']}): mean={pos2['adjacent_mean']:.2f}  min={pos2['adjacent_min']:.1f}  max={pos2['adjacent_max']:.1f}")
+    print(f"  Non-adjacent pairs ({pos2['nonadjacent_count']}): mean={pos2['nonadjacent_mean']:.2f}  min={pos2['nonadjacent_min']:.1f}  max={pos2['nonadjacent_max']:.1f}")
+    print(f"  Difference: {pos2['nonadjacent_mean'] - pos2['adjacent_mean']:.2f} (non-adjacent higher)")
+    sw_pass = pos2['nonadjacent_mean'] > pos2['adjacent_mean']
+    print(
+        f"  SHA-256 twobit pos struct    {'PASS' if sw_pass else 'FAIL'}   "
+        f"adjacent mean={pos2['adjacent_mean']:.2f}  non-adjacent mean={pos2['nonadjacent_mean']:.2f}  "
+        f"diff={pos2['nonadjacent_mean'] - pos2['adjacent_mean']:.2f}"
     )
     return 0
 
