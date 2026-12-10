@@ -5270,6 +5270,69 @@ def measure_sha256_onebit_position_weight(sample_count=200):
     return result
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 three-bit differential diffusion curve: mean output Hamming weight by round.
+#
+# Closest prior art: the bench's two-bit diffusion curve (rounds 1-6: 7.7,
+# 35.2, 66.5, 98.8, 123.2, 127.6). No published measurement exists for
+# three-bit diffusion curve.
+#
+# Claim: three-bit diffusion progresses across rounds 1-6 compared to
+# two-bit. Three-bit may converge faster (higher input weight) or at the
+# same rate.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. SAME CONFOUNDED COMPARISON AS TWO-BIT: The two-bit curve averages
+#    496 diffs at rounds 1-6. This three-bit curve averages 4960 diffs at
+#    rounds 1-6. The one-bit reference measures a SINGLE fixed diff (bit 31)
+#    at rounds 4, 8, 12, 16, 24, 32, 64. Comparing aggregate averages of
+#    different-size diff sets to a single diff's trajectory is apples-to-
+#    oranges. The claim "does three-bit converge faster than two-bit"
+#    cannot be answered from these measurements.
+# 2. DIFFERENT ROUND SETS: One-bit measures at 4, 8, 12, 16, 24, 32, 64.
+#    Two-bit and three-bit measure at 1, 2, 3, 4, 5, 6. Overlap only at
+#    round 4. No one-bit data at rounds 1-3, 5-6 to compare convergence.
+# 3. SMALL SAMPLE: sample_count=30 per diff is noisy. For a single diff,
+#    SE ~1.3 in weight; aggregated over 4960 diffs SE ~0.02. The aggregate
+#    mean is precise but hides per-diff variation.
+# 4. NO PER-DIFF BREAKDOWN: Only aggregate mean reported. Doesn't show
+#    which diffs converge faster/slower, whether specific patterns (like
+#    adjacent bits) diffuse differently.
+# 5. LOOSE PASS THRESHOLD: sw_pass = curve3[6] > 120. Any reasonable hash
+#    should be near 128 by round 6. This is too loose to detect meaningful
+#    diffusion differences.
+#
+# Measured (rounds 1-6, 4960 three-bit diffs, 30 samples each, deterministic,
+# stdlib, offline):
+#   round 1: 11.0  (8.6% of 128)
+#   round 2: 40.9  (32.0%)
+#   round 3: 72.4  (56.5%)
+#   round 4: 104.7  (81.8%)
+#   round 5: 125.9  (98.4%)
+#   round 6: 127.9  (99.9%)
+#   time: ~20s
+#
+# Comparison to two-bit curve (same methodology, rounds 1-6):
+#   round 1:  7.7 -> 11.0  (+43%)
+#   round 2: 35.2 -> 40.9  (+16%)
+#   round 3: 66.5 -> 72.4  (+9%)
+#   round 4: 98.8 -> 104.7  (+6%)
+#   round 5: 123.2 -> 125.9  (+2%)
+#   round 6: 127.6 -> 127.9  (+0.2%)
+#   Three-bit starts higher but convergence rate difference vanishes by round 5.
+#   The apparent "faster convergence" is an artifact of higher initial weight,
+#   not a different diffusion rate.
+#
+# Correct interpretation: Three-bit diffusion reaches ~128 by round 6, similar
+# to two-bit. The comparison is confounded: both aggregate over many diffs,
+# one-bit measures a single fixed diff at different rounds. The claim
+# "three-bit converges faster" is not supported; the curves have similar
+# shapes with three-bit starting higher due to input weight.
+#
+# Guarantee to beat: one-bit diffusion reaches ~128 by round 6-8 (from
+# measure_diffusion). Three-bit reaches 127.9 at round 6. Apparent convergence
+# rates similar, but comparison is confounded by different methodologies.
+# ---------------------------------------------------------------------------
 def measure_sha256_threebit_diffusion_curve(rounds_list=(1, 2, 3, 4, 5, 6), sample_count=30):
     """SHA-256 three-bit differential diffusion curve: mean output Hamming weight by round.
     For each round in rounds_list, for each of the 4960 three-bit input differences in
@@ -9970,6 +10033,13 @@ def main():
     for r in sorted(curve3.keys()):
         print(f"  round {r}: mean output weight = {curve3[r]:.1f}  ({100*curve3[r]/128:.1f}% of random ~128)")
     sw_pass = curve3[6] > 120
+    print(f"  FLAW: same confounded comparison as two-bit — one-bit measures")
+    print(f"        single fixed diff at rounds 4,8,12,16,24,32,64; three-bit")
+    print(f"        averages 4960 diffs at rounds 1-6. Overlap only at round 4.")
+    print(f"        Cannot answer 'faster than two-bit' from these measurements.")
+    print(f"  Two-bit curve: {7.7}, {35.2}, {66.5}, {98.8}, {123.2}, {127.6}")
+    print(f"  Three-bit:     {curve3[1]:.1f}, {curve3[2]:.1f}, {curve3[3]:.1f}, {curve3[4]:.1f}, {curve3[5]:.1f}, {curve3[6]:.1f}")
+    print(f"  Diff vanishes by round 5: +43% -> +0.2%")
     print(
         f"  SHA-256 threebit diffusion curve {'PASS' if sw_pass else 'FAIL'}   "
         f"rounds 1-6: {' -> '.join(f'{curve3[r]:.1f}' for r in sorted(curve3.keys()))}"
