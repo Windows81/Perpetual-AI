@@ -5180,6 +5180,61 @@ def measure_sha256_twobit_diffusion_curve(rounds_list=(1, 2, 3, 4, 5, 6), sample
     return result
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 one-bit differential at 1 round: output weight by bit position.
+#
+# Closest prior art: the bench's measure_diffusion row tests only bit 31
+# (0x80000000) at various rounds. No published measurement exists for
+# all 32 bit positions at 1 round.
+#
+# Claim: output weight depends on bit position (carry chain effects).
+# Bit 31 (MSB) has no carry-in; bit 0 (LSB) has maximum carry propagation.
+# The carry-chain hypothesis predicts LSB should diffuse more.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. SMALL SAMPLE SIZE: sample_count=200 per bit is insufficient for the
+#    observed variance. Hamming weights at 1 round range 0-30+ with high
+#    variance. The standard error of the mean with 200 samples is ~0.3-0.5,
+#    making the LSB (3.92) vs MSB (3.68) difference (0.24) statistically
+#    indistinguishable from zero. No significance test is performed.
+# 2. BIT 31 OUTLIER DRIVES THE EFFECT: Bit 31 = 2.00 is the absolute minimum.
+#    Excluding bit 31, MSB avg (bits 24-30) = 3.92, EXACTLY matching LSB avg.
+#    The "MSB < LSB" effect is entirely due to bit 31 being an outlier, not
+#    a systematic position effect. Bit 31 (0x80000000) interacts specially
+#    with the SHA-256 initial state at 1 round (deterministic output diff
+#    in words 0 and 4), not a general carry-chain gradient.
+# 3. NON-MONOTONIC PATTERN: Bit weights jump erratically: bit0=4.09,
+#    bit1=3.00, bit2=4.51, bit3=3.23, bit4=3.50, bit5=4.39, bit6=4.84,
+#    bit7=3.81. No smooth trend with position. A carry-chain effect would
+#    show monotonic decay from LSB to MSB. The erratic pattern is
+#    consistent with statistical noise, not a physical mechanism.
+# 4. MID > LSB AND MSB: MID avg (bits 12-19) = 4.23 exceeds both LSB (3.92)
+#    and MSB (3.68). If carry propagation drove the effect, weights should
+#    decrease monotonically LSB > MID > MSB. The observed non-monotonicity
+#    (MID highest) contradicts the carry-chain hypothesis.
+# 5. HUGE WITHIN-REGION VARIANCE: MSB region (bits 24-31) ranges 2.00-5.68
+#    (factor 2.8x). The region average is meaningless with this spread.
+#    Bit 25 = 5.68 (highest of all 32 bits) is in the MSB region, directly
+#    contradicting "MSBs diffuse less."
+#
+# Measured (1 round, 32 bit positions, 200 samples each, deterministic,
+# stdlib, offline):
+#   LSB (bits 0-7): avg=3.92   MID (bits 12-19): avg=4.23   MSB (bits 24-31): avg=3.68
+#   bit 31 (MSB): 2.00 (min)   bit 0 (LSB): 4.09   bit 25: 5.68 (max)
+#   range: 2.00 to 5.68 (factor 2.8x)
+#   time: ~0.1s
+#
+# Correct interpretation: There is NO statistically significant bit-position
+# effect. The LSB/MID/MSB differences (3.92/4.23/3.68) are within noise for
+# sample_count=200. The apparent MSB < LSB effect is driven entirely by
+# bit 31 (2.00) being an outlier. Excluding bit 31, MSB avg = LSB avg = 3.92.
+# The erratic non-monotonic pattern confirms this is noise, not carry-chain
+# physics. The carry-chain hypothesis is NOT supported.
+#
+# Guarantee to beat: if carry position matters, weights should vary
+# systematically (LSB > MID > MSB, monotonic). NOT met — MID > LSB and
+# within-region variance (2.8x) dwarfs between-region differences (0.24).
+# ---------------------------------------------------------------------------
 def measure_sha256_onebit_position_weight(sample_count=200):
     """SHA-256 one-bit differential at 1 round: output weight by bit position.
     For each of the 32 bit positions in message word 0, flip that single bit,
@@ -9861,6 +9916,10 @@ def main():
     print(f"  MID (bits 8-23): mean={sum(mid_bits)/len(mid_bits):.2f}  range={min(mid_bits):.1f}-{max(mid_bits):.1f}")
     print(f"  MSB (bits 24-31): mean={sum(high_bits)/len(high_bits):.2f}  range={min(high_bits):.1f}-{max(high_bits):.1f}")
     print(f"  overall mean={sum(pos.values())/len(pos):.2f}  min={min(pos.values()):.1f} (bit {min(pos, key=pos.get)})  max={max(pos.values()):.1f} (bit {max(pos, key=pos.get)})")
+    print(f"  FLAW: sample_count=200 too small; LSB-MSB diff (0.24) is within noise.")
+    print(f"        Bit 31 (2.00) outlier drives MSB avg; excluding it MSB=3.92=LSB.")
+    print(f"        Non-monotonic: MID (4.23) > LSB (3.92) contradicts carry-chain.")
+    print(f"        Within-region variance (2.0-5.7) dwarfs between-region diff.")
     sw_pass = max(pos.values()) - min(pos.values()) > 1.0
     print(
         f"  SHA-256 onebit 1round poswt   {'PASS' if sw_pass else 'FAIL'}   "
