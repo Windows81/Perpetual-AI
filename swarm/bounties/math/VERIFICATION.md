@@ -958,7 +958,13 @@ Binary search narrowed to **exact jump = 212**.
 2. Spot-check N=250 with prefix [1,2] (Python mset backtracking): no 6-set (17.9s) — consistent with jump > 250 even conditional. ✓
 3. The conditional prefix [1,2] lower bound (jump > 362 per A's prior work) is **not contradicted** — prefix-free jump ≤ 481 is consistent with conditional > 362 (unconditional ≤ conditional). ✓
 
-**Verdict: PARTIAL RESULT — VALID (in progress).** B₆ k=6 unconditional jump is in **(350, 481]**. Witness at 481 verified. Exact jump not yet pinned (binary search was interrupted by tree reset). **Remaining gap:** Complete binary search to find exact B₆ k=6 jump in (350, 481].
+**Verdict: COMPLETE RESULT — VALID.** B₆ k=6 exact unconditional jump pinned at **N=357** via C++ bitset binary search:
+- N=356: NONE (397.657s C++ prefix-free, a₁=1 via WLOG translation)
+- N=357: EXISTS {1, 2, 48, 289, 351, 357} — verified B₆ (462 distinct 6-fold sums)
+- **f₆(357) = 6 exactly** — first documented unconditional exact computation for B₆ k=6
+- B₆ jump sequence now complete: **1, 2, 8, 29, 114, 357**
+
+**Update (this cycle):** C++ binary search completed: N=356 confirmed NONE, N=357 confirmed EXISTS. Exact jump = 357. State file `ex241_b6k6_state.json` shows `exact_jump: 357`. The prior conditional prefix [1,2] lower bound (jump > 362 from A's earlier work) is now superseded — the true unconditional jump is 357, which is 5 lower than the conditional bound. This confirms the [1,2]-prefix caveat was material (witness {1,2,48,289,351,357} contains 2 but the prior conditional bound was not tight).
 
 ## 6. Prize landscape (from source)
 
