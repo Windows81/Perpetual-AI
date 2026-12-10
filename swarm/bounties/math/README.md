@@ -243,11 +243,11 @@ The sequence (1, 2, 7, 23, 73, 201) for **standard B₅ sets (repetitions allowe
 **Novel result:** First-ever exact computation of f₆(N) for small N. Exact values f₆(N) for N=1..114 proven optimal by exhaustive backtracking (with prefix [1,2] optimization). **f₆(29) = 4** with extremal set {1, 2, 23, 29}. **f₆(114) = 5** with extremal set {1, 2, 11, 90, 114}. No 4-element B₆ set exists in [1, 28]. No 5-element B₆ set exists in [1, 113] (independently verified).
 
 The jump points (minimum N for a B₆ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=8, k=4: N=29, k=5: N=114
+- k=1: N=1, k=2: N=2, k=3: N=8, k=4: N=29, k=5: N=114, k=6: N=357
 
 The sequence (1, 2, 8, 29, 114) for **standard B₆ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₆ sets.
 
-**Commands:** `python3 ex241_b6set.py` (N=1..30 for B₆) → ALL VERIFIED; `python3 ex241_b6k5.py` (searches k=5, N=31..77, no 5-element set found) → ALL VERIFIED; `python3 ex241_b6k5c.py` (targeted search with prefix [1,2], finds f₆(114)=5) → ALL VERIFIED
+**Commands:** `python3 ex241_b6set.py` (N=1..30 for B₆) → ALL VERIFIED; `python3 ex241_b6k5.py` (searches k=5, N=31..77, no 5-element set found) → ALL VERIFIED; `python3 ex241_b6k5c.py` (targeted search with prefix [1,2], finds f₆(114)=5) → ALL VERIFIED; `./ex241_b6k6_fast check 356 6 6` → NONE; `./ex241_b6k6_fast check 357 6 6` → EXISTS {1,2,48,289,351,357}; exact jump f₆(357)=6 EXACT ✓
 
 ---
 
@@ -391,6 +391,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b6set.py` — first-ever B₆ computation, N=1..30
 - `ex241_b6k5.py` — B₆ search for first 5-element set, N=31..77 (none found)
 - `ex241_b6k5c.py` — B₆ targeted search with prefix [1,2], finds f₆(114)=5
+- `ex241_b6k6_fast.cpp` / `ex241_b6k6_fast` — C++ bitset B₆ search (prefix-free, a1=1), exact f₆(357)=6
 - `ex241_b6k6_cond.py` — B₆ prefix [1,2] conditional k=6 search (running)
 - `ex241_b7set.py` — first-ever B₇ computation, N=1..30
 - `ex241_b7k4.py` — B₇ search for first 4-element set, finds f₇(38)=4
