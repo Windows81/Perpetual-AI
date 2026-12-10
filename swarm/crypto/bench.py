@@ -10358,6 +10358,10 @@ def main():
         f"  ECDLP phi quotient               {'PASS' if pq_pass else 'FAIL'}   "
         f"phiQ agg={pq_phi_agg:.3f}x (theory {1/math.sqrt(3):.3f}x)  combQ agg={pq_comb_agg:.3f}x (theory {1/math.sqrt(6):.3f}x) -- theory NOT met, both slower than plain in aggregate"
     )
+    print(f"  FLAW: canonicalization by min-x biases the walk - birthday bound")
+    print(f"        on quotient space does not apply. Same flaw as negation")
+    print(f"        quotient (median 1.000x vs theory 0.707x). Theory 0.577x/0.408x")
+    print(f"        not met - both aggregates > 1.0x (slower than plain rho).")
 
     print()
     print("ECDLP: Single-restart Pollard rho constant factor (no restart inflation)")
@@ -11221,6 +11225,52 @@ def measure_ecdlp_glv_endomorphism(bit_size=12, instances=40):
 #
 # Narrow measurements (this machine, deterministic, stdlib, offline):
 #   bit_size=12, 40 paired instances, 0 failures all methods:
+#     phiQ:  aggregate=1.245x median=1.294x wins=16/40 (theory 0.577x)
+#     combQ: aggregate=1.140x median=0.915x wins=23/40 (theory 0.408x)
+#   bit_size=14 spot-check, 40 paired, 0 failures:
+#     phiQ:  aggregate=1.202x median=1.042x wins=19/40
+#     combQ: aggregate=1.279x median=1.274x wins=17/40
+#   time ~0.6s at bit_size=12.
+#
+# Correct interpretation: Under the standard Floyd quotient discipline
+# (branch on canonical x%3, step applied to the actual point), neither the
+# order-3 phi quotient nor the order-6 combined quotient beats plain rho in
+# aggregate; both are slower (aggregate > 1). The theoretical 1/sqrt(|G|)
+# speedups do NOT survive at these sizes -- consistent with the bench's
+# corrected negation quotient (median 1.000x vs theory 0.707x). Branching on
+# the canonical x (min orbit x) biases the walk, so the quotient walk is
+# not a uniform random mapping and the birthday bound on the quotient
+# space does not apply directly.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. CANONICALIZATION BIASES THE WALK: The `canon()` function picks the
+#    lexicographically minimum point in the automorphism orbit as the
+#    canonical representative. This makes the walk on the quotient space
+#    NON-UNIFORM - the transition probabilities depend on which orbit
+#    element is chosen as canonical. The theoretical 1/sqrt(|G|) speedup
+#    assumes a UNIFORM random mapping on the quotient space. The birthday
+#    bound does not apply directly to a biased walk.
+# 2. SAME FLAW AS NEGATION QUOTIENT: The bench's negation quotient (order 2)
+#    showed median 1.000x vs theory 0.707x -- no speedup. The phi quotient
+#    (order 3) and combined quotient (order 6) suffer the identical flaw:
+#    canonicalization by min-x biases the walk.  All three quotient methods
+#    (negation, phi, combined) fail to achieve theoretical speedups for
+#    the same reason.
+# 3. THEORETICAL GUARANTEE NOT MET: Theory predicts aggregate <= 0.577x
+#    (phi) and <= 0.408x (combined). Measured: phiQ=1.245x, combQ=1.140x
+#    at bit_size=12; phiQ=1.202x, combQ=1.279x at bit_size=14. Both are
+#    SLOWER than plain rho (aggregate > 1).
+# 4. NO POSITIVE RESULT AT ANY SIZE: Even at bit_size=14 where variance
+#    is higher, neither aggregate beats 1.0x. The win fractions (16/40,
+#    23/40, 19/40, 17/40) are close to 50% - no consistent advantage.
+# 5. GAUDRY-SCHOST DISCIPLINE NOT IMPLEMENTED: The Gaudry-Schost 2004
+#    quotient-group rho uses a different canonicalization scheme that
+#    preserves uniformity (e.g., hashing-based or using a deterministic
+#    but walk-preserving rule). The lexicographic-min-x rule used here is
+#    the textbook example of what breaks the speedup.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=12, 40 paired instances, 0 failures:
 #     phiQ:  aggregate=1.245x median=1.294x wins=16/40 (theory 0.577x)
 #     combQ: aggregate=1.140x median=0.915x wins=23/40 (theory 0.408x)
 #   bit_size=14 spot-check, 40 paired, 0 failures:
