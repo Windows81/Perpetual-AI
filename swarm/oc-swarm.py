@@ -24,10 +24,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 DEFAULT_ROLE_NAMES = [
-    "crypto-a",
-    "crypto-b",
+    "theory-a",
     "bounty-a",
-    "bounty-b",
 ]
 ROLE_NAMES = [
     role_name.strip()
