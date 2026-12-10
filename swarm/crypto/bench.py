@@ -5710,6 +5710,61 @@ def measure_sha256_carry_pair_weight(sample_count=200):
     }
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 three-bit differential at 1 round: output weight by bit-triple structure.
+#
+# Closest prior art: the bench's two-bit position structure row found adjacent
+# pairs diffuse less (4.97) than non-adjacent pairs (7.87). The carry pair
+# weight row found (20,21) is rank 12/31 among adjacent pairs (not special).
+# No published measurement tests whether adjacency structure extends to triples
+# or whether (20,21) is special in triples.
+#
+# Claim: adjacency structure affects diffusion at weight 3. If adjacency
+# reduces diffusion, run3 < pair1 < none. If (20,21) is uniquely special,
+# its mean should be extreme among pair1 triples.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. POSITION CONFOUND: Adjacency structure is confounded with bit position.
+#    run3 triples span starting positions 0-29, and their weights range from
+#    3.88 (at (29,30,31)) to 8.90 (at (23,24,25)) — a factor of 2.3x driven
+#    entirely by position, not adjacency. pair1 and none triples span all
+#    positions too. You cannot attribute differences between run3/pair1/none
+#    to adjacency when each category contains triples at different positions.
+# 2. NO POSITION-STRATIFIED COMPARISON: The measurement never compares
+#    adjacent vs non-adjacent triples at the SAME starting bit position.
+#    Without that, the adjacency effect cannot be isolated from position.
+# 3. SMALL SAMPLE: sample_count=100 per triple is insufficient for the
+#    observed variance (weights range 3.88-16.23 across all triples).
+#    No significance test (p-value, CI) is performed.
+# 4. carry2021 IS NOT SPECIAL: count=30 triples spanning positions 0-31,
+#    mean=8.622 — right in the middle of pair1 range (5.47-12.98). Not an
+#    extreme outlier. This reconfirms the already-known result that (20,21)
+#    is not uniquely significant.
+# 5. CATEGORIES ARE HETEROGENEOUS: "none" includes triples like (0,10,20)
+#    and (5,15,25) — structurally very different but grouped together because
+#    they have 0 adjacent pairs. Same for "pair1" which includes triples
+#    where the adjacent pair is at any position.
+#
+# Measured (1 round, 4960 three-bit diffs, 100 samples each, deterministic,
+# stdlib, offline):
+#   run3:   count=30  mean=5.907  range=3.88-8.90
+#   pair1:  count=870 mean=8.777  range=5.47-12.98
+#   none:   count=4060 mean=11.502 range=7.02-16.23
+#   carry2021: count=30 mean=8.622 range=5.22-10.70
+#   time: ~2.5s
+#
+# Correct interpretation: The apparent trend run3 < pair1 < none is driven
+# by bit position, not adjacency. run3 triples at MSB positions are lowest
+# (29,30,31)=3.88, (28,29,30)=4.04 — and none triples at LSB positions are
+# also low. Without position stratification, no conclusion about adjacency
+# can be drawn. The carry pair (20,21) at mean=8.622 is not special —
+# rank 12/31 among adjacent pairs, middle of the pack.
+#
+# Guarantee to beat: if adjacency reduces diffusion, adjacent triples at
+# the same position should have systematically lower weight than
+# non-adjacent triples at the same position. NOT met — position, not
+# adjacency, drives the weight variation.
+# ---------------------------------------------------------------------------
 def measure_sha256_threebit_position_structure(sample_count=100):
     """SHA-256 three-bit differential at 1 round: output weight by bit-triple structure.
     For each of the 4960 three-bit input differences in message word 0, classify
@@ -10614,6 +10669,12 @@ def main():
     print(f"  none (0 adjacent, n={ps3['none']['count']}): mean={ps3['none']['mean']:.2f}  min={ps3['none']['min']:.1f}  max={ps3['none']['max']:.1f}")
     print(f"  carry2021 triples (n={ps3['carry2021']['count']}): mean={ps3['carry2021']['mean']:.2f}  min={ps3['carry2021']['min']:.1f}  max={ps3['carry2021']['max']:.1f}")
     print(f"  gradient: run3 {ps3['run3']['mean']:.2f} < pair1 {ps3['pair1']['mean']:.2f} < none {ps3['none']['mean']:.2f} (more adjacency = less diffusion)")
+    print(f"  FLAW: adjacency confounded with bit position — run3 weights range")
+    print(f"        3.88-8.90 by starting position (factor 2.3x). pair1 and none")
+    print(f"        span all positions too. Cannot attribute differences to")
+    print(f"        adjacency without position-stratified comparison.")
+    print(f"        carry2021 mean=8.622 is middle of pack (not special).")
+    print(f"        sample_count=100 too small; no significance test.")
     sw_pass = ps3['run3']['mean'] < ps3['pair1']['mean'] < ps3['none']['mean']
     print(
         f"  SHA-256 threebit pos struct  {'PASS' if sw_pass else 'FAIL'}   "
