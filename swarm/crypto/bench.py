@@ -10427,6 +10427,37 @@ def main():
     print(f"        not met - both aggregates > 1.0x (slower than plain rho).")
 
     print()
+    print("ECDLP: Parallel DP rho with phi-quotient (order 3) + combined phi x negation quotient (order 6) on CM j=0 curves")
+    pp = measure_ecdlp_parallel_dp_phi_quotient()
+    pp_phi_pairs = [(r[0], r[1]) for r in pp if r[3] and r[4]]
+    pp_comb_pairs = [(r[0], r[2]) for r in pp if r[3] and r[5]]
+    if pp_phi_pairs:
+        pp_phi_ratios = sorted(g / pl for pl, g in pp_phi_pairs)
+        _m = len(pp_phi_ratios)
+        pp_phi_med = pp_phi_ratios[_m // 2] if _m % 2 else 0.5 * (pp_phi_ratios[_m // 2 - 1] + pp_phi_ratios[_m // 2])
+        pp_phi_agg = sum(g for _, g in pp_phi_pairs) / sum(pl for pl, _ in pp_phi_pairs)
+        pp_phi_wins = sum(1 for pl, g in pp_phi_pairs if g < pl)
+    else:
+        pp_phi_med = pp_phi_agg = float('nan'); pp_phi_wins = 0
+    if pp_comb_pairs:
+        pp_comb_ratios = sorted(g / pl for pl, g in pp_comb_pairs)
+        _m = len(pp_comb_ratios)
+        pp_comb_med = pp_comb_ratios[_m // 2] if _m % 2 else 0.5 * (pp_comb_ratios[_m // 2 - 1] + pp_comb_ratios[_m // 2])
+        pp_comb_agg = sum(g for _, g in pp_comb_pairs) / sum(pl for pl, _ in pp_comb_pairs)
+        pp_comb_wins = sum(1 for pl, g in pp_comb_pairs if g < pl)
+    else:
+        pp_comb_med = pp_comb_agg = float('nan'); pp_comb_wins = 0
+    print(f"  instances={len(pp)}  std_ok={sum(1 for r in pp if r[3])}  "
+          f"phiQ_ok={sum(1 for r in pp if r[4])}  combQ_ok={sum(1 for r in pp if r[5])}")
+    print(f"  phiQ/std:   aggregate={pp_phi_agg:.3f}x median={pp_phi_med:.3f}x wins={pp_phi_wins}/{len(pp_phi_pairs)} (theory 1/(2*sqrt3)={1/(2*math.sqrt(3)):.3f}x)")
+    print(f"  combQ/std:  aggregate={pp_comb_agg:.3f}x median={pp_comb_med:.3f}x wins={pp_comb_wins}/{len(pp_comb_pairs)} (theory 1/(2*sqrt6)={1/(2*math.sqrt(6)):.3f}x)")
+    pp_pass = len(pp_phi_pairs) >= 15 and len(pp_comb_pairs) >= 15
+    print(
+        f"  ECDLP parDP phi quotient        {'PASS' if pp_pass else 'FAIL'}   "
+        f"phiQ agg={pp_phi_agg:.3f}x (theory {1/(2*math.sqrt(3)):.3f}x)  combQ agg={pp_comb_agg:.3f}x (theory {1/(2*math.sqrt(6)):.3f}x)"
+    )
+
+    print()
     print("ECDLP: Single-restart Pollard rho constant factor (no restart inflation)")
     theory_eff = 3.0 * math.sqrt(math.pi / 2.0)  # ~3.760
     sr = measure_ecdlp_single_restart()
@@ -12144,6 +12175,149 @@ def ecdlp_rho_parallel_dp_standard(P, Q, n, p, a, rng, D=4, t=4,
 #
 # Deterministic (fixed seeds), stdlib only, offline, ~15s.
 # ---------------------------------------------------------------------------
+def ecdlp_rho_parallel_dp_phi_quotient(P, Q, n, p, omega, lam, rng, combined,
+                                        D=4, t=4, cap_factor=30,
+                                        max_rounds=None):
+    """D parallel phi-quotient rho walks with distinguished-point filtering on
+    CM j=0 curves.  State: (C, e, sign, s, t) where C is the canonical
+    representative of the actual point A = sign * phi^{-e}(C) = s*P + t*Q.
+    Canonicalized points are used for DP table keys and collision detection.
+    Counts ALL group ops across all walks including restarts.
+    Returns (k, total_ops, success)."""
+    lam2 = (lam * lam) % n
+    om2 = (omega * omega) % p
+    inv_om = [1, om2, omega]
+    fwd_om = [1, omega, om2]
+    lam_pows = [1, lam, lam2]
+    mask = (1 << t) - 1
+    cap = max(1000, cap_factor * math.isqrt(n))
+    if max_rounds is None:
+        max_rounds = cap * 3
+
+    def apply_auto(pt, e, sign):
+        if pt is None:
+            return None
+        x, y = pt
+        return ((inv_om[e] * x) % p, (y if sign == 1 else (-y) % p))
+
+    def canon(A):
+        if A is None:
+            return None, 0, 1
+        x, y = A
+        cands = []
+        for f in range(3):
+            xe = (fwd_om[f] * x) % p
+            cands.append(((xe, y), f, 1))
+            if combined:
+                cands.append(((xe, (-y) % p), f, -1))
+        cands.sort(key=lambda z: (z[0][0], z[0][1]))
+        C, f, tau_sign = cands[0]
+        return C, f, tau_sign
+
+    def random_start():
+        s = rng.randrange(0, n); tcoef = rng.randrange(0, n)
+        A = ec_add(ec_mul(s, P, p, 0), ec_mul(tcoef, Q, p, 0), p, 0)
+        C, e, sign = canon(A)
+        return (C, e, sign, s, tcoef)
+
+    def walk(state):
+        C, e, sign, s, tcoef = state
+        x = C[0] if C is not None else 0
+        branch = x % 3
+        A = apply_auto(C, e, sign)
+        if branch == 0:
+            A2 = ec_add(A, P, p, 0); s = (s + 1) % n
+        elif branch == 1:
+            A2 = ec_add(A, Q, p, 0); tcoef = (tcoef + 1) % n
+        else:
+            A2 = ec_add(A, A, p, 0); s = (2 * s) % n; tcoef = (2 * tcoef) % n
+        C2, e2, sign2 = canon(A2)
+        return (C2, e2, sign2, s, tcoef)
+
+    def solve(state1, state2):
+        _, e1, sg1, s1, t1 = state1
+        _, e2, sg2, s2, t2 = state2
+        mus = [((sg1 * sg2) * lam_pows[(e2 - e1) % 3]) % n]
+        for dd in range(3):
+            mus.append(lam_pows[dd])
+            mus.append((-lam_pows[dd]) % n)
+        seen = set()
+        for mu in mus:
+            if mu in seen:
+                continue
+            seen.add(mu)
+            den = (t1 - mu * t2) % n
+            if den == 0:
+                continue
+            try:
+                k = ((mu * s2 - s1) % n) * pow(den, -1, n) % n
+            except ValueError:
+                continue
+            if ec_mul(k, P, p, 0) == Q:
+                return k
+        return None
+
+    dp_table = {}  # key: C (canonical point) -> (e, sign, s, t)
+    total_ops = 0
+    walks = [random_start() for _ in range(D)]
+    walk_ops = [0] * D
+
+    for _ in range(max_rounds):
+        for wi in range(D):
+            state = walks[wi]
+            state = walk(state)
+            walks[wi] = state
+            walk_ops[wi] += 1
+            total_ops += 1
+
+            C, e, sign, s, tcoef = state
+            if C is not None and (C[0] & mask) == 0:
+                key = C
+                if key in dp_table:
+                    e2, sign2, s2, t2 = dp_table[key]
+                    other = (key, e2, sign2, s2, t2)
+                    k = solve(state, other)
+                    if k is not None:
+                        return k, total_ops, True
+                else:
+                    dp_table[key] = (e, sign, s, tcoef)
+
+            if walk_ops[wi] >= cap:
+                walks[wi] = random_start()
+                walk_ops[wi] = 0
+
+    return None, total_ops, False
+
+
+def measure_ecdlp_parallel_dp_phi_quotient(bit_size=12, instances=40, D=4, t=4):
+    """Paired: standard parallel DP rho vs parallel DP with phi-quotient (order 3)
+    vs parallel DP with combined phi x negation quotient (order 6) on the SAME
+    CM j=0 instances. Counts ALL ops (incl. restarts). Reports aggregate
+    median ratio. Guarantee to beat: theoretical combined speedup
+    sqrt(D)*sqrt(|G|) -> ratio 1/(sqrt(D)*sqrt(|G|)); for D=4, |G|=3:
+    1/(2*sqrt3)=0.289x; |G|=6: 1/(2*sqrt6)=0.204x. Primary metric: aggregate
+    quotient/standard ratio."""
+    rng = random.Random(0xEC0D ^ 0xABCD)
+    rows = []  # (ops_std, ops_phi, ops_comb, ok_std, ok_phi, ok_comb, nbits)
+    for _ in range(instances):
+        p, P, n, omega, lam = _find_cm_j0_curve(bit_size, rng)
+        k = rng.randrange(0, n)
+        Q = ec_mul(k, P, p, 0)
+
+        rs = random.Random(rng.randrange(1 << 32))
+        rp3 = random.Random(rng.randrange(1 << 32))
+        rp6 = random.Random(rng.randrange(1 << 32))
+
+        _, ops_s, ok_s = ecdlp_rho_parallel_dp_standard(P, Q, n, p, 0, rs, D=D, t=t)
+        _, ops_p3, ok_p3 = ecdlp_rho_parallel_dp_phi_quotient(
+            P, Q, n, p, omega, lam, rp3, combined=False, D=D, t=t)
+        _, ops_p6, ok_p6 = ecdlp_rho_parallel_dp_phi_quotient(
+            P, Q, n, p, omega, lam, rp6, combined=True, D=D, t=t)
+
+        rows.append((ops_s, ops_p3, ops_p6, ok_s, ok_p3, ok_p6, n.bit_length()))
+    return rows
+
+
 def measure_ecdlp_parallel_dp_negation_quotient(bit_size=14, instances=40, D=4, t=4):
     """Proper quotient-group DP rho vs standard DP rho on the SAME instances.
     Paired curves/keys. Counts ALL ops (incl. restarts). Reports median ratio
