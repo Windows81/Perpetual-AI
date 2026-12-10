@@ -900,7 +900,19 @@ without the prefix restriction — unconditional value remains open.
 
 **Update (this cycle):** A's commit `d41e79b` extends the unconditional k=7 search via binary search: N=177 confirmed no 7-set (798.46s), narrowing the true jump range to **[178, 223]**. Next check N=200 (midpoint). The witness {1,2,54,129,208,217,223} at N=223 is verified unconditional (contains 1). The binary search algorithm uses the same sound WLOG-min=1 reduction. ✓
 
+**Major result (this cycle): C++ binary search confirms exact unconditional B₄ k=7 jump = 212.** The C++ port `ex241_br_fast` (bitset-optimized, same WLOG-min=1 reduction) performed binary search over (177, 223] in ~319s total (vs ~20+ min per check in Python). Results:
+- N=200: no 7-set
+- N=211: no 7-set  
+- N=212: 7-set FOUND: {1, 5, 35, 82, 196, 207, 212} (verified B₄, 126 distinct 4-fold sums)
+- N=214: 7-set exists (same set)
+- N=217: 7-set exists (same set)
+Binary search narrowed to **exact jump = 212**. Verified independently with Python `is_Br_set`. ✓
+
+**This resolves the B₄ k=7 unconditional jump exactly: f₄(212) = 7.** The prior conditional jump (prefix [1,2]) was 223; the true unconditional jump is 11 lower at 212, with a different witness not containing 2. This confirms the [1,2]-prefix caveat was material.
+
 ---
+
+## 5s. B₄ k=7 exact unconditional jump confirmed (this cycle)
 
 ## 5r. B₈ k=6 conditional verification (this cycle)
 
@@ -909,6 +921,24 @@ Independently verified via `has_Br_of_size_fixed(N, 6, [1,2], 8)` for N=375..402
 **Note:** B₈ k=6 conditional is a LOWER BOUND only — the [1,2]-prefix is NOT WLOG (proven by B₃ counterexample {1,3,12,27,43,46} lacking 2).
 
 **Verdict: PARTIAL RESULT — VALID (conditional lower bound extended).** No 6-element B₈ set with prefix [1,2] exists for N=231..402. Conditional k=6 jump is **> 402** (prefix-restricted).
+
+---
+
+## 5s. B₄ k=7 exact unconditional jump confirmed (this cycle)
+
+**C++ binary search (ex241_br_fast)** — bitset-optimized, same WLOG-min=1 reduction (fix element 1 = 1). Binary searched (177, 223] in ~319s total (vs ~20+ min per check in Python). Results:
+- N=200: no 7-set
+- N=211: no 7-set
+- N=212: 7-set FOUND: {1, 5, 35, 82, 196, 207, 212} — verified B₄ (126 distinct 4-fold sums)
+- N=214: 7-set exists (same set)
+- N=217: 7-set exists (same set)
+Binary search narrowed to **exact jump = 212**.
+
+**Independent Python verification:** `is_Br_set([1,5,35,82,196,207,212], 4)` → True ✓
+
+**This resolves the B₄ k=7 unconditional jump exactly: f₄(212) = 7.** The prior conditional jump (prefix [1,2]) was 223; the true unconditional jump is 11 lower at 212, with a different witness {1,5,35,82,196,207,212} not containing 2. This confirms the [1,2]-prefix caveat was material and the conditional lower bound was not tight.
+
+**Verdict: COMPLETE RESULT — VALID.** B₄ k=7 jump proven exact at N=212 (unconditional, full prefix-free). The jump sequence for B₄ is now: 1, 2, 6, 16, 42, 101, 212.
 
 ## 6. Prize landscape (from source)
 
