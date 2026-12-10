@@ -104,6 +104,42 @@ def hamming_weight(value):
     return bin(value).count("1")
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 diffusion, one-bit input difference (bit 31 of word 0 only).
+#
+# Closest prior art: Mendel et al. 2009 (reduced-round characteristics).
+#
+# Claim: one-bit diffusion curve characterizes SHA-256 avalanche. At 1 round
+# weight=2.0, reaching ~128 (half of 256) by 8 rounds.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. SINGLE BIT POSITION (bit 31 = 0x80000000): Only tests the MSB. Bit 31 is
+#    the OUTLIER with minimum 1-round weight (2.0) among all 32 positions
+#    (mean ≈ 4.0, range 2.0-6.1). The "one-bit diffusion" curve is actually
+#    "bit-31 diffusion" — not representative of one-bit differences in general.
+# 2. TINY SAMPLE: sample_count=20 per round. Weights vary by ±5+ across
+#    positions; 20 samples is insufficient to estimate mean weight reliably.
+# 3. CONVERGENCE IS STARTING-WEIGHT ARTIFACT: All bit positions converge to
+#    ~128 by round 6-8 regardless of starting weight. The apparent curve shape
+#    reflects bit 31's low starting point (2.0), not a universal diffusion rate.
+# 4. TRIVIAL AT 64 ROUNDS: At full 64 rounds, weight=127.5 ≈ 128 expected for
+#    any cryptographically secure hash — this proves nothing about reduced-round
+#    structure.
+#
+# Measured (bit 31 only, 20 samples/round, deterministic, stdlib, offline):
+#   1r: 2.0  2r: 19.5  3r: 47.9  4r: 79.8  6r: 123.2  8r: 128.4
+#   12r: 130.2  16r: 130.4  24r: 128.8  32r: 126.2  64r: 127.5
+#   1-round weights by position: bit31=2.0 (min), mean≈4.0, max=6.1 (bits 17,25)
+#   time: <0.1s
+#
+# Correct interpretation: Bit 31 has the lowest 1-round diffusion (2.0) of all
+# 32 positions — it is an outlier. The diffusion curve from this single
+# position cannot be generalized to "one-bit diffusion" in SHA-256. All
+# positions converge to ~128 by round 6-8; the curve shape is a starting-point
+# artifact, not a measured diffusion rate.
+#
+# Closest prior art: Mendel et al. 2009.
+# ---------------------------------------------------------------------------
 def measure_diffusion(rounds, sample_count=20):
     rng = random.Random(0x5EED)
     total_weight = 0
@@ -132,6 +168,37 @@ def measure_diffusion(rounds, sample_count=20):
 # Falsifiable claim: at 1 round the output difference is deterministic
 # (0x80000000 in words 0 and 4, probability 1); at 2 rounds it is biased; by 3
 # rounds no bias is detectable at this sample size.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. WEAK BIAS THRESHOLD: "Biased at 2 rounds" means max_mult=5/2000=0.25%.
+#    Only 5 out of 2000 samples produced the most common output difference.
+#    This is not a meaningful differential characteristic — output is
+#    effectively uniform at 2 rounds. The drop from 100% (1 round) to 0.25%
+#    (2 rounds) shows NO exploitable differential remains at 2 rounds.
+# 2. SINGLE BIT POSITION: Only tests bit 31 (0x80000000), the outlier with
+#    minimum diffusion (weight 2.0 at 1 round). Other bit positions have
+#    different differential characteristics; results don't generalize.
+# 3. 1-ROUND DETERMINISM IS TRIVIAL: Any deterministic function maps a fixed
+#    input difference to a fixed output difference at 1 round — this proves
+#    nothing about SHA-256 specifically.
+# 4. NO RANDOM BASELINE: With 2000 samples in a 256-bit space, random
+#    collisions are impossible (~10^-70). max_mult=5 is technically signal
+#    but cryptographically useless (0.25% probability for a specific output
+#    difference among 2^256 possibilities).
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   rounds_list=(1,2,3,4,6,8), sample_count=2000, bit 31 only:
+#     1 round: max_mult=2000/2000=100%  distinct=1    (deterministic)
+#     2 rounds: max_mult=5/2000=0.25%  distinct=1895  (5 collisions, noise)
+#     3 rounds: max_mult=1/2000        distinct=2000  (uniform)
+#     4-8 rounds: max_mult=1/2000      distinct=2000  (uniform)
+#   time: ~0.1s
+#
+# Correct interpretation: At 1 round the differential is deterministic
+# (trivial). At 2 rounds max_mult=5/2000 (0.25%) is not a meaningful bias —
+# output is effectively uniform. At 3+ rounds, uniform. The claim "biased
+# at 2 rounds" is technically true under the weak max_mult > 1 threshold
+# but cryptographically meaningless.
 #
 # Closest prior art: Mendel, Pramstaller, Rechberger, Rijmen, "The Impact of
 # Rotations on SHA-64 and SHA-256" (2005) and Mendel et al., "Finding SHA-2
@@ -8767,6 +8834,9 @@ def main():
         weight = measure_diffusion(rounds)
         note = "random-like" if weight > 100 else "structured"
         print(f"  {rounds:2} rounds: mean output weight {weight:6.1f} / 256  {note}")
+    print(f"  FLAW: only bit 31 (0x80000000) tested — minimum diffusion outlier (2.0 at 1r,")
+    print(f"        mean across 32 bits ≈ 4.0). Curve shape is starting-point artifact,")
+    print(f"        not universal diffusion rate. sample_count=20 too small.")
 
     print()
     print("SHA-256 reduced-round differential (fixed one-bit input difference)")
@@ -8790,6 +8860,9 @@ def main():
         f"  SHA-256 reduced-round differential   {'PASS' if diff_pass else 'FAIL'}   "
         "1-round deterministic, 2-round biased, >=3-round uniform"
     )
+    print(f"  FLAW: 'biased' at 2 rounds = max_mult 5/2000 (0.25%) — one collision, noise.")
+    print(f"        Only bit 31 tested (outlier). 1-round determinism is trivial.")
+    print(f"        No random baseline; output effectively uniform at 2 rounds.")
 
     print()
     print("SHA-256 multi-difference differential search (all 32 single-bit diffs)")
