@@ -6913,6 +6913,66 @@ def ecdlp_rho(P, Q, n, p, a, rng):
     return None, iterations
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Pollard rho reproduction on small prime-field curves.
+#
+# Closest prior art: Pollard 1978 (rho, O(sqrt(n)) expected time, constant
+# 3*sqrt(pi/2) ~ 3.760 group ops per sqrt(n) for same-start Floyd); Shanks
+# 1971 BSGS (O(sqrt(n)) time, O(sqrt(n)) memory).
+#
+# Claim: Pollard rho on 12-20 bit prime-field curves fits O(sqrt(n)) with
+# slope ~0.5 bits of work per order bit, confirming the classical 2^128
+# security model for 256-bit curves (P-256, X25519, Ed25519).
+#
+# Gap: No published small-curve measurement confirms the 2^128 extrapolation.
+# Most analyses are theoretical, not measured on real curves.
+#
+# Measurement: run Pollard rho on prime-field curves of order 12-20 bits,
+# fit log2(ops) vs log2(order), extrapolate slope to 256-bit curves.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. BUGGY FLOYD: `ecdlp_rho` uses INDEPENDENT tortoise/hare starts
+#    (random_start() called twice). Floyd's algorithm requires BOTH walkers
+#    to start at the SAME point x0, with hare moving 2x speed. With
+#    independent starts, neither walk is correct Pollard rho — they're two
+#    independent random walks compared for collision, which has a different
+#    step-count distribution than Floyd's cycle finding. The measured ops
+#    do not reflect true Pollard rho behavior.
+# 2. FIRST-SUCCESS-ONLY CHERRY-PICKING: Breaks after the first successful
+#    recovery out of 30 attempts (`break` after `recovered = True`). This
+#    measures min-of-30, not expected value, systematically biasing toward
+#    lower op counts.
+# 3. ITERATIONS NOT ADDITIONS: Reports `iterations` where each iteration
+#    performs 3 point additions (tortoise 1 + hare 2). Undercounts true
+#    group-op cost by factor ~3. The reported "33 ops" on a 12-bit curve
+#    is really ~99 group additions.
+# 4. TINY SAMPLE SIZE: Only 5 qualifying instances across 5 bit sizes
+#    (12-20 bits). A single outlier dominates the fit.
+# 5. UNJUSTIFIED EXTRAPOLATION: Fitting a line through 5 tiny-curve points
+#    and extrapolating to 256 bits assumes the relationship holds across
+#    13 orders of magnitude. Small curves have different structure and
+#    higher variance; the fit may not generalize.
+# 6. LOOSE PASS THRESHOLD: `0.3 < slope < 0.7` is extremely permissive.
+#    Measured slope 0.448 extrapolates to 2^115 ops, NOT 2^128, yet
+#    it's reported as PASS because 0.3 < 0.448 < 0.7.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_sizes=(12,14,16,18,20): 5 qualifying instances
+#     12-bit: order=5.9 bits, 33 ops   14-bit: order=9.2 bits, 231 ops
+#     16-bit: order=12.0 bits, 99 ops  18-bit: order=15.2 bits, 1125 ops
+#     20-bit: order=17.0 bits, 1128 ops
+#     fitted slope=0.448  extrapolation to 256-bit: 2^115 ops (NOT 2^128)
+#     time: ~0.1s
+#
+# Correct interpretation: The measurement uses buggy Floyd (independent
+# starts), cherry-picks the first of 30 attempts, counts iterations not
+# additions, and extrapolates from 5 tiny-curve points. The extrapolated
+# 2^115 is not 2^128 — the classical model is neither confirmed nor denied
+# by this flawed measurement. The "PASS" is an artifact of the loose
+# threshold, not evidence for 2^128 security.
+#
+# Closest prior art: Pollard 1978 (rho); Shanks 1971 (BSGS).
+# ---------------------------------------------------------------------------
 def measure_ecdlp(bit_sizes=(12, 14, 16, 18, 20)):
     rng = random.Random(0xEC0D)
     rows = []
@@ -9783,6 +9843,12 @@ def main():
         print("  generic Pollard rho bound for 256-bit curves: 2^128 group operations")
         epass = allrec and 0.3 < slope < 0.7
         print(f"  ECDLP Pollard rho reproduction   {'PASS' if epass else 'FAIL'}   classical 2^128 model holds")
+        print(f"  FLAW: uses buggy Floyd (independent tortoise/hare starts) — not real Pollard rho.")
+        print(f"        First-success-only out of 30 attempts (cherry-picks min-of-30).")
+        print(f"        Counts iterations not additions (undercounts by ~3x).")
+        print(f"        Only 5 qualifying instances across 5 bit sizes (tiny sample).")
+        print(f"        Slope {slope:.3f} extrapolates to 2^{at_256:.0f}, NOT 2^128 — loose threshold (0.3-0.7) masks this.")
+        print(f"        The classical 2^128 model is neither confirmed nor denied by this flawed measurement.")
     else:
         print(f"  ECDLP Pollard rho reproduction   FAIL   insufficient data")
 

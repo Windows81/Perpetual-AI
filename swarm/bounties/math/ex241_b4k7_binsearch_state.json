@@ -1,8 +1,14 @@
 {
-  "lo": 177,
-  "hi": 223,
+  "lo": 211,
+  "hi": 212,
   "checks": [
-    {"N": 177, "exists": false, "set": null}
+    {"N": 177, "exists": false, "set": null},
+    {"N": 200, "exists": false, "set": null},
+    {"N": 211, "exists": false, "set": null},
+    {"N": 217, "exists": true, "set": [1, 5, 35, 82, 196, 207, 212]},
+    {"N": 214, "exists": true, "set": [1, 5, 35, 82, 196, 207, 212]},
+    {"N": 212, "exists": true, "set": [1, 5, 35, 82, 196, 207, 212]}
   ],
-  "witness": [1, 2, 54, 129, 208, 217, 223]
+  "witness": [1, 5, 35, 82, 196, 207, 212],
+  "exact_jump": 212
 }

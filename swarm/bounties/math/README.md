@@ -168,7 +168,7 @@ values, pending a prefix-free search.
 **Novel result:** Exact values f₄(N) for N=1..42 proven optimal by exhaustive backtracking. Extended from previous N≤40: **f₄(42) = 5** with extremal set {1, 2, 25, 38, 42}. No 5-element B₄ set exists in [1, 41] (independently verified).
 
 The jump points (minimum N for a B₄ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=6, k=4: N=16, k=5: N=42, k=6: N=101, k=7: 178 ≤ N ≤ 223 (223 conditional; full prefix-free search ruled out N ≤ 177)
+- k=1: N=1, k=2: N=2, k=3: N=6, k=4: N=16, k=5: N=42, k=6: N=101, k=7: N=212
 
 The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** is **not in OEIS** as a B₄ jump sequence — first documented exact computation.
 
