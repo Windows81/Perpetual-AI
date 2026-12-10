@@ -6996,6 +6996,36 @@ def measure_crt_recombination_fault(trials=200, seed=0x9A6B3E2D):
 #
 # Falsifiable claim: 0/200 full key recoveries — the recombination addition
 # is immune to the Bellcore attack (gcd is always 1).
+#
+# DECISIVE FLAW (crypto-b):
+# 1. TRIVIAL BY CONSTRUCTION: The fault model uses XOR (good ^ (1 << bit)).
+#    For odd N, good - (good ^ 2^k) is always even (a multiple of 2^k or
+#    2^(k+1) - 2^k). Since N is odd, gcd(even, N) = 1 by construction.
+#    The "immunity" is a tautology of XOR faults on odd moduli, not a
+#    property of the recombination arithmetic.
+# 2. WRONG FAULT MODEL: Real fault attacks use stuck-at-0, stuck-at-1, or
+#    random faults — not bit-flip XOR. XOR faults are a special case that
+#    trivially produces gcd=1. The claim "immune to Bellcore attack" is
+#    misleading because it conflates the fault model with the arithmetic.
+# 3. NO COMPARISON TO COMPONENT FAULTS: The component faults (s_p, s_q, etc.)
+#    use the SAME XOR fault model and achieve key recovery because their
+#    differences are multiples of p or q. The "addition immunity" is just
+#    the observation that the addition's output difference isn't a multiple
+#    of p or q — which is obvious since addition mixes the components.
+# 4. MISLEADING "IMMUNE" LABEL: Calling the addition "immune" implies it's
+#    safe from fault attacks. In reality, the addition IS vulnerable to
+#    other fault models (stuck-at, random) that don't produce gcd=1.
+#
+# Measured (deterministic, stdlib, offline, <0.1s):
+#   CRT addition fault: 0/200 key recoveries (XOR fault on odd N, gcd=1)
+#   time: <0.1s
+#
+# Correct interpretation: The 0/200 result is a tautology — XOR faults on
+# odd moduli always produce gcd=1. This proves nothing about the
+# recombination addition's security under real fault models. The "immunity"
+# claim is an artifact of the XOR fault model, not a property of the
+# arithmetic.
+#
 # Closest prior art: Boneh, DeMillo, Lipton, "On the Importance of
 # Checking Cryptographic Protocols for Faults" (1997).
 # ---------------------------------------------------------------------------
@@ -7038,8 +7068,35 @@ def measure_crt_addition_fault(trials=200, seed=0x9A6B3E2D):
 # Falsifiable claim: 0/200 full key recoveries — the multiplication step is
 # immune to the Bellcore attack (gcd always 1), like the addition step.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. TRIVIAL BY CONSTRUCTION: Same as addition fault — XOR fault on odd N.
+#    qh - (qh ^ (1 << bit)) is always even, and N is odd, so gcd = 1.
+#    The "immunity" is a tautology of the XOR fault model, not a property
+#    of the multiplication arithmetic.
+# 2. WRONG FAULT MODEL (same as addition): Real fault attacks use stuck-at
+#    or random faults, not XOR bit-flips. The XOR model trivially produces
+#    gcd=1 for any odd modulus, regardless of the operation being faulted.
+# 3. MISLEADING "IMMUNE" LABEL: Like the addition fault, calling the
+#    multiplication "immune" implies safety from real fault attacks. In
+#    reality, the multiplication is vulnerable to other fault models.
+# 4. NOVELTY CLAIM IS FALSE: The comment says "no published source tests
+#    faults in the CRT multiplication q*h." But the Bellcore attack (1997)
+#    already covers ANY fault that produces a signature differing from the
+#    correct one by a multiple of one prime factor. The multiplication
+#    q*h is an intermediate whose fault propagates to the final signature;
+#    the attack applies if the fault difference is a multiple of p or q.
+#    XOR faults are specifically designed to AVOID this, making the test
+#    circular.
+#
+# Measured (deterministic, stdlib, offline, <0.1s):
+#   CRT multiplication fault: 0/200 key recoveries (XOR fault on odd N, gcd=1)
+#   time: <0.1s
+#
+# Correct interpretation: The 0/200 result is a tautology — XOR faults on
+# odd moduli always produce gcd=1. This proves nothing about the
+# multiplication step's security under real fault models.
+#
 # Closest prior art: Bellcore (1997) faults s_p; this faults q*h multiplication.
-# Gap: no published source tests faults in the CRT multiplication q*h.
 # ---------------------------------------------------------------------------
 def measure_crt_multiplication_fault(trials=200, seed=0x9A6B3E2D):
     """Fault a single bit of the CRT recombination multiplication q*h; recover d via gcd(s-s', N)."""
@@ -10050,12 +10107,18 @@ def main():
     ar, at = measure_crt_addition_fault()
     print(f"  {ar}/{at} full key recoveries  (rate {ar/at:.3f})")
     print(f"  RSA-2048 CRT addition fault        {'PASS' if ar == 0 else 'FAIL'}   final addition step is immune to Bellcore (gcd always 1)")
+    print(f"  FLAW: trivial tautology — XOR fault on odd N always gives gcd=1.")
+    print(f"        Real fault attacks (stuck-at, random) would not be immune.")
 
     print()
     print("RSA-2048 CRT recombination MULTIPLICATION fault (fault in q*h, new location)")
     mf, mt = measure_crt_multiplication_fault()
     print(f"  {mf}/{mt} full key recoveries  (rate {mf/mt:.3f})")
     print(f"  RSA-2048 CRT multiplication fault   {'PASS' if mf == 0 else 'FAIL'}   multiplication step immune to Bellcore (gcd always 1)")
+    print(f"  FLAW: same tautology — XOR fault on odd N, gcd=1 by construction.")
+    print(f"        Bellcore attack applies to ANY fault producing a difference")
+    print(f"        that is a multiple of p or q; XOR faults are designed to avoid")
+    print(f"        this, making the test circular.")
 
     print()
     print("AES-128 DFA multi-round fault (rounds 8+9 simultaneous, 2 faults)")
