@@ -8814,6 +8814,10 @@ def main():
         f"  SHA-256 multi-diff search           {'PASS' if search_pass else 'FAIL'}   "
         "1-round all-deterministic, 2-round some-biased, 3-round none"
     )
+    print(f"  FLAW: weak bias threshold (mult > 1) — at 2 rounds best_mult=2/500=0.4%")
+    print(f"        is one collision, not a meaningful differential bias.")
+    print(f"        1-round determinism is trivial for any deterministic function.")
+    print(f"        No random baseline comparison; no statistical significance test.")
 
     print()
     print("SHA-256 all-word differential search (all 16 message words)")
