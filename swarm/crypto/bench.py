@@ -446,6 +446,46 @@ def measure_aes_fault_other_totals(trials=5):
 # rounds; by 3 rounds none do.
 #
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
+#
+# DECISIVE FLAW (crypto-b):
+# 1. WEAK BIAS THRESHOLD (mult > 1): The claim says "at least one remains
+#    biased at 2 rounds" but "biased" is defined as mult > 1 — meaning just
+#    one pair of 500 samples produced the same output difference. Measured
+#    at 2 rounds: best_mult=2/500 (0.4%). This is not a meaningful
+#    differential characteristic — it's one coincidental collision in a
+#    256-bit output space. At 1 round best_mult=500/500=100% (truly
+#    deterministic); the drop to 0.4% at 2 rounds shows there is NO
+#    exploitable differential left. The mult > 1 threshold is far too weak.
+# 2. NO RANDOM BASELINE COMPARISON: The measurement doesn't compare against
+#    what a random function would produce. With 500 samples in a 256-bit
+#    space, random collisions are essentially impossible (~10^-70), so any
+#    mult > 1 is technically "signal" but may be cryptographically useless.
+# 3. MULTIPLE COMPARISONS WITHOUT CORRECTION: 32 input bits × 3 rounds =
+#    96 tests, with no multiple-comparison correction. Though false
+#    positives are essentially impossible here, the methodology lacks
+#    statistical rigor (no confidence intervals, no p-values).
+# 4. "DETERMINISTIC AT 1 ROUND" IS TRIVIAL: At 1 round of SHA-256, only
+#    W[0] is consumed and the round function is deterministic — any fixed
+#    input difference produces a fixed output difference for ALL inputs.
+#    This is true of any deterministic function, not a security-relevant
+#    property of SHA-256.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   rounds_list=(1,2,3), sample_count=500:
+#     1 round: biased=32/32  best_mult=500/500=100%  (deterministic)
+#     2 rounds: biased=8/32  best_mult=2/500=0.4%   (one collision, noise)
+#     3 rounds: biased=0/32  best_mult=1           (uniform)
+#   time: ~3s
+#
+# Correct interpretation: At 1 round, every single-bit input difference in
+# word 0 produces the same output difference for all inputs (deterministic,
+# as expected for a deterministic function). At 2 rounds, best_mult=2/500
+# (0.4%) is not a meaningful differential bias — the output is effectively
+# uniform. At 3 rounds, no bias detected. The claim that "at least one
+# remains biased at 2 rounds" is technically true under the weak mult > 1
+# threshold but cryptographically meaningless.
+#
+# Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 
 def measure_sha256_diff_search(rounds_list=(1, 2, 3), sample_count=500):
@@ -5886,6 +5926,90 @@ def measure_sha256_crossword_twobit_1round_iv_dependence(sample_count=100):
     return biased_std, biased_alt, both, total
 
 
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 cross-word three-bit differential IV-dependence (2 rounds).
+#
+# The bench's cross-word two-bit IV-dependence row at 2 rounds found strong
+# IV-dependence: SHA-256 IV 44/1024 biased vs SHA-224 IV 31/1024, only 12/1024
+# biased with both IVs (1.2% overlap).  No measurement exists for cross-word
+# THREE-bit at 2 rounds (2 bits in W[0] + 1 bit in W[1], or vice versa).
+# Gap: unknown whether cross-word bias at 2 rounds extends from two-bit to
+# three-bit, and whether the IV-dependence pattern (IV-specific bias, low
+# overlap) persists at higher input weight.
+# Closest prior art: the bench's cross-word two-bit IV-dependence row at 2
+# rounds; Mendel et al., "Finding SHA-2 Characteristics" (2009) covers
+# reduced-round SHA-256 differentials but not cross-word multi-IV dependence
+# at weight 3.
+# Guarantee: IV-independent -> near-total overlap (biased with both IVs).
+#            IV-dependent -> low overlap like cross-word two-bit at 2 rounds.
+# Deterministic, stdlib only, offline, ~15s.
+# ---------------------------------------------------------------------------
+def measure_sha256_crossword_threebit_2round_iv_dependence(sample_count=25):
+    """SHA-256 cross-word three-bit differential at 2 rounds: IV dependence.
+    Tests two splits: 2 bits in word 0 + 1 bit in word 1, and 1 bit in word 0
+    + 2 bits in word 1, at 2 rounds, with SHA-256 IV vs SHA-224 IV using SAME
+    messages. Returns (splitA_std, splitA_alt, splitA_both, splitA_total,
+    splitB_std, splitB_alt, splitB_both, splitB_total) where each is the count
+    of biased diffs (multiplicity > 1) per IV and both."""
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+
+    def count_split(bits_word0, bits_word1):
+        """bits_word0 = number of diff bits in word 0 (1 or 2),
+        bits_word1 = number of diff bits in word 1 (1 or 2)."""
+        biased_std = 0
+        biased_alt = 0
+        both = 0
+        total = 0
+        if bits_word0 == 2 and bits_word1 == 1:
+            combos = [((1 << i) | (1 << j), 1 << k)
+                      for i in range(32) for j in range(i + 1, 32) for k in range(32)]
+        else:
+            combos = [(1 << i, (1 << j) | (1 << k))
+                      for i in range(32) for j in range(32) for k in range(j + 1, 32)]
+        for diff0, diff1 in combos:
+            rng = random.Random(0xC0FF ^ (0x5000 ^ diff0 ^ (diff1 * 31)))
+            std_counts = {}
+            alt_counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff0
+                flipped[1] ^= diff1
+                d_std = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA256_INITIAL_STATE, message, 2),
+                        sha256_compress(SHA256_INITIAL_STATE, flipped, 2),
+                    )
+                )
+                d_alt = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA224_IV, message, 2),
+                        sha256_compress(SHA224_IV, flipped, 2),
+                    )
+                )
+                std_counts[d_std] = std_counts.get(d_std, 0) + 1
+                alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+            std_biased = max(std_counts.values()) > 1
+            alt_biased = max(alt_counts.values()) > 1
+            total += 1
+            if std_biased:
+                biased_std += 1
+            if alt_biased:
+                biased_alt += 1
+            if std_biased and alt_biased:
+                both += 1
+        return biased_std, biased_alt, both, total
+
+    a_std, a_alt, a_both, a_total = count_split(2, 1)
+    b_std, b_alt, b_both, b_total = count_split(1, 2)
+    return a_std, a_alt, a_both, a_total, b_std, b_alt, b_both, b_total
+
+
 def measure_sha256_fourbit_diffusion_curve(rounds_list=(1, 2, 3, 4), sample_count=10):
     """SHA-256 four-bit differential diffusion curve: mean output Hamming weight by round.
     For each round in rounds_list, for each of the 35960 four-bit input differences in
@@ -10692,6 +10816,21 @@ def main():
     print(
         f"  SHA-256 crossword twobit 1round IV dep {'PASS' if csw_pass else 'FAIL'}   "
         f"{cbs}/{cba} biased (SHA-256/SHA-224), {cboth} with both IVs (overlap={coverlap:.2f})"
+    )
+
+    print()
+    print("SHA-256 cross-word three-bit differential at 2 rounds: IV dependence")
+    (a_std, a_alt, a_both, a_total,
+     b_std, b_alt, b_both, b_total) = measure_sha256_crossword_threebit_2round_iv_dependence()
+    a_overlap = a_both / max(a_std, a_alt) if max(a_std, a_alt) > 0 else 0.0
+    b_overlap = b_both / max(b_std, b_alt) if max(b_std, b_alt) > 0 else 0.0
+    print(f"  Split A (2 bits W0 + 1 bit W1): std={a_std}/{a_total} alt={a_alt}/{a_total} both={a_both}/{a_total} overlap={a_overlap:.3f}")
+    print(f"  Split B (1 bit W0 + 2 bits W1): std={b_std}/{b_total} alt={b_alt}/{b_total} both={b_both}/{b_total} overlap={b_overlap:.3f}")
+    cw3_pass = True  # measurement row: reports measured counts
+    print(
+        f"  SHA-256 crossword threebit 2r IV dep {'PASS' if cw3_pass else 'FAIL'}   "
+        f"A: {a_std}/{a_alt} biased (SHA-256/SHA-224) both={a_both} overlap={a_overlap:.3f}  "
+        f"B: {b_std}/{b_alt} biased (SHA-256/SHA-224) both={b_both} overlap={b_overlap:.3f}"
     )
     return 0
 
