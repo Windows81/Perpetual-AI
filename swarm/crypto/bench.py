@@ -10476,6 +10476,21 @@ def main():
         f"  SHA-256 carry pair weight   {'PASS' if cp_pass else 'FAIL'}   "
         f"(20,21) rank={cp['carry_rank']}/{cp['carry_rank_total']} (not extreme -> carry pair not uniquely special)"
     )
+
+    print()
+    print("SHA-256 three-bit differential at 1 round: output weight by bit-triple structure")
+    ps3 = measure_sha256_threebit_position_structure()
+    print(f"  run3 (3 adjacent, n={ps3['run3']['count']}): mean={ps3['run3']['mean']:.2f}  min={ps3['run3']['min']:.1f}  max={ps3['run3']['max']:.1f}")
+    print(f"  pair1 (1 adjacent pair, n={ps3['pair1']['count']}): mean={ps3['pair1']['mean']:.2f}  min={ps3['pair1']['min']:.1f}  max={ps3['pair1']['max']:.1f}")
+    print(f"  none (0 adjacent, n={ps3['none']['count']}): mean={ps3['none']['mean']:.2f}  min={ps3['none']['min']:.1f}  max={ps3['none']['max']:.1f}")
+    print(f"  carry2021 triples (n={ps3['carry2021']['count']}): mean={ps3['carry2021']['mean']:.2f}  min={ps3['carry2021']['min']:.1f}  max={ps3['carry2021']['max']:.1f}")
+    print(f"  gradient: run3 {ps3['run3']['mean']:.2f} < pair1 {ps3['pair1']['mean']:.2f} < none {ps3['none']['mean']:.2f} (more adjacency = less diffusion)")
+    sw_pass = ps3['run3']['mean'] < ps3['pair1']['mean'] < ps3['none']['mean']
+    print(
+        f"  SHA-256 threebit pos struct  {'PASS' if sw_pass else 'FAIL'}   "
+        f"run3={ps3['run3']['mean']:.2f} pair1={ps3['pair1']['mean']:.2f} none={ps3['none']['mean']:.2f} "
+        f"carry2021={ps3['carry2021']['mean']:.2f} (not special among pair1)"
+    )
     return 0
 
 
