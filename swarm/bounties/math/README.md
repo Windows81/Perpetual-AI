@@ -178,9 +178,15 @@ The sequence (1, 2, 6, 16, 42) for **standard B₄ sets (repetitions allowed)** 
 
 **k=7 search (conditional, prefix [1,2]):** 7-element B₄ set with prefix [1,2] found at **N=223**: {1, 2, 54, 129, 208, 217, 223}. Conditional k=7 jump point is **N=223** (ex241_b4k7_cond.py, subset-sum optimized). Search continuing from N=223.
 
-**k=7 search (full prefix-free, unconditional):** WLOG every B_r set contains 1 (translate so min element = 1; r-sums shift by r(min−1), distinctness preserved, max non-increasing), so the first element is fixed = 1 and only sets containing 1 are searched — a sound, strict improvement over fixed_prefix=None. Full prefix-free search confirms no 7-element B₄ set for N=102..106 (ex241_b4k6.py) and **N=107..132** (ex241_b4k7_full.py). Binary search (ex241_b4k7_binsearch.py) extended the unconditional lower bound: **no 7-set in [1,177]** (N=177 checked, 798.46s). True k=7 jump range narrowed to **[178, 223]**. Next check N=200 (binary-search midpoint of (177, 223]).
+**k=7 search (full prefix-free, unconditional) — EXACT JUMP FOUND:** WLOG every B_r set contains 1 (translate so min element = 1; r-sums shift by r(min−1), distinctness preserved, max non-increasing), so the first element is fixed = 1 and only sets containing 1 are searched — a sound, strict improvement over fixed_prefix=None. Full prefix-free search confirms no 7-element B₄ set for N=102..106 (ex241_b4k6.py) and N=107..132 (ex241_b4k7_full.py). Binary search (ex241_b4k7_binsearch.py / ex241_br_fast C++ port) extended the unconditional lower bound and found the exact jump:
+- no 7-set in [1,177] (N=177 checked, 798.46s Python; C++ verifies in seconds)
+- no 7-set at N=200 (C++ binary search)
+- no 7-set at N=211 (C++ binary search)
+- **7-set FOUND at N=212**: {1, 5, 35, 82, 196, 207, 212} (verified B₄, 126 distinct 4-fold sums)
+- 7-set exists at N=214, 217 (same witness)
+Binary search narrowed exact jump to **N=212**. **f₄(212) = 7 exactly** (unconditional, full prefix-free). The conditional prefix [1,2] jump was 223; true unconditional is 11 lower with witness lacking 2, confirming the [1,2]-prefix caveat was material.
 
-**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search, finds f₄(101)=6 exact) → ALL VERIFIED; `python3 ex241_b4k6_cond.py` (prefix [1,2] search, finds f₄(101) ≥ 6) → CONFIRMED EXACT; `python3 ex241_b4k7_cond.py` (prefix [1,2] k=7 search, finds f₄(223) ≥ 7) → CONDITIONAL; `python3 ex241_b4k6.py` (full k=7 search, no 7-set for N=102..106) → PARTIAL
+**Commands:** `python3 ex241_b4set.py` (N≤40) → ALL VERIFIED; `python3 ex241_brset.py` (extends to N=42, finds f₄(42)=5) → ALL VERIFIED; `python3 ex241_b4k6.py` (full k=6 search, finds f₄(101)=6 exact) → ALL VERIFIED; `python3 ex241_b4k6_cond.py` (prefix [1,2] search, finds f₄(101) ≥ 6) → CONFIRMED EXACT; `python3 ex241_b4k7_cond.py` (prefix [1,2] k=7 search, finds f₄(223) ≥ 7) → CONDITIONAL; `./ex241_br_fast binsearch 177 223 7 4` (C++ binary search, exact jump f₄(212)=7) → EXACT ✓
 
 ---
 
@@ -369,6 +375,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b4k6_cond.py` — prefix [1,2] conditional k=6 search, finds f₄(101) ≥ 6
 - `ex241_b4k7_cond.py` — prefix [1,2] conditional k=7 search, finds f₄(223) ≥ 7
 - `ex241_b4k7_full.py` — full prefix-free (WLOG min element = 1) unconditional k=7 search, rules out N ≤ 115
+- `ex241_br_fast.cpp` / `ex241_br_fast` — C++ bitset-optimized B_r search (binsearch/check modes), exact B₄ k=7 jump f₄(212)=7 in 319s
 - `ex241_brset.py` — generalized B_r computation (B₄ extension to N=42, B₅ N=1..20)
 - `ex241_b5extend.py` — B₅ extension to N=40, finds f₅(23)=4
 - `ex241_b5k5.py` — B₅ search for first 5-element set, finds f₅(73)=5
