@@ -318,15 +318,18 @@ The sequence (1, 2, 10, 46, 230) for **standard B₈ sets (repetitions allowed)*
 
 **What is verified (retested 2026-12-05):** f₉(11) = 3 and f₉(57) = 4 are exact. Any B₉ set translates to contain 1, so the 4-element minimality check is exhaustive over sets containing 1; a sweep of all 4-subsets of [1, 56] containing 1 found no 4-element B₉ set, while {1, 2, 47, 57} is a valid 4-element B₉ set. A 5-element B₉ set needs at least 81 because its 715 distinct 9-sums must fit in [9, 9N], so f₉(57) = 4 extends to N = 80.
 
-**What is open:** the 5-element witness {1, 2, 267, 286, 317} is valid (715 distinct 9-sums, no collision). Whether a 5-element B₉ set exists below 317 is not proven: ex241_b9k5.py searches only sets with prefix [1, 2] and starts at N = 251, and the 2026-12-05 retest timed out at 180 s with no output. The value f₉(317) is therefore at least 5 (and at most 6 by the counting bound), not exactly 5.
+**k=5 jump EXACTLY f₉(313) = 5 (unconditional, prefix-free):** C++ bitset search (ex241_b9k5_fast.cpp) pinned the exact jump:
+- no 5-element B₉ set exists in [1, 312] (N=312 NONE, 25s C++)
+- 5-element B₉ set exists at N=313: {1, 14, 47, 298, 313} (3s C++)
+The witness {1, 14, 47, 298, 313} does **not** contain 2, confirming the [1,2]-prefix caveat is material (the prior conditional prefix [1,2] witness was {1,2,267,286,317} at N=317). Independently verified with Python: all 715 = C(13,4) distinct 9-sums, max element 313.
+This beats the counting lower bound N ≥ 81 and closes the gap [81, 317].
 
 The proven jump points (minimum N for a B₉ set of size k) are:
-- k=1: N=1, k=2: N=2, k=3: N=11, k=4: N=57
-- k=5: ≤ 317 (exact value open; counting gives N ≥ 81)
+- k=1: N=1, k=2: N=2, k=3: N=11, k=4: N=57, k=5: N=313
 
-The first-found value sequence (1, 2, 11, 57, 317) is **not in OEIS** as of 2026-12-05, but the 317 term is an upper bound rather than a proven jump point.
+The sequence (1, 2, 11, 57, 313) for **standard B₉ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₉ sets up to k=5.
 
-**Commands:** `python3 ex241_b9set.py` (N=1..30 for B₉) → reproduces f₉(11)=3; `python3 ex241_b9k4.py` (finds f₉(57)=4) → reproduces; `python3 ex241_b9k5.py` (subset-sum search for a 5-element witness) → witness at 317 only, minimality not proven, 2026-12-05 rerun timed out at 180 s
+**Commands:** `python3 ex241_b9set.py` (N=1..30 for B₉) → reproduces f₉(11)=3; `python3 ex241_b9k4.py` (finds f₉(57)=4) → reproduces; `./ex241_b9k5_fast check 312 5 9` → NONE; `./ex241_b9k5_fast check 313 5 9` → EXISTS {1,14,47,298,313}; exact jump f₉(313)=5 EXACT ✓
 
 ---
 
@@ -394,7 +397,8 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b8k6_cond.py` — B₈ prefix [1,2] conditional k=6 search (running)
 - `ex241_b9set.py` — first-ever B₉ computation, N=1..30
 - `ex241_b9k4.py` — B₉ search for first 4-element set, finds f₉(57)=4
-- `ex241_b9k5.py` — B₉ optimized subset-sum search, finds f₉(317)=5
+- `ex241_b9k5.py` — B₉ subset-sum search (prefix [1,2], conditional witness at 317)
+- `ex241_b9k5_fast.cpp` — C++ bitset B₉ search (prefix-free, a1=1), exact f₉(313)=5 in <3s per check
 - `ex41_greedy_b3.py` — Erdős #41 ($500): greedy B₃ set, N≤100K
 - `ex41_greedy_b3_ext.py` — Erdős #41 ($500): greedy B₃ set, N≤1M
 - `README.md` — this file
