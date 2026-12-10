@@ -10456,6 +10456,9 @@ def main():
         f"  ECDLP parDP phi quotient        {'PASS' if pp_pass else 'FAIL'}   "
         f"phiQ agg={pp_phi_agg:.3f}x (theory {1/(2*math.sqrt(3)):.3f}x)  combQ agg={pp_comb_agg:.3f}x (theory {1/(2*math.sqrt(6)):.3f}x)"
     )
+    print(f"  FLAW: canonicalization bias (min-x) defeats quotient walk — same as")
+    print(f"        vanilla phiQ (1.245x) and negation quotient (1.000x). Parallelism")
+    print(f"        does not multiply quotient speedup. phiQ aggregate > 1.0x (slower).")
 
     print()
     print("ECDLP: Single-restart Pollard rho constant factor (no restart inflation)")
@@ -12289,6 +12292,57 @@ def ecdlp_rho_parallel_dp_phi_quotient(P, Q, n, p, omega, lam, rng, combined,
     return None, total_ops, False
 
 
+# ---------------------------------------------------------------------------
+# EC discrete-log: Parallel DP rho with phi-quotient on CM j=0 curves.
+#
+# Closest prior art: Oorschot-Wiener 1999 (parallel DP rho, total work
+# invariant in D); Gaudry-Schost 2004 / Semaev 2004 (quotient-group rho);
+# bench's phi-quotient row (vanilla Floyd: aggregate 1.245x, slower).
+#
+# Claim: combining parallel DP (D=4) with phi-quotient (order 3) achieves
+# 1/(sqrt(D)*sqrt(3)) = 0.289x speedup; combined quotient (order 6)
+# achieves 1/(sqrt(D)*sqrt(6)) = 0.204x.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. CANONICALIZATION BIASES THE WALK (same flaw as phi-quotient and
+#    negation quotient): canon() picks the lexicographic min-x orbit point.
+#    The walk on the quotient is non-uniform; the birthday bound on the
+#    reduced space does not apply. This is the identical flaw that caused
+#    phiQ=1.245x and negation quotient median=1.000x in vanilla Floyd.
+# 2. PARALLELISM DOES NOT MULTIPLY QUOTIENT SPEEDUP: Oorschot-Wiener proved
+#    total work is invariant in D. The theory 1/(sqrt(D)*sqrt(|G|)) assumes
+#    independent multiplicative effects. In practice, the canonicalization
+#    overhead (per-step orbit computation, sign tracking) is incurred on
+#    EVERY step of EVERY walk and does not parallelize away. The two effects
+#    are not independent.
+# 3. THEORETICAL GUARANTEE NOT MET: Theory predicts aggregate <= 0.289x
+#    (phi) and <= 0.204x (combined). Measured: phiQ=1.210x (SLOWER than
+#    standard DP!), combQ=0.845x (4.1x worse than theory). One phiQ instance
+#    failed (39/40 ok).
+# 4. AGGREGATE/MEDIAN DIVERGENCE: phiQ median=0.690x vs aggregate=1.210x —
+#    factor 1.75x divergence. Outliers dominate the aggregate. The method
+#    is unreliable: 14/39 phiQ instances are slower than standard DP.
+# 5. SAME FAILURE AS VANILLA QUOTIENT: Bench's vanilla phi-quotient showed
+#    aggregate 1.245x (slower). Parallel DP with phi-quotient shows 1.210x
+#    (slower). Adding parallelism does not fix the canonicalization bias.
+#    The combined quotient improves to 0.845x but remains 4x from theory.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_size=12, instances=40, D=4, t=4:
+#     phiQ/std:  aggregate=1.210x median=0.690x wins=25/39 (theory 0.289x)
+#     combQ/std: aggregate=0.845x median=0.559x wins=28/40 (theory 0.204x)
+#     phiQ failures: 1/40 (39 ok)  combQ failures: 0/40
+#   time: ~2s
+#
+# Correct interpretation: Parallel DP with phi-quotient does NOT achieve
+# the theoretical 0.289x/0.204x speedups. phiQ is slower in aggregate
+# (1.210x); combQ (0.845x) is 4x worse than theory. The canonicalization
+# bias that defeated vanilla quotient walks also defeats parallel DP
+# quotient walks. Parallelism does not repair the fundamental flaw.
+#
+# Closest prior art: Oorschot-Wiener 1999; Gaudry-Schost 2004; Semaev 2004.
+# Guarantee to beat: 0.289x and 0.204x. NOT met — phiQ aggregate > 1.0x.
+# ---------------------------------------------------------------------------
 def measure_ecdlp_parallel_dp_phi_quotient(bit_size=12, instances=40, D=4, t=4):
     """Paired: standard parallel DP rho vs parallel DP with phi-quotient (order 3)
     vs parallel DP with combined phi x negation quotient (order 6) on the SAME
