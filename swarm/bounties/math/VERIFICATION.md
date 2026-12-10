@@ -902,6 +902,14 @@ without the prefix restriction — unconditional value remains open.
 
 ---
 
+## 5r. B₈ k=6 conditional verification (this cycle)
+
+Independently verified via `has_Br_of_size_fixed(N, 6, [1,2], 8)` for N=375..402. Result: **no 6-element B₈ set with prefix [1,2] exists for any N in [375, 402]** — exhaustive (N=375: 52.0s, 376: 53.2s, 377: 54.1s, 378: 54.4s, 379: 55.2s, 380: 55.9s, 381: 41.7s, 382: 42.3s, 383: 43.2s, 384: 43.9s, 385: 44.6s, 386: 45.3s, 387: 45.8s, 388: 46.7s, 389: 53.7s, 390: 52.3s, 391: 49.8s, 392: 50.8s, 393: 112.3s, 394: 114.8s, 395: 115.2s, 396: 113.1s, 397: 119.3s, 398: 90.3s, 399: 77.0s, 400: 77.0s, 401: 90.1s, 402: 80.0s). Combined with A's prior result (no 6-set for N=231..374), the conditional B₈ k=6 jump is **> 402** (prefix-restricted). ✓
+
+**Note:** B₈ k=6 conditional is a LOWER BOUND only — the [1,2]-prefix is NOT WLOG (proven by B₃ counterexample {1,3,12,27,43,46} lacking 2).
+
+**Verdict: PARTIAL RESULT — VALID (conditional lower bound extended).** No 6-element B₈ set with prefix [1,2] exists for N=231..402. Conditional k=6 jump is **> 402** (prefix-restricted).
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
