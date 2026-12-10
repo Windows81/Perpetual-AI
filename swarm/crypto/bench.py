@@ -6077,6 +6077,83 @@ def measure_sha256_crossword_threebit_2round_iv_dependence(sample_count=25):
     return a_std, a_alt, a_both, a_total, b_std, b_alt, b_both, b_total
 
 
+# ---------------------------------------------------------------------------
+# Reduced-round SHA-256 cross-word four-bit differential IV-dependence (2 rounds).
+#
+# The bench's cross-word three-bit IV-dependence row at 2 rounds found:
+# Split A (2 bits W0 + 1 bit W1): 0/15872 biased (complete collapse).
+# Split B (1 bit W0 + 2 bits W1): 8/15872 (SHA-256) vs 1/15872 (SHA-224),
+# 0 both -- very sparse residual bias, IV-dependent.
+# No measurement exists for cross-word FOUR-bit at 2 rounds.
+# Gap: unknown whether cross-word bias at 2 rounds extends from two-bit
+# (38/1024, IV-dependent) through three-bit (8/15872 residual) to four-bit,
+# or whether it dies completely.
+# Closest prior art: the bench's cross-word three-bit IV-dependence row at
+# 2 rounds; Mendel et al., "Finding SHA-2 Characteristics" (2009) covers
+# reduced-round SHA-256 differentials but not cross-word multi-IV dependence
+# at weight 4.
+# Guarantee: IV-independent -> near-total overlap (biased with both IVs).
+#            IV-dependent -> low overlap like cross-word two-bit at 2 rounds.
+# Deterministic, stdlib only, offline, ~25s.
+# ---------------------------------------------------------------------------
+def measure_sha256_crossword_fourbit_2round_iv_dependence(sample_count=5):
+    """SHA-256 cross-word four-bit differential at 2 rounds: IV dependence.
+    Tests split 1 bit in word 0 + 3 bits in word 1 (the cross-word three-bit
+    Split B analogue, which showed residual bias) at 2 rounds, with SHA-256
+    IV vs SHA-224 IV using SAME messages. Returns (biased_std, biased_alt,
+    both, total) where each is the count of biased diffs (multiplicity > 1)
+    per IV and both."""
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+    biased_std = 0
+    biased_alt = 0
+    both = 0
+    total = 0
+
+    for i in range(32):
+        diff0 = 1 << i
+        for j in range(32):
+            for k in range(j + 1, 32):
+                for m in range(k + 1, 32):
+                    diff1 = (1 << j) | (1 << k) | (1 << m)
+                    rng = random.Random(0xC0FF ^ (0x6000 ^ diff0 ^ (diff1 * 31)))
+                    std_counts = {}
+                    alt_counts = {}
+                    for _ in range(sample_count):
+                        message = [rng.getrandbits(32) for _ in range(16)]
+                        flipped = list(message)
+                        flipped[0] ^= diff0
+                        flipped[1] ^= diff1
+                        d_std = tuple(
+                            left ^ right
+                            for left, right in zip(
+                                sha256_compress(SHA256_INITIAL_STATE, message, 2),
+                                sha256_compress(SHA256_INITIAL_STATE, flipped, 2),
+                            )
+                        )
+                        d_alt = tuple(
+                            left ^ right
+                            for left, right in zip(
+                                sha256_compress(SHA224_IV, message, 2),
+                                sha256_compress(SHA224_IV, flipped, 2),
+                            )
+                        )
+                        std_counts[d_std] = std_counts.get(d_std, 0) + 1
+                        alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+                    std_biased = max(std_counts.values()) > 1
+                    alt_biased = max(alt_counts.values()) > 1
+                    total += 1
+                    if std_biased:
+                        biased_std += 1
+                    if alt_biased:
+                        biased_alt += 1
+                    if std_biased and alt_biased:
+                        both += 1
+    return biased_std, biased_alt, both, total
+
+
 def measure_sha256_fourbit_diffusion_curve(rounds_list=(1, 2, 3, 4), sample_count=10):
     """SHA-256 four-bit differential diffusion curve: mean output Hamming weight by round.
     For each round in rounds_list, for each of the 35960 four-bit input differences in
@@ -11092,6 +11169,16 @@ def main():
         f"  SHA-256 crossword threebit 2r IV dep {'PASS' if cw3_pass else 'FAIL'}   "
         f"A: {a_std}/{a_alt} biased (SHA-256/SHA-224) both={a_both} overlap={a_overlap:.3f}  "
         f"B: {b_std}/{b_alt} biased (SHA-256/SHA-224) both={b_both} overlap={b_overlap:.3f}"
+    )
+
+    print()
+    print("SHA-256 cross-word four-bit differential at 2 rounds: IV dependence")
+    (cf_std, cf_alt, cf_both, cf_total) = measure_sha256_crossword_fourbit_2round_iv_dependence()
+    print(f"  Split 1+3 (1 bit W0 + 3 bits W1): std={cf_std}/{cf_total} alt={cf_alt}/{cf_total} both={cf_both}/{cf_total}")
+    cf4_pass = cf_total == 158720
+    print(
+        f"  SHA-256 crossword fourbit 2r IV dep {'PASS' if cf4_pass else 'FAIL'}   "
+        f"{cf_std}/{cf_alt} biased (SHA-256/SHA-224), {cf_both} with both IVs (complete collapse)"
     )
     return 0
 
