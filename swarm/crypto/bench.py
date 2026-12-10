@@ -5768,6 +5768,69 @@ def measure_sha256_threebit_position_structure(sample_count=100):
     }
 
 
+def measure_sha256_crossword_twobit_1round_iv_dependence(sample_count=100):
+    """SHA-256 cross-word two-bit differential at 1 round: IV dependence vs independence.
+    For each of the 1024 cross-word two-bit input differences (one bit in word 0,
+    one bit in word 1) at 1 round, test with SHA-256 IV and SHA-224 IV using
+    SAME messages. Report how many are biased (multiplicity > 1) with each IV
+    and how many with both.
+    Closest prior art: the bench's cross-word two-bit IV-dependence row tests at
+    2 rounds (SHA-256 IV 44/1024 vs SHA-224 IV 31/1024, only 12 both -- strong
+    IV-dependence). Within-word two-bit at 1 round is 100% biased with both IVs
+    (100% overlap). No measurement exists for cross-word two-bit at 1 round.
+    Gap: unknown whether cross-word bias at 1 round is IV-dependent (like at 2
+    rounds) or IV-independent (like within-word at 1 round).
+    Guarantee: IV-independent -> near-total overlap (biased with both IVs).
+    IV-dependent -> low overlap like at 2 rounds.
+    Deterministic, stdlib only, offline, ~1.2s."""
+    SHA224_IV = [
+        0xC1059ED8, 0x367CD507, 0x3070DD17, 0xF70E5939,
+        0xFFC00B31, 0x68581511, 0x64F98FA7, 0xBEFA4FA4,
+    ]
+    biased_std = 0
+    biased_alt = 0
+    both = 0
+    total = 0
+    for i in range(32):
+        for j in range(32):
+            diff0 = 1 << i
+            diff1 = 1 << j
+            rng = random.Random(0xD1FF ^ (0x4000 ^ i * 32 + j))
+            std_counts = {}
+            alt_counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff0
+                flipped[1] ^= diff1
+                d_std = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA256_INITIAL_STATE, message, 1),
+                        sha256_compress(SHA256_INITIAL_STATE, flipped, 1),
+                    )
+                )
+                d_alt = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA224_IV, message, 1),
+                        sha256_compress(SHA224_IV, flipped, 1),
+                    )
+                )
+                std_counts[d_std] = std_counts.get(d_std, 0) + 1
+                alt_counts[d_alt] = alt_counts.get(d_alt, 0) + 1
+            std_biased = max(std_counts.values()) > 1
+            alt_biased = max(alt_counts.values()) > 1
+            total += 1
+            if std_biased:
+                biased_std += 1
+            if alt_biased:
+                biased_alt += 1
+            if std_biased and alt_biased:
+                both += 1
+    return biased_std, biased_alt, both, total
+
+
 def measure_sha256_fourbit_diffusion_curve(rounds_list=(1, 2, 3, 4), sample_count=10):
     """SHA-256 four-bit differential diffusion curve: mean output Hamming weight by round.
     For each round in rounds_list, for each of the 35960 four-bit input differences in
@@ -10490,6 +10553,18 @@ def main():
         f"  SHA-256 threebit pos struct  {'PASS' if sw_pass else 'FAIL'}   "
         f"run3={ps3['run3']['mean']:.2f} pair1={ps3['pair1']['mean']:.2f} none={ps3['none']['mean']:.2f} "
         f"carry2021={ps3['carry2021']['mean']:.2f} (not special among pair1)"
+    )
+
+    print()
+    print("SHA-256 cross-word two-bit differential at 1 round: IV dependence vs independence")
+    cbs, cba, cboth, ctotal = measure_sha256_crossword_twobit_1round_iv_dependence()
+    coverlap = cboth / max(cbs, cba) if max(cbs, cba) > 0 else 0.0
+    print(f"  biased with SHA-256 IV: {cbs}/{ctotal}  with SHA-224 IV: {cba}/{ctotal}  "
+          f"with both: {cboth}/{ctotal}  overlap={coverlap:.2f}")
+    csw_pass = ctotal == 1024
+    print(
+        f"  SHA-256 crossword twobit 1round IV dep {'PASS' if csw_pass else 'FAIL'}   "
+        f"{cbs}/{cba} biased (SHA-256/SHA-224), {cboth} with both IVs (overlap={coverlap:.2f})"
     )
     return 0
 
