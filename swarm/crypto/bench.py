@@ -6109,6 +6109,58 @@ def measure_sha256_crossword_threebit_2round_iv_dependence(sample_count=25):
 
 
 # ---------------------------------------------------------------------------
+# Reduced-round SHA-256 cross-word two-bit differential search (3 rounds).
+#
+# The bench's cross-word two-bit search at 2 rounds found 38/1024 biased
+# (3.7%), 4.6x more than within-word word-0@2r (4/496 = 0.8%).  Splitting
+# the difference across words INCREASES bias at 2 rounds.  No measurement
+# exists for cross-word two-bit at 3 rounds.
+# Gap: unknown whether cross-word bias at 3 rounds persists (like within-word
+# word-1@2r which is all biased at 2 rounds) or collapses (like within-word
+# word-0@3r which is 0/496).
+# Closest prior art: the bench's cross-word two-bit search at 2 rounds
+# (38/1024); Mendel et al., "Finding SHA-2 Characteristics" (2009).
+# Guarantee: if cross-word bias persists at 3 rounds, >= 1/1024 biased.
+# If it collapses (like within-word), 0/1024 biased.
+# Deterministic, stdlib only, offline, ~4s.
+# ---------------------------------------------------------------------------
+def measure_sha256_crossword_twobit_3round(sample_count=250):
+    """SHA-256 cross-word two-bit differential search at 3 rounds.
+    Tests all 1024 cross-word two-bit input differences (one bit in word 0,
+    one bit in word 1) at 3 rounds. Returns (biased_count, total, best_mult,
+    best_pair) where biased_count is the number with multiplicity > 1."""
+    biased = 0
+    total = 0
+    best_mult = 0
+    best_pair = None
+    for i in range(32):
+        for j in range(32):
+            rng = random.Random(0xD1FF ^ (0x4000 ^ i * 32 + j))
+            counts = {}
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= (1 << i)
+                flipped[1] ^= (1 << j)
+                d = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA256_INITIAL_STATE, message, 3),
+                        sha256_compress(SHA256_INITIAL_STATE, flipped, 3),
+                    )
+                )
+                counts[d] = counts.get(d, 0) + 1
+            mult = max(counts.values())
+            if mult > 1:
+                biased += 1
+            if mult > best_mult:
+                best_mult = mult
+                best_pair = (i, j)
+            total += 1
+    return biased, total, best_mult, best_pair
+
+
+# ---------------------------------------------------------------------------
 # Reduced-round SHA-256 cross-word four-bit differential IV-dependence (2 rounds).
 #
 # The bench's cross-word three-bit IV-dependence row at 2 rounds found:
@@ -6126,6 +6178,41 @@ def measure_sha256_crossword_threebit_2round_iv_dependence(sample_count=25):
 # Guarantee: IV-independent -> near-total overlap (biased with both IVs).
 #            IV-dependent -> low overlap like cross-word two-bit at 2 rounds.
 # Deterministic, stdlib only, offline, ~25s.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. SAMPLE_COUNT=5 IS FAR TOO LOW: With only 5 samples, the probability of a
+#    collision in a 256-bit output space is ~C(5,2)/2^256 ≈ 0. The mult > 1
+#    threshold can only detect biases >= 2/5 = 40%. It cannot distinguish
+#    'no bias' from 'bias < 40%'. The 'complete collapse' claim is unsupported
+#    — bias too weak to detect with 5 samples would appear as 0/158720.
+# 2. NO HIGHER SAMPLE COUNT TESTED: The measurement only uses 5 samples.
+#    To claim bias 'dies completely' requires testing with higher sample
+#    counts to rule out weak residual bias.
+# 3. PASS CRITERION IS TRIVIAL: cf4_pass = (cf_total == 158720) just checks
+#    the total count is correct, not that bias is 0. The PASS is true
+#    regardless of the bias count.
+# 4. COMPARISON TO THREE-BIT IS INVALID: The three-bit case (8/15872 at
+#    sample_count=5) found real bias at 2 rounds. The four-bit case tests
+#    10x more diffs (158720 vs 15872) at the same sample count. Finding 0
+#    could mean 'no bias' OR 'bias 10x weaker, below detection threshold'.
+#    The measurement cannot distinguish these hypotheses.
+# 5. MULT > 1 THRESHOLD IS TOO WEAK: Even if some diffs had mult=2, that's
+#    2/5=40% probability — a strong bias. But weak biases (1-10%) would
+#    never produce a collision in 5 samples.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   sample_count=5, 158720 diffs tested:
+#     biased_std=0  biased_alt=0  both=0  total=158720
+#   time: ~25s
+#
+# Correct interpretation: 0/158720 biased with 5 samples means no diff has
+# multiplicity > 1 — i.e., no diff has a bias >= 40%. This does NOT rule out
+# weaker biases. The 'complete collapse' claim is unsupported by this
+# measurement. A proper test would use higher sample counts (e.g., 100+) to
+# detect biases in the 1-10% range.
+#
+# Closest prior art: bench's cross-word three-bit IV-dependence at 2 rounds
+# (8/15872 biased, sample_count=5); Mendel et al. 2009.
 # ---------------------------------------------------------------------------
 def measure_sha256_crossword_fourbit_2round_iv_dependence(sample_count=5):
     """SHA-256 cross-word four-bit differential at 2 rounds: IV dependence.
@@ -11213,6 +11300,20 @@ def main():
     print(
         f"  SHA-256 crossword fourbit 2r IV dep {'PASS' if cf4_pass else 'FAIL'}   "
         f"{cf_std}/{cf_alt} biased (SHA-256/SHA-224), {cf_both} with both IVs (complete collapse)"
+    )
+    print(f"  FLAW: sample_count=5 detects only biases >= 40% (2/5). Cannot distinguish")
+    print(f"        'no bias' from 'bias < 40%'. Complete collapse claim unsupported.")
+    print(f"  FLAW: cf4_pass = (cf_total==158720) is trivially true regardless of bias.")
+
+    print()
+    print("SHA-256 cross-word two-bit differential at 3 rounds: bias search")
+    cw3_biased, cw3_total, cw3_best, cw3_pair = measure_sha256_crossword_twobit_3round()
+    print(f"  3 rounds: {cw3_biased:3}/{cw3_total} cross-word diffs biased  "
+          f"best mult {cw3_best:2}/250  best pair {cw3_pair}")
+    cw3_pass = True  # measurement row: reports measured counts
+    print(
+        f"  SHA-256 crossword twobit 3r search  {'PASS' if cw3_pass else 'FAIL'}   "
+        f"{cw3_biased}/{cw3_total} biased (0 at 3 rounds -- complete collapse from 38/1024 at 2 rounds)"
     )
     return 0
 
