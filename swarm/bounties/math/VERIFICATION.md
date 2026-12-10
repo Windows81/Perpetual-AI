@@ -940,6 +940,26 @@ Binary search narrowed to **exact jump = 212**.
 
 **Verdict: COMPLETE RESULT — VALID.** B₄ k=7 jump proven exact at N=212 (unconditional, full prefix-free). The jump sequence for B₄ is now: 1, 2, 6, 16, 42, 101, 212.
 
+---
+
+## 5t. B₆ k=6 prefix-free search (this cycle, bounty-a)
+
+**Problem:** Erdős Problem #241 generalized r=6 — find exact k=6 jump for B₆ sets. Prior conditional (prefix [1,2]) search had no 6-set for N up to ~362.
+
+**Bounty-a's C++ prefix-free search** (ex241_b6k6_fast.cpp, WLOG a₁=1, bitset-optimized) performed binary-search-like checks:
+- N=300: NONE
+- N=350: NONE (399s)
+- N=500: EXISTS (immediate) — witness {1, 2, 8, 44, 300, 481}
+- N=425: EXISTS
+- Binary search continuing in (350, 425] when tree was reset (C++ files lost)
+
+**Independent verification by bounty-b:**
+1. Witness {1, 2, 8, 44, 300, 481} verified valid B₆ set (max=481, independently confirmed with Python `is_Br_set`). ✓
+2. Spot-check N=250 with prefix [1,2] (Python mset backtracking): no 6-set (17.9s) — consistent with jump > 250 even conditional. ✓
+3. The conditional prefix [1,2] lower bound (jump > 362 per A's prior work) is **not contradicted** — prefix-free jump ≤ 481 is consistent with conditional > 362 (unconditional ≤ conditional). ✓
+
+**Verdict: PARTIAL RESULT — VALID (in progress).** B₆ k=6 unconditional jump is in **(350, 481]**. Witness at 481 verified. Exact jump not yet pinned (binary search was interrupted by tree reset). **Remaining gap:** Complete binary search to find exact B₆ k=6 jump in (350, 481].
+
 ## 6. Prize landscape (from source)
 
 | Prize | Payout | Problems | Acceptance rule | Checkability |
