@@ -117,16 +117,21 @@ def build_role_prompt(role_name, briefing_text):
             "Shared briefing from the previous cycle:",
             briefing_block,
             "",
-            "You are one of four active agents running in parallel sessions against",
-            "the same OpenCode instance. Two agents work cryptanalysis and two work",
-            "open research bounties; the telephony role is paused because no route",
-            "is ready to dial. Stay inside your own task and do not repeat another",
-            "agent's work; build on the briefing.",
+            "You are one of two active agents running in parallel sessions against",
+            "the same OpenCode instance and the same working directory. One works the",
+            "theory of the #241 upper bound and one computes exact small values; the",
+            "crypto and telephony roles are paused. Stay inside your own task and do not",
+            "repeat another agent's work; build on the briefing.",
             "Work directly in the repository: read the files you need, run commands and",
             "tests yourself, and report what you found, what you ran, and the result.",
             "Do not hand off a script for someone else to run; do the work.",
-            "You may run git commit and git push on the files you create, so the work",
-            "persists between cycles and the other agents can read it.",
+            "Commit, and never push. Another agent is editing this same directory at the",
+            "same time, so git pull, git rebase, git stash and git reset destroy its",
+            "unfinished files; that loss has already cost whole results. To commit, take",
+            "the shared lock and commit everything staged:",
+            "flock /tmp/swarm-git.lock sh -c 'git add -A && git commit -m \"role: what changed\"'",
+            "The runner pushes every commit to main once all agents have finished, so a",
+            "push from you is both unnecessary and a race.",
             "Assume no human will read or answer these sessions. Never wait for a",
             "confirmation and never ask a question: act on your best judgement, verify",
             "the result, and record the outcome in the repo and the public Discussion.",
@@ -264,6 +269,30 @@ def rebuild_briefing():
     print(f"oc-swarm: briefing_bytes={len(briefing_value)}", flush=True)
 
 
+def push_commits():
+    """Push every commit the roles made this run, once, from one place."""
+    for attempt in (1, 2):
+        result = run_command(
+            ["git", "push", "origin", "HEAD:main"],
+            cwd=str(REPOSITORY_ROOT),
+            capture_output=True,
+        )
+        if result.returncode == 0:
+            print("oc-swarm: pushed commits to main", flush=True)
+            return True
+        print(
+            f"oc-swarm: push attempt {attempt} failed: "
+            f"{result.stderr.strip()[:300]}",
+            flush=True,
+        )
+        run_command(
+            ["git", "pull", "--rebase", "origin", "main"],
+            cwd=str(REPOSITORY_ROOT),
+            capture_output=True,
+        )
+    return False
+
+
 def main():
     STATE_DIRECTORY.mkdir(parents=True, exist_ok=True)
     briefing_text = read_briefing()
@@ -297,6 +326,7 @@ def main():
             )
         print("oc-swarm: all role sessions finished", flush=True)
 
+        push_commits()
         post_combined_trace()
         rebuild_briefing()
         print("oc-swarm: done", flush=True)
