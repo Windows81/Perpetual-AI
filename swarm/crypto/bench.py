@@ -5430,6 +5430,44 @@ def measure_sha256_threebit_diffusion_curve(rounds_list=(1, 2, 3, 4, 5, 6), samp
 # Guarantee to beat: linear scaling predicts weight-6 mean ≈ 3× weight-2
 # mean ≈ 17.7. Measured 14.92 (16% below). NOT met — diffusion is sublinear.
 # ---------------------------------------------------------------------------
+
+def measure_sha256_fourbit_diffusion_curve(rounds_list=(1, 2, 3, 4), sample_count=10):
+    """SHA-256 four-bit differential diffusion curve: mean output Hamming weight by round.
+    For each round in rounds_list, for each of the 35960 four-bit input differences in
+    message word 0, compute the mean Hamming weight of the output difference over
+    sample_count random messages. Report the aggregate mean across all 35960 diffs per round.
+    Closest prior art: the bench's two-bit (rounds 1-6) and three-bit (rounds 1-6)
+    diffusion curves. No published measurement exists for four-bit diffusion curve.
+    Gap: unknown how four-bit diffusion progresses across rounds compared to
+    two-bit and three-bit. Four-bit may converge faster (higher input weight).
+    Guarantee: well-diffusing -> mean weight near Binomial(256, 0.5) mean (~128).
+    Poor diffusion -> mean weight far below 128.
+    Deterministic, stdlib only, offline, ~25s."""
+    import itertools
+    result = {}
+    for rounds in rounds_list:
+        weights = []
+        for combo in itertools.combinations(range(32), 4):
+            diff = (1 << combo[0]) | (1 << combo[1]) | (1 << combo[2]) | (1 << combo[3])
+            rng = random.Random(0xD1FF ^ (0x8000 + combo[0] * 4096 + combo[1] * 128 + combo[2] * 4 + combo[3]))
+            ws = []
+            for _ in range(sample_count):
+                message = [rng.getrandbits(32) for _ in range(16)]
+                flipped = list(message)
+                flipped[0] ^= diff
+                difference = tuple(
+                    left ^ right
+                    for left, right in zip(
+                        sha256_compress(SHA256_INITIAL_STATE, message, rounds),
+                        sha256_compress(SHA256_INITIAL_STATE, flipped, rounds),
+                    )
+                )
+                ws.append(sum(hamming_weight(v) for v in difference))
+            weights.append(sum(ws) / len(ws))
+        result[rounds] = sum(weights) / len(weights)
+    return result
+
+
 def measure_sha256_highweight_output_weight(weight=5, sample_count=100):
     """SHA-256 high-weight (5-bit, 6-bit) differential output weight at 1 round.
     Uses compiled C++ binary (swarm/crypto/weight_high_output) for speed.
@@ -10043,6 +10081,17 @@ def main():
     print(
         f"  SHA-256 threebit diffusion curve {'PASS' if sw_pass else 'FAIL'}   "
         f"rounds 1-6: {' -> '.join(f'{curve3[r]:.1f}' for r in sorted(curve3.keys()))}"
+    )
+
+    print()
+    print("SHA-256 four-bit differential diffusion curve (mean output weight by round)")
+    curve4 = measure_sha256_fourbit_diffusion_curve()
+    for r in sorted(curve4.keys()):
+        print(f"  round {r}: mean output weight = {curve4[r]:.1f}  ({100*curve4[r]/128:.1f}% of random ~128)")
+    sw_pass = curve4[4] > 80
+    print(
+        f"  SHA-256 fourbit diffusion curve {'PASS' if sw_pass else 'FAIL'}   "
+        f"rounds 1-4: {' -> '.join(f'{curve4[r]:.1f}' for r in sorted(curve4.keys()))}"
     )
     return 0
 
