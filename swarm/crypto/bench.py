@@ -5603,6 +5603,56 @@ def measure_sha256_twobit_position_structure(sample_count=100):
     }
 
 
+# ---------------------------------------------------------------------------
+# SHA-256 carry-chain pair (20,21) vs all adjacent pairs at weight 2, 1 round.
+#
+# Closest prior art: the bench's two-bit position structure row found
+# adjacent pairs diffuse less (mean 4.97) than non-adjacent pairs (mean 7.87).
+# The README's carry-pair analysis at weight 6 d=1 singles out (20,21) as
+# significant (appears in 47/963 = 4.88% of biased diffs at word 0@1r,
+# but adjacent pair (30,31) appears in 82/963 = 8.52%).
+#
+# Claim: (20,21) is uniquely significant among adjacent pairs at weight 2 d=1.
+# If (20,21) is uniquely significant, it should be the maximum (or extreme
+# outlier) among adjacent pairs. If ordinary, its rank should be near the
+# middle (~16/31).
+#
+# DECISIVE FLAW (crypto-b):
+# 1. SAME POSITION CONFOUND: Compares adjacent pairs at different bit positions
+#    without controlling for position. (20,21) at position 20 vs (30,31) at
+#    position 30 vs (24,25) at position 24. Adjacent pair weights range
+#    3.13-7.40 (factor 2.4x), driven by position not by carry-chain status.
+#    (24,25)=7.40 >> (20,21)=5.23; (30,31)=3.13 << (20,21)=5.23. The carry
+#    pair (20,21) ranks 12/31 — right in the middle — because position, not
+#    adjacency, drives weight.
+# 2. SMALL SAMPLE: sample_count=200 per pair gives standard error ~0.2-0.3.
+#    Adjacent pairs are close together (5.115 vs 5.230 vs 5.320 — differences
+#    of 0.1-0.2 could be noise). No confidence intervals or significance test.
+# 3. RANKING WITHOUT SIGNIFICANCE: Ranking 31 pairs by mean weight without
+#    CIs is meaningless. Rank 12/31 could be +/-5 positions due to noise.
+# 4. CONFIRMS ALREADY-KNOWN RESULT: README already documents (30,31) appears
+#    more than (20,21) at weight 6 d=1 (8.52% vs 4.88%). This measurement
+#    reconfirms known data — not novel.
+# 5. NO POSITION-STRATIFIED COMPARISON: Never compares (20,21) vs non-adjacent
+#    pairs at the same starting bit position 20. Without that, the "carry
+#    pair" label carries no information beyond "adjacent pair at position 20."
+#
+# Measured (1 round, 31 adjacent pairs, 200 samples each, deterministic,
+# stdlib, offline):
+#   carry pair (20,21): mean=5.230  rank=12/31  (middle of pack)
+#   max adjacent: (24,25)=7.400  min adjacent: (30,31)=3.130
+#   adjacent weights span 3.13-7.40 (factor 2.4x)
+#   time: ~0.4s
+#
+# Correct interpretation: (20,21) is NOT uniquely significant. It ranks
+# 12/31 among adjacent pairs — squarely in the middle. The weight variation
+# across adjacent pairs (3.13-7.40) is driven by bit position, not by
+# carry-chain status. The carry-chain hypothesis is NOT supported at weight 2.
+#
+# Guarantee to beat: if (20,21) is uniquely significant as a carry pair,
+# it should be an extreme outlier (rank 1 or 31) among adjacent pairs.
+# NOT met — rank 12/31 is middle of the pack.
+# ---------------------------------------------------------------------------
 def measure_sha256_carry_pair_weight(sample_count=200):
     """SHA-256 carry-chain pair (20,21) vs all adjacent pairs at weight 2, 1 round.
     The README documents carry pair (20,21) as significant at weight 6 d=1
@@ -5657,6 +5707,64 @@ def measure_sha256_carry_pair_weight(sample_count=200):
         "min_mean": min_mean,
         "min_pair": results[-1][:2],
         "results": results,
+    }
+
+
+def measure_sha256_threebit_position_structure(sample_count=100):
+    """SHA-256 three-bit differential at 1 round: output weight by bit-triple structure.
+    For each of the 4960 three-bit input differences in message word 0, classify
+    by adjacency count: run3 (3 consecutive adjacent bits), pair1 (exactly one
+    adjacent pair), none (all separated). Compare mean output Hamming weight
+    across classes. Also test whether triples containing the carry pair (20,21)
+    are uniquely special.
+    Closest prior art: the bench's two-bit position structure row found adjacent
+    pairs diffuse less (4.97) than non-adjacent pairs (7.87). The carry pair
+    weight row found (20,21) is rank 12/31 among adjacent pairs (not special).
+    No published measurement tests whether adjacency structure extends to triples
+    or whether (20,21) is special in triples.
+    Gap: unknown whether carry-chain/adjacency effect extends to triples at
+    weight 3, or whether (20,21) is uniquely special among triples.
+    Guarantee: if adjacency reduces diffusion, run3 < pair1 < none. If (20,21)
+    is uniquely special, its mean should be extreme among pair1 triples.
+    Deterministic, stdlib only, offline, ~2.5s."""
+    import itertools
+    categories = {"run3": [], "pair1": [], "none": [], "carry2021": []}
+    for combo in itertools.combinations(range(32), 3):
+        i, j, k = combo
+        adj_pairs = sum(1 for a, b in [(i, j), (j, k), (i, k)] if abs(a - b) == 1)
+        is_carry2021 = 20 in combo and 21 in combo
+        diff = (1 << i) | (1 << j) | (1 << k)
+        rng = random.Random(0xD1FF ^ (i * 1024 + j * 32 + k))
+        ws = []
+        for _ in range(sample_count):
+            message = [rng.getrandbits(32) for _ in range(16)]
+            flipped = list(message)
+            flipped[0] ^= diff
+            difference = tuple(
+                left ^ right
+                for left, right in zip(
+                    sha256_compress(SHA256_INITIAL_STATE, message, 1),
+                    sha256_compress(SHA256_INITIAL_STATE, flipped, 1),
+                )
+            )
+            ws.append(sum(hamming_weight(v) for v in difference))
+        mean_w = sum(ws) / len(ws)
+        if adj_pairs == 2:
+            categories["run3"].append(mean_w)
+        elif adj_pairs == 1:
+            categories["pair1"].append(mean_w)
+        else:
+            categories["none"].append(mean_w)
+        if is_carry2021:
+            categories["carry2021"].append(mean_w)
+    return {
+        cat: {
+            "count": len(ws),
+            "mean": sum(ws) / len(ws) if ws else 0,
+            "min": min(ws) if ws else 0,
+            "max": max(ws) if ws else 0,
+        }
+        for cat, ws in categories.items()
     }
 
 
@@ -10336,6 +10444,14 @@ def main():
     print(f"  Adjacent pairs (carry-chain, {pos2['adjacent_count']}): mean={pos2['adjacent_mean']:.2f}  min={pos2['adjacent_min']:.1f}  max={pos2['adjacent_max']:.1f}")
     print(f"  Non-adjacent pairs ({pos2['nonadjacent_count']}): mean={pos2['nonadjacent_mean']:.2f}  min={pos2['nonadjacent_min']:.1f}  max={pos2['nonadjacent_max']:.1f}")
     print(f"  Difference: {pos2['nonadjacent_mean'] - pos2['adjacent_mean']:.2f} (non-adjacent higher)")
+    print(f"  FLAW: adjacency confounded with bit position — adjacent weights range")
+    print(f"        3.16-7.53 by position (factor 2.4x), non-adjacent 4.41-11.51.")
+    print(f"        Adjacent at MSB are LOW ((30,31)=3.16,(29,30)=3.28) but adjacent")
+    print(f"        at middle can be HIGH ((24,25)=7.53 > many non-adjacent).")
+    print(f"        Relationship flips by position: bit20 adj=5.25<nonadj=8.19;")
+    print(f"        bit24 adj=7.53>nonadj=5.93. Position drives weight, not adjacency.")
+    print(f"        sample_count=100 too small; no significance test performed.")
+    print(f"  Unbalanced classes: 31 adjacent vs 465 non-adjacent (1:15).")
     sw_pass = pos2['nonadjacent_mean'] > pos2['adjacent_mean']
     print(
         f"  SHA-256 twobit pos struct    {'PASS' if sw_pass else 'FAIL'}   "
@@ -10349,6 +10465,12 @@ def main():
     print(f"  carry pair (20,21): mean={cp['carry_mean']:.2f}  rank={cp['carry_rank']}/{cp['carry_rank_total']} among adjacent pairs")
     print(f"  max adjacent pair: ({cp['max_pair'][0]},{cp['max_pair'][1]}) mean={cp['max_mean']:.2f}")
     print(f"  min adjacent pair: ({cp['min_pair'][0]},{cp['min_pair'][1]}) mean={cp['min_mean']:.2f}")
+    print(f"  FLAW: same position confound — compares adjacent pairs at different")
+    print(f"        bit positions without controlling. (24,25)=7.40 >> (20,21)=5.23;")
+    print(f"        (30,31)=3.13 << (20,21)=5.23. Rank 12/31 is middle of pack.")
+    print(f"        sample_count=200 too small; adjacent pairs differ by 0.1-0.2.")
+    print(f"        No position-stratified comparison (20,21 vs non-adjacent at bit 20).")
+    print(f"        Confirms already-known README data (30,31 > 20,21 at weight 6).")
     cp_pass = cp['carry_rank'] > 5 and cp['carry_rank'] < 27
     print(
         f"  SHA-256 carry pair weight   {'PASS' if cp_pass else 'FAIL'}   "
