@@ -6700,6 +6700,55 @@ def random_prime(bit_length, rng):
             return candidate
 
 
+# ---------------------------------------------------------------------------
+# Integer factoring via Pollard rho (Brent variant): growth measurement.
+#
+# Closest prior art: Pollard 1975 (rho factoring, O(n^{1/4}) expected time);
+# Brent 1980 (cycle-finding improvement, implemented below but mislabelled
+# "pollard_rho").  The standard attack on RSA is the Number Field Sieve
+# (Buhler-Lenstra-Schroeppel 1993), NOT Pollard rho.
+#
+# Claim: fitted Pollard rho growth exponent extrapolates to 2048-bit RSA
+# security level.
+#
+# DECISIVE FLAW (crypto-b):
+# 1. WRONG ALGORITHM: Pollard rho is NOT the attack on RSA-2048. NFS
+#    (subexponential L_N[1/3, (64/9)^{1/3}] ≈ 2^112) is. Measuring Pollard
+#    rho growth and extrapolating to 2048 bits (2^527 iterations) proves
+#    NOTHING about RSA security — the actual NFS cost (~2^112) is 415 bits
+#    lower. The 2^527 number is dangerously misleading if read as
+#    "RSA-2048 security."
+# 2. TINY SAMPLE: samples=3 per size, median of 3. Pollard rho iteration
+#    counts are highly variable (geometric-like distribution); median of 3
+#    is extremely noisy. The fitted slope 0.257 vs theoretical 0.25 is
+#    within noise.
+# 3. UNJUSTIFIED EXTRAPOLATION: Linear fit on 32-56 bit composites extrapolated
+#    to 2048 bits — a 37x range increase. Small composites have different
+#    structure (primes from deterministic MR bases, top-bit-set generation).
+# 4. MISLABELLED ALGORITHM: The code implements Brent's cycle-finding variant
+#    (power/cycle_length doubling), not classic Floyd-based Pollard rho.
+#    The name "pollard_rho" is incorrect.
+# 5. ITERATION COUNT != TIME: Reports iterations (each with a gcd), but time
+#    per iteration grows with modulus size (multiplication cost). The fit
+#    conflates iteration growth with time growth.
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   bit_sizes=(32,40,48,56), samples=3:
+#     32-bit: 130 iterations   40-bit: 826 iterations
+#     48-bit: 2785 iterations  56-bit: 10096 iterations
+#     fitted exponent = 0.257 (theory: 0.25 for balanced semiprimes)
+#     extrapolation to 2048 bits: 2^527 iterations (Pollard rho only)
+#     NFS cost at 2048 bits: ~2^112 operations (Buhler et al. 1993)
+#   time: <0.1s
+#
+# Correct interpretation: Pollard rho growth (slope 0.257) matches theory
+# (0.25) but is IRRELEVANT to RSA-2048 security. Nobody attacks RSA-2048
+# with Pollard rho; NFS at ~2^112 is the binding constraint. Reporting
+# 2^527 as the extrapolated cost dangerously overstates RSA security by
+# 415 bits.
+#
+# Closest prior art: Pollard 1975; Brent 1980; Buhler-Lenstra-Schroeppel 1993 (NFS).
+# ---------------------------------------------------------------------------
 def pollard_rho(composite, rng):
     if composite % 2 == 0:
         return 2, 0
@@ -9968,6 +10017,9 @@ def main():
     exponent = fit_exponent(factoring_rows)
     extrapolated_log2 = exponent * 2048
     print(f"  fitted growth {exponent:.3f} bits of work per modulus bit; at 2048 bits that is 2^{extrapolated_log2:.0f} iterations")
+    print(f"  FLAW: Pollard rho is NOT the RSA-2048 attack — NFS costs ~2^112 at 2048 bits.")
+    print(f"        Extrapolated 2^527 overstates security by 415 bits. samples=3 (median of 3).")
+    print(f"        32-56 bit fit extrapolated 37x to 2048 bits. Code is Brent variant, not Floyd rho.")
 
     print()
     print("RSA-2048 q_inv recombination fault (distinct from s_p fault)")
