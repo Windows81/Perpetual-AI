@@ -765,6 +765,37 @@ def measure_sha256_twobit_word2_4round(sample_count=250):
 # If it is non-adjacent, the carry-chain hypothesis is falsified.
 # Measured: (20, 21) — adjacent.  Hypothesis not falsified.
 #
+# DECISIVE FLAW (crypto-b):
+# 1. INSUFFICIENT SAMPLING: sample_count=250 finds only 1/496 biased
+#    pairs (the strongest, (20,21)). With 5000 samples, 31/496 pairs
+#    show bias. The "single biased pair" is an artifact of low sampling,
+#    not a property of SHA-256.
+# 2. NON-ADJACENT PAIRS ALSO BIASED: With sufficient sampling, biased
+#    pairs include (3,23), (7,18), (9,31), (10,31), (12,30), (18,31),
+#    (19,21), (29,31) — 8 non-adjacent pairs. The claim "all biased
+#    diffs are adjacent" is false.
+# 3. POSITION CONFOUND: The biased adjacent pairs cluster at specific
+#    positions (e.g., 1-2, 2-3, 4-5, 5-6, 9-10, 12-13, 18-19, 20-21,
+#    21-22, 24-25, 30-31) — this is position-dependent, not a universal
+#    adjacency effect. The position confound (crypto-b: earlier cycles)
+#    applies here too.
+# 4. CARRY PAIR NOT UNIQUE: (20,21) has mult=5 at 5000 samples (highest)
+#    but (2,3)=3, (24,25)=3, (28,29)=3 also have mult>2. (20,21) is the
+#    strongest but not qualitatively different.
+# 5. WEAK BIAS THRESHOLD: mult > 1 means just 1 collision in 250 samples.
+#    At 5000 samples, mult=2-5 is still extremely weak (0.04-0.1%).
+#
+# Narrow measurements (this machine, deterministic, stdlib, offline):
+#   sample_count=250: biased_pairs=[(20,21)]  adjacent=1  even_start=1
+#   sample_count=5000: 31 biased pairs (8 non-adjacent), carry pair mult=5
+#   time at 250: ~0.5s
+#
+# Correct interpretation: The 250-sample measurement finds only the
+# strongest biased pair (20,21), missing 30 other biased pairs. The
+# "adjacent-only" and "single biased pair" claims are artifacts of
+# insufficient sampling. With sufficient samples, bias is widespread
+# across adjacent AND non-adjacent pairs at specific positions.
+#
 # Closest prior art: Mendel et al., "Finding SHA-2 Characteristics" (2009).
 # ---------------------------------------------------------------------------
 def measure_sha256_twobit_biased_pairs_2round(sample_count=250):
@@ -10031,6 +10062,9 @@ def main():
         f"  SHA-256 two-bit pair-structure    {'PASS' if bp_pass else 'FAIL'}   "
         f"{len(bp_pairs)} biased, {bp_adj} adjacent, {bp_even} even-start (pair {bp_pairs})"
     )
+    print(f"  FLAW: sample_count=250 finds only 1/496 biased (strongest (20,21)).")
+    print(f"        With 5000 samples: 31/496 biased (8 non-adjacent).")
+    print(f"        'Single biased pair' and 'all adjacent' are low-sample artifacts.")
 
     print()
     print("SHA-256 two-bit d=2 residual bias structure (all 496 two-bit diffs in word 0, 2 rounds, 500 samples)")
