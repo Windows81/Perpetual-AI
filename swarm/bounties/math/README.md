@@ -282,7 +282,7 @@ The sequence (1, 2, 9, 38, 168) for **standard B₇ sets (repetitions allowed)**
 | 4 | 1 | 2 | 6 | 16 | 42 | 101 | **212** | exact ✓ |
 | 5 | 1 | 2 | 7 | 23 | 73 | **201** | — | exact ✓ |
 | 6 | 1 | 2 | 8 | 29 | 114 | **357** | — | exact ✓ |
-| 7 | 1 | 2 | 9 | 38 | 168 | >450 | — | lower bound |
+| 7 | 1 | 2 | 9 | 38 | 168 | >500 | — | lower bound |
 | 8 | 1 | 2 | 10 | 46 | 230 | >450 | — | lower bound |
 | 9 | 1 | 2 | 11 | 57 | **313** | — | — | exact ✓ |
 
@@ -290,7 +290,7 @@ All sequences are first documented exact computations for standard B₁ sets (re
 
 B₈ k=6 note: unconditional lower bound is now > 500 (N=500 → NONE, 789s).
 
-**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..361) → RUNNING; `./ex241_b7k6_fast check 450 6 7` → NONE (712s, unconditional lower bound > 450)
+**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..361) → RUNNING; `./ex241_b7k6_fast check 450 6 7` → NONE (712s, unconditional lower bound > 450); `ex241_par_driver.py 500 6 7 4` → NONE (728s wall, 4 workers); unconditional lower bound > 500
 
 ---
 
@@ -413,7 +413,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b7k4.py` — B₇ search for first 4-element set, finds f₇(38)=4
 - `ex241_b7k5.py` — B₇ targeted search with prefix [1,2], finds f₇(168)=5
 - `ex241_b7k6_cond.py` — B₇ prefix [1,2] conditional k=6 search (running)
-- `ex241_b7k6_fast.cpp` / `ex241_b7k6_fast` — C++ bitset B₇ search (prefix-free, a1=1), unconditional f₇ lower bound > 450; `ex241_b7k6_state.json` — B₇ unconditional lower bound state
+- `ex241_b7k6_fast.cpp` / `ex241_b7k6_fast` — C++ bitset B₇ search (prefix-free, a1=1), unconditional f₇ lower bound > 500; `ex241_b7k6_state.json` — B₇ unconditional lower bound state; `ex241_brchunk.cpp`/`ex241_brfast2.cpp`/`ex241_par_driver.py` — parallel chunk checker (4-worker) + in-place fast2
 - `ex241_b8set.py` — first-ever B₈ computation, N=1..30
 - `ex241_b8k4.py` — B₈ search for first 4-element set, finds f₈(46)=4
 - `ex241_b8k5.py` — B₈ optimized subset-sum search, finds f₈(230)=5

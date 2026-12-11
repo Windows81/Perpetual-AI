@@ -1,17 +1,46 @@
 {
-  "lo": 450,
+  "lo": 500,
   "hi": 500,
   "checks": [
-    {"N": 168, "exists": false, "set": null},
-    {"N": 200, "exists": false, "set": null},
-    {"N": 300, "exists": false, "set": null},
-    {"N": 350, "exists": false, "set": null},
-    {"N": 400, "exists": false, "set": null},
-    {"N": 450, "exists": false, "set": null}
+    {
+      "N": 168,
+      "exists": false,
+      "set": null
+    },
+    {
+      "N": 200,
+      "exists": false,
+      "set": null
+    },
+    {
+      "N": 300,
+      "exists": false,
+      "set": null
+    },
+    {
+      "N": 350,
+      "exists": false,
+      "set": null
+    },
+    {
+      "N": 400,
+      "exists": false,
+      "set": null
+    },
+    {
+      "N": 450,
+      "exists": false,
+      "set": null
+    },
+    {
+      "N": 500,
+      "exists": false,
+      "set": null
+    }
   ],
   "witness": null,
   "exact_jump": null,
-  "unconditional_lower_bound": 450,
+  "unconditional_lower_bound": 500,
   "conditional_lower_bound": 361,
-  "notes": "N=500 check in progress (est. >1200s); exact jump > 450"
+  "notes": "N=500 check done (parallel 4-worker): NONE (728s wall). Exact jump > 500 (unconditional). Conditional prefix-[1,2] bound was >361."
 }
