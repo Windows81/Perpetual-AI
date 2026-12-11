@@ -1,0 +1,18 @@
+== Verify annealer sets ==
+N=30000 k=20 Xobj=10 v=16359 Mg=76359 threads=4 mode=3 pool=4 maxTrials=250 T0=0.02 T1=0.0005 secs=40 seed=7 |A|=20 B3=True fixedN0: E6=0.3610 E10=0.3703 E17=0.9367 E20=1.2588 | proto(N=maxA=29993): E6=0.3607 E10=0.3700 E17=0.9366 E20=1.2583
+N=30000 k=20 Xobj=17 v=16359 Mg=76359 threads=4 mode=3 pool=4 maxTrials=250 T0=0.02 T1=0.0005 secs=40 seed=7 |A|=20 B3=True fixedN0: E6=0.4005 E10=0.4060 E17=0.4126 E20=0.5075 | proto(N=maxA=29993): E6=0.4002 E10=0.4057 E17=0.4123 E20=0.5074
+N=30000 k=20 Xobj=20 v=16359 Mg=76359 threads=4 mode=3 pool=4 maxTrials=250 T0=0.02 T1=0.0005 secs=40 seed=7 |A|=20 B3=True fixedN0: E6=0.3968 E10=0.4053 E17=0.4129 E20=0.4167 | proto(N=maxA=29989): E6=0.3963 E10=0.4048 E17=0.4124 E20=0.4162
+
+== Convex floors, finite embedding N=30000 (theta_max=2.4685) ==
+theta_max=2.4685 X= 6 convex-min=0.283027 |m1|=0.5756 |m2|=0.1778
+theta_max=2.4685 X=10 convex-min=0.353856 |m1|=0.6098 |m2|=0.1168
+theta_max=2.4685 X=17 convex-min=0.396562 |m1|=0.6280 |m2|=0.0822
+theta_max=2.4685 X=20 convex-min=0.403303 |m1|=0.6311 |m2|=0.0763
+
+== Convex floors, asymptotic embedding (theta_max=pi) ==
+theta_max=3.1416 X= 6 convex-min=0.094712 |m1|=0.4270 |m2|=0.3210
+theta_max=3.1416 X=10 convex-min=0.112816 |m1|=0.4447 |m2|=0.3183
+theta_max=3.1416 X=17 convex-min=0.127984 |m1|=0.4583 |m2|=0.3118
+theta_max=3.1416 X=20 convex-min=0.130028 |m1|=0.4598 |m2|=0.3107
+
+Done.

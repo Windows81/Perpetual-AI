@@ -38,6 +38,13 @@ lane moves it.
 - `bose_chowla_test.py` — Bose–Chowla $B_3$ test sets: Lemma 16 tightness (§12c)
 - `b3_lowfreq_test.py` — $E(X)/|A|^4$ across $B_3$ families incl. two-cluster
   greedy (§16): calibration for a possible $B_3$-specific $\gamma_{B_3}>1/7$
+- `b3_anneal.cpp` — parallel swap-annealer over $B_3$ sets (guided/random/
+  ascending starts, incremental $B_3$ checks; objective $E_{X_{\rm obj}}/|A|^4$)
+- `b3_anneal_results.txt` — raw batch output: six verified $B_3$ sets, spectra
+  and hats (§17)
+- `b3_verify_convex.py` — independent FFT re-verification of every annealed
+  set + convex floors for arbitrary sets (finite and $\theta_{\max}=\pi$)
+- `b3_verify_output.txt` — output of the above
 
 ## Rules
 
