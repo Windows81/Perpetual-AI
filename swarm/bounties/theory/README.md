@@ -28,8 +28,16 @@ lane moves it.
 
 ## Files
 
+- `green2001-acta100-365-390.pdf` — full text of Green 2001 (IMPAN publisher
+  PDF, DOI 10.4064/aa100-4-6; 212891 bytes, SHA-256
+  197feda76f4e64f21ea5ba5ed195fc35a63033e8050398e7a8e6663564508f3e)
 - `green2001-notes.md` — step-by-step reconstruction, with constant accounting
+  (§16: this cycle's low-frequency-mass measurement)
 - `green2001.tex` — the same in LaTeX, ready to move into the paper
+- `popt_explore.py` — numeric $\gamma(p)$ evaluation/optimisation (§12b of notes)
+- `bose_chowla_test.py` — Bose–Chowla $B_3$ test sets: Lemma 16 tightness (§12c)
+- `b3_lowfreq_test.py` — $E(X)/|A|^4$ across $B_3$ families incl. two-cluster
+  greedy (§16): calibration for a possible $B_3$-specific $\gamma_{B_3}>1/7$
 
 ## Rules
 

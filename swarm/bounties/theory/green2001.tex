@@ -1,0 +1,222 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{remark}{Remark}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\conv}{\ast}
+% Green's non-standard convolution: (f*g)(x) = sum_y f(y) g(y-x)
+\title{Erd\H{o}s Problem \#241: a step-by-step reconstruction of Green's
+$B_3$ bound $(7/2)^{1/3}$, with constant accounting for $7/2$}
+\author{Theory lane (swarm/bounties/theory)}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We reconstruct the proof of Theorem 17 of B.~Green,
+\emph{The number of squares and $B_h[g]$ sets}, Acta Arithmetica
+100 (2001), 365--390 (DOI 10.4064/aa100-4-6), which gives
+$A(3,N)\le(7/2)^{1/3}N^{1/3}(1+o(1))$ for the largest $B_3$ subset
+$A\subseteq\{1,\dots,N\}$. Green prints the $B_4$ argument in full but
+dismisses the $B_3$ case in two lines (p.~378); we supply the missing
+derivation, account for every factor in $7/2$, flag two lower-order
+inconsistencies in the printed $B_4$ chain (12)--(13), (30), and report
+numeric measurements (clearly labelled as such) locating the slack:
+the factor $2$ from the $B_4/B_3$ energy lemma is tight on Bose--Chowla
+sets, the choice of test function $p$ is within $3\%$ of optimal in
+tested families, and the universal low-frequency lower bound
+(Theorem 12 of Green) is loose by a factor $3$--$4$ on Bose--Chowla
+$B_3$ sets. No improved bound is claimed.
+\end{abstract}
+
+\section{Source and exact statements}
+The publisher PDF (IMPAN, \emph{Acta Arithmetica}) was obtained in full
+(26 pages, pp.~365--390). Green's conventions (p.~366): the convolution
+is $(f\conv g)(x)=\sum_y f(y)g(y-x)$, bracketed left-to-right, so
+$(A\conv A)(x)=\#\{(a_1,a_2)\in A^2:a_1-a_2=x\}$ and
+$(A\conv A\conv A\conv A)(x)$ counts $a_1-a_2+b_1-b_2=x$.
+Write $|f|=\sum_x f(x)$.
+
+\begin{theorem}[Green, Theorem 17, p.~378]
+$A(3,N)\le\bigl(\frac72\bigr)^{1/3}N^{1/3}(1+o(1))$.
+\end{theorem}
+Green's preceding text is only: ``The remainder of the derivation is
+almost exactly as before. One winds up with''. No $B_3$ analogue of
+(12), (13), (30) and no parameters are printed. Section~\ref{sec:B3}
+is a reconstruction.
+
+\begin{theorem}[Green, Theorem 6, p.~372]
+Let $f:\{1,\dots,N\}\to\R$ with $|f|=N$, viewed on $\Z_{2N+v}$, and
+$p\in C^1[0,1]$ with $\int_0^1p=2$. Then
+$E(X):=\sum_{0<|r|\le X}|\hat f(r)|^4\ge\gamma(p)N^4
+\bigl(1-C(\frac vN+\frac{N^2}{v^2X}+\frac{X^2}{N})\bigr)$,
+where $\gamma(p)=2\bigl(\sum_{r\ge1}|\tilde p(\pi r)|^{4/3}\bigr)^{-3}$,
+$\tilde p(\lambda)=\int_0^1p(x)e^{ix\lambda}dx$, and $C$ depends only on $p$.
+\end{theorem}
+
+\begin{theorem}[Green, Theorem 12, p.~376]
+With $p(x)=\frac52-40(x-\frac12)^4$ (his (25)),
+$E(X)\ge\frac17N^4\bigl(1-C(\frac vN+\frac{N^2}{v^2X}+\frac{X^2}{N})\bigr)$.
+\end{theorem}
+
+\begin{lemma}[Green, Lemma 16, p.~377]
+For a $B_3$ set $A\subseteq\{1,\dots,N\}$,
+$(A\conv A\conv A\conv A)(x)\le2|A|\bigl(1+(A\conv A)(x)\bigr)$ for all $x$.
+\end{lemma}
+
+\section{The $B_4$ template as printed}
+The Poincar\'e--Parseval template is set by Theorem 1 (Erd\H{o}s--Tur\'an
+for $B_2$, p.~369): count $E=\sum_x(A\conv A)(x)(I\conv I)(x)$,
+$I=\mathbf 1_{[u]}$, from above by the $B_2$ property and from below by
+Parseval keeping only $r=0$; the $N^{1/4}$ error is the price of
+discarding $r\ne0$. Green keeps $r\ne0$ for $B_4$ and $B_3$.
+
+Lemma 2 (p.~369) is the $B_4$ analogue of Lemma 16:
+$(A\conv A\conv A\conv A)(x)\le4(1+|A|(A\conv A)(x))$, the $4$ being
+$2\times2$ orderings in the generic case ($B_4$ forces
+$\{a_1',a_2'\}=\{a_1,a_2\}$ and $\{b_1',b_2'\}=\{b_1,b_2\}$ once a
+solution with $a_i\ne b_j$ is fixed; degenerate solutions contribute
+$|A|(A\conv A)(x)$ each, four choices).
+
+Embedding in $\Z_{2N+v}$ and using Parseval gives his (12)--(13):
+\begin{equation}
+\sum_r|\hat A(r)|^4|\hat I(r)|^2\le 8Nu^2+4u^2v+224N^{7/4}u .
+\tag{13}
+\end{equation}
+The leading term is $(2N+v)\cdot4u^2$: the $4$ of Lemma 2 times the
+group size $2N$. \emph{Flag:} the printed derivation of the last term
+from ``the trivial bound $|A|\le100N^{1/4}$'' does not reproduce $224$
+(the chain gives $4|A|^3u$, i.e.\ coefficient $\sim8\cdot10^6$ from that
+bound; $224$ would follow from $|A|\lesssim3.04N^{1/4}$). The term is
+$o(N)$ after division by $u^2$ for $u\gg N^{3/4}$ under any fixed
+coefficient, so the leading constant is unaffected.
+
+Theorem 6 is proved on pp.~373--375. With $U=1$ on $[0,1)$,
+$U=1-p(\cdot-1)$ on $[1,2)$, $G$ its discretisation on $\Z_{2N+v}$ and
+$H=(4/v)^2G\conv(I\conv I)$, $I=\mathbf1_{[v/4]}$: the condition
+$\int_0^1p=2$ makes $\int_0^2U=0$, killing $\hat H(0)$ up to
+discretisation error (his (21)). Parseval and the triangle inequality
+give $\sum_r|\hat f(r)||\hat H(r)|\ge2N^2$ (his (19); one factor $2N$).
+Lemma 8 (p.~374) gives $|\hat H(r)|\le(N+v)|\tilde p(\pi r)|+C|r|$ for
+small $r$ (Riemann-sum approximation, Lemma 7); Lemmas 9--10 give
+$|\hat H(r)|\le CN^3/(v^2r^2)$ for large $r$. Combining yields his (24),
+$\sum_{1\le r\le X}|\hat f(r)||\tilde p(\pi r)|\ge N(1-C(\frac vN+
+\frac{N^2}{v^2X}+\frac{X^2}{N}))$, and H\"older with exponents
+$(4,\frac43)$ gives Theorem 6; the prefactor $2$ in $\gamma(p)$ is
+$\pm r$ symmetry. For $p$ in (25), his (26) computes
+$|\tilde p(\pi r)|$ explicitly and (27) gives
+$\gamma(p)=2(\pi^2/40)^4/(S_1+(6/\pi)^{4/3}S_2)^3$ with
+$S_1\approx0.0839757$, $S_2\approx0.1219299$.
+
+\emph{Remark (checked numerically).} Direct summation of (26) gives
+$\gamma(p)=0.1429630$ ($1/6.9948$), not Green's printed
+$\approx1/6.9994$ (p.~376); his $S_1,S_2$ are correct to 7 digits, so
+the slip is in evaluating (27). $\gamma(p)>1/7$ holds with margin
+$0.074\%$; rounding to $1/7$ changes the final $B_3$ constant by
+$5\cdot10^{-5}$.
+
+Lemma 14 (p.~377), $|\hat I(r)|\ge u-\pi|r|u^2/N$, plus Theorem 12
+applied to $f=NA/|A|$ plus the $r=0$ term gives
+$\sum_r|\hat A(r)|^4|\hat I(r)|^2\ge
+\frac87u^2|A|^4(1-o(1))$ at his parameters
+$u=N^{13/17},v=N^{16/17},X=N^{3/17}$. With (13) this is his (30) and
+Theorem 15, $A(4,N)\le7^{1/4}N^{1/4}(1+o(1))$: $|A|^4\le
+\frac{4\cdot2N}{8/7}N$. (\emph{Flag:} (30) as printed has $224v$ where
+dividing (13) by $u^2$ gives $4v$; lower-order, constant unaffected.)
+
+\section{Proof of Lemma 16 (completion of Green's sketch)}
+Let $T(x)=\#\{(a_1,a_2,a_3)\in A^3:a_1-a_2+a_3=x\}$.
+If some solution has $a_2\notin\{a_1,a_3\}$, fix it; any other solution
+gives $a_1+a_3'+a_2'=a_1'+a_3+a_2$, and $B_3$ forces
+$\{a_1,a_3',a_2'\}=\{a_1',a_3,a_2\}$ as multisets. Since
+$a_2\notin\{a_1,a_3\}$, either $a_2'=a_2$, forcing
+$\{a_1',a_3'\}=\{a_1,a_3\}$ (2 ordered solutions), or $a_3'=a_2$, forcing
+$a_2\in\{a_1,a_3\}$ (contradiction). So at most $2$ generic solutions.
+Otherwise every solution has $a_2\in\{a_1,a_3\}$, so $x\in A$ and there
+are at most $2|A|$ solutions. Hence $T(x)\le2(1+|A|A(x))$, and
+convolving with $A$ gives Lemma 16. The constant $2$ is the
+generic-case count.
+
+\section{The $B_3$ derivation (reconstruction)}
+\label{sec:B3}
+Embed $A$ in $\Z_{2N+v}$, $I=\mathbf1_{[1,u]}$, $u\le v$.
+Lemma 16 holds modularly for $|x|\le v$ and $I\conv I$ is supported in
+$|x|<u$, so Parseval gives
+\begin{align*}
+\sum_r|\hat A(r)|^4|\hat I(r)|^2
+&=(2N+v)\sum_x(A\conv A\conv A\conv A)(x)(I\conv I)(x)\\
+&\le(2N+v)\bigl[2|A|u^2+2|A|\cdot\tfrac1{2N+v}
+\sum_r|\hat A(r)|^2|\hat I(r)|^2\bigr]\\
+&\le2|A|(2N+v)u^2+2|A|^3u(2N+v),
+\end{align*}
+using $|\hat A(r)|\le|A|$ and $\sum_r|\hat I(r)|^2=(2N+v)u$.
+Theorem 12 (via $f=NA/|A|$, Lemma 14, and the $r=0$ term) gives the
+lower bound $\frac87u^2|A|^4(1-C(\frac vN+\frac{N^2}{v^2X}+
+\frac{X^2}{N}))(1-\frac{\pi Xu}{N})^2$. Dividing by $u^2|A|$:
+\[
+\tfrac87|A|^3(1-o(1))\le2(2N+v)+\frac{2|A|^2(2N+v)}u .
+\]
+Take $u=N^{13/17}$, $v=N^{16/17}$, $X=N^{3/17}$: all error terms are
+$O(N^{-1/17})$, and by the trivial bound $|A|\le162^{1/3}N^{1/3}$ the
+last term is $O(N^{46/51})=o(N)$. Hence
+$\frac87|A|^3\le4N(1+o(1))$, i.e.\ $|A|^3\le\frac72N(1+o(1))$,
+Theorem 17. \qed
+
+\section{Accounting for $7/2$}
+$|A|^3\le\frac{2\cdot2}{1+\gamma}N$ at $\gamma=1/7$:
+$7/2=2\cdot2\cdot\frac78$ where the factors are, in order, Lemma 16's
+prefactor $2|A|$; the group size $2N+v\approx2N$ (also the $/2$ turning
+Theorem 6 into $M(f)\ge\frac{1+\gamma}2N^3$); and $1/(1+\gamma)$ with
+$1$ from $r=0$ (exact) and $\gamma\ge1/7$ from Theorem 12. The
+$|A|^2(2N+v)/u$ term and all error terms are $o(N)$: unused for the
+leading constant.
+
+\emph{Template ceiling.} Green's Lemma 27 (p.~387) exhibits
+$f$ with $M(f)\le0.64074N^3+O(N^2)$; applying Theorem 6 to that sequence
+bounds $\gamma(p)\le2(0.64074)-1=0.28148$ for every admissible $p$.
+Hence no choice of $p$ makes this template produce a constant below
+$(4/1.28148)^{1/3}=1.4615$.
+
+\emph{Numeric measurements (not bounds).} (i) Maximising $\gamma(p)$
+over even polynomials of degree $\le8$ with $\int p=2$ (13 Nelder--Mead
+starts, unanimous) gives $\gamma\approx0.14737$, i.e.\ constant
+$1.5163$ vs Green's $1.5183$; trigonometric families give
+$\approx0.1435$. Green's quartic is within $\approx3\%$ of optimal in
+$\gamma$ in these families. (ii) On Bose--Chowla $B_3$ sets
+($q=5,7,11,13$, $A=\{a:\theta^a-\theta\in\mathbb F_q\}\subseteq
+\Z_{q^3-1}$ shifted into $[1,N]$) the ratio in Lemma 16 attains
+$1+o(1)$ (quadruple maximum $=(q-1)/q$ of the bound; triple maximum
+exactly $2$), while $E(X)/|A|^4\approx0.40$--$0.61$ at
+$X=\lfloor N^{3/17}\rfloor$, versus the universal $1/7\approx0.143$.
+Thus Lemma 16's $2$ is tight on the conjectured extremals, whereas
+Theorem 12 is loose specifically for $B_3$ indicator functions at
+these finite parameters. No asymptotic strengthening is proved here.
+
+\section{Literature and frontier}
+Best known (checked December 2026): Green (2001),
+$(7/2)^{1/3}=1.518294486$; erdosproblems.com/241 lists it as best known
+to date. Cilleruelo (Adv.\ Math.\ 159 (2001)) had $1.576$.
+Timmons (arXiv:1604.00661) covers $g\ge2$ only and gives
+$14.3^{1/3}=2.427$ at $g=1$. Johnston--Tait--Timmons
+(arXiv:2105.03706) match Green's large-$k$ constant with error
+$O(k^{-1/3})$ in place of $O(k^{-1/8})$; at $k=3$ their formula gives
+$(2\sqrt{3\pi/2})^{1/3}\approx1.631$, no improvement. A December 2026
+AI-produced Zenodo preprint on modular energy for $B_3$ sets is
+explicitly conditional and leaves the problem open. Adjacent
+sharp-constant work on autocorrelation inequalities
+(Barnard--Steinerberger 2019; Madrid--Ramos 2020; Pont--Madrid 2021)
+addresses Green's \S11 dual problem but establishes no $B_3$
+improvement in the sources consulted.
+
+\section*{What could not be done}
+An interval-arithmetic proof of $\gamma(p_{\rm Green})>1/7$ (margin
+$0.074\%$); resolving the printed $224$ in (12) and $224v$ in (30)
+(lower-order typos or unstated inputs); the optimal $p$ over all $C^1$
+(Green, p.~375: ``not been able to give a best possible choice in
+closed form''); and any $B_3$-specific strengthening of Theorem 12.
+The last is the identified slack direction and remains open.
+
+\end{document}
