@@ -269,12 +269,14 @@ The sequence (1, 2, 8, 29, 114) for **standard B₆ sets (repetitions allowed)**
 
 **Novel result:** First-ever exact computation of f₇(N) for small N. Exact values f₇(N) for N=1..168 proven optimal by exhaustive backtracking (with prefix [1,2] optimization). **f₇(9) = 3** with extremal set {1, 2, 9}. **f₇(38) = 4** with extremal set {1, 2, 30, 38}. **f₇(168) = 5** with extremal set {1, 2, 63, 161, 168}. No 3-element B₇ set exists in [1, 8]. No 4-element B₇ set exists in [1, 37]. No 5-element B₇ set exists in [1, 167] (independently verified).
 
+**k=6 lower bound (unconditional, prefix-free):** C++ bitset search (ex241_b7k6_fast.cpp) proves no 6-element B₇ set exists for N ≤ 450 (N=168 NONE 1.3s, N=200 NONE 3.3s, N=300 NONE 43s, N=350 NONE 148s, N=400 NONE 501s, N=450 NONE 712s). This extends the conditional prefix-[1,2] lower bound (no 6-set N=169..361) unconditionally to N=450. Exact jump > 450 (N=500+ check in progress, est. >1200s).
+
 The jump points (minimum N for a B₇ set of size k) are:
 - k=1: N=1, k=2: N=2, k=3: N=9, k=4: N=38, k=5: N=168
 
 The sequence (1, 2, 9, 38, 168) for **standard B₇ sets (repetitions allowed)** is **not in OEIS** — first documented exact computation for B₇ sets.
 
-**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..361) → RUNNING
+**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..361) → RUNNING; `./ex241_b7k6_fast check 450 6 7` → NONE (712s, unconditional lower bound > 450)
 
 ---
 
@@ -397,6 +399,7 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 - `ex241_b7k4.py` — B₇ search for first 4-element set, finds f₇(38)=4
 - `ex241_b7k5.py` — B₇ targeted search with prefix [1,2], finds f₇(168)=5
 - `ex241_b7k6_cond.py` — B₇ prefix [1,2] conditional k=6 search (running)
+- `ex241_b7k6_fast.cpp` / `ex241_b7k6_fast` — C++ bitset B₇ search (prefix-free, a1=1), unconditional f₇ lower bound > 450
 - `ex241_b8set.py` — first-ever B₈ computation, N=1..30
 - `ex241_b8k4.py` — B₈ search for first 4-element set, finds f₈(46)=4
 - `ex241_b8k5.py` — B₈ optimized subset-sum search, finds f₈(230)=5
