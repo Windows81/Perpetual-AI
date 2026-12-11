@@ -132,7 +132,7 @@ proven optimal by a full prefix-free search (no 6-element B₃ set exists in
 [1, 45]). **f(83) = 7** with extremal set {1, 2, 8, 51, 60, 79, 83}, proven
 optimal by a full prefix-free search (no 7-element B₃ set exists in [1, 82]).
 The sequence of jump points (minimum N for B₃ set of size k):
-k=1: N=1, k=2: N=2, k=3: N=5, k=4: N=12, k=5: N=24, k=6: N=46, k=7: N=83.
+k=1: N=1, k=2: N=2, k=3: N=5, k=4: N=12, k=5: N=24, k=6: N=46, k=7: N=83, k=8: N=130.
 This sequence (1, 2, 5, 12, 24, 46, 83) for **standard B₃ sets (repetitions allowed)**
 is **not in OEIS** — A385931 is for "weak B₃ sets" (distinct elements only).
 This is the first documented exact computation for the standard B₃ set problem.
