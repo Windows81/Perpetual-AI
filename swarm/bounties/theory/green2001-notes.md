@@ -332,7 +332,39 @@ Question: can $\gamma_{B_3}>1/7$ hold in
 $E(X)\ge\gamma_{B_3}|A|^4(1-o(1))$ uniformly over $B_3$ sets
 ($E$ as in Thm 12, scaled $f=NA/|A|$)? Threat: two-end-cluster sets
 with $\hat A(1)\approx0$ by cancellation. Script:
-`b3_lowfreq_test.py` (Bose–Chowla $q$ up to 31; greedy B$_3$;
-two-cluster greedy; randomised greedy). Results table and reading
-in §16 of the script output, summarised in the cycle report.
-Finite sets only — calibration, not an asymptotic theorem.
+`b3_lowfreq_test.py`. Measured ($v=N^{16/17}$, $X=X_{17}=\lfloor
+N^{3/17}\rfloor$; all sets verified $B_3$):
+
+| Family | $\|A\|$ | $N$ | $\|A\|/N^{1/3}$ | $E(X_{17})/\|A\|^4$ | $E(10)/\|A\|^4$ | $\|\hat A(1)\|/\|A\|$ |
+|---|---|---|---|---|---|---|
+| Bose–Chowla $q=17$ | 17 | 4755 | 1.011 | 0.543 | 0.625 | 0.721 |
+| Bose–Chowla $q=19$ | 19 | 6506 | 1.018 | 0.570 | 0.584 | 0.729 |
+| Bose–Chowla $q=23$ | 23 | 11770 | 1.011 | 0.612 | 0.647 | 0.742 |
+| Bose–Chowla $q=29$ | 29 | 22955 | 1.020 | 0.620 | 0.689 | 0.740 |
+| Bose–Chowla $q=31$ | 31 | 29293 | 1.006 | 0.693 | 0.746 | 0.758 |
+| Greedy ascending | 25 | 28974 | 0.814 | 1.670 | 1.918 | 0.802 |
+| Random greedy s=1 | 22 | 19429 | 0.818 | 0.689 | 0.697 | 0.752 |
+| Random greedy s=2 | 21 | 19707 | 0.777 | 0.525 | 0.534 | 0.666 |
+| Random greedy s=3 | 22 | 19483 | 0.818 | 0.444 | 0.468 | 0.657 |
+| Two-cluster greedy (asc.) | 18 | 29937 | 0.580 | 4.884 | 6.700 | 0.654 |
+| Two-cluster interleaved | 19 | 30000 | 0.611 | 3.463 | 5.056 | 0.402 |
+| Two-cluster shuffled s=1–3 | 18 | ≈30000 | 0.578 | 3.30–3.53 | 4.08–4.30 | 0.44–0.50 |
+
+Reading:
+1. **No family approaches $1/7\approx0.143$.** Minimum observed is
+   $0.444$ (random greedy s=3). Bose–Chowla $E(X_{17})/|A|^4$ grows
+   with $q$ ($0.54\to0.69$ for $q=17\to31$), dominated by the $r=\pm1$
+   terms ($|\hat A(1)|/|A|\approx0.72$–$0.76$, alone contributing
+   $2|\hat A(1)|^4/|A|^4\approx0.54$–$0.66$ at $q=31$).
+2. **The cancellation threat backfires.** Balanced two-end-cluster
+   $B_3$ sets (interleaved/shuffled greedy, ≈half the elements at each
+   end) do cancel $r=1$ ($|\hat A(1)|/|A|$ down to $0.40$–$0.50$) but
+   the mass moves to $r=2,3$ ($|\hat A(3)|/|A|\approx0.94$–$0.96$),
+   giving $E/|A|^4\approx3.3$–$3.5$ — much *larger* than Bose–Chowla.
+   Ascending two-cluster greedy is left-heavy and also large (4.88).
+3. This supports — **does not prove** — a uniform
+   $\gamma_{B_3}\approx0.4$+. If $\gamma_{B_3}=0.4$ were provable in
+   Green's template, the constant would be $(4/1.4)^{1/3}\approx1.42$.
+   Universality over *all* $B_3$ sets (incl. $\|A\|\ll N^{1/3}$ and
+   $X\to\infty$ asymptotics) remains open; finite sets here have
+   $|A|\le31$ and $X_{17}\le6$. Calibration only.

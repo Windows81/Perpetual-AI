@@ -117,4 +117,17 @@ for seed in [1,2,3]:
     cand=list(range(1,20001)); random.Random(seed).shuffle(cand)
     report(f"rand-greedy seed={seed}", greedy(cand))
 print(f"[{time.time()-t0:.1f}s] total")
+
+print("== Balanced two-end-cluster greedy (cancellation attempt) ==")
+# Interleaved/shuffled orders so both ends get picked (ascending greedy is
+# left-heavy). Balanced clusters DO cancel r=1 (|Ahat(1)|/|A| ~ 0.40-0.50)
+# but mass moves to r=2,3 (|Ahat(3)|/|A| ~ 0.94-0.96): E/|A|^4 ends up LARGER.
+N=30000; L=3000
+cand=[]
+for d in range(1,L+1): cand += [N+1-d, d]
+report("two-cluster interleaved R-first", greedy(cand))
+for seed in [1,2,3]:
+    cand=list(range(1,L+1))+list(range(N-L+1,N+1)); random.Random(seed).shuffle(cand)
+    report(f"two-cluster shuffled seed={seed}", greedy(cand))
+print(f"[{time.time()-t0:.1f}s] total")
 print("Thm12 universal lower bound: E(X)/|A|^4 >= 1/7 = 0.1429 (asymptotically, suitable X,v)")
