@@ -1,0 +1,16 @@
+{
+  "lo": 450,
+  "hi": null,
+  "checks": [
+    {"N": 231, "exists": false, "set": null},
+    {"N": 300, "exists": false, "set": null},
+    {"N": 400, "exists": false, "set": null},
+    {"N": 413, "exists": false, "set": null},
+    {"N": 450, "exists": false, "set": null}
+  ],
+  "witness": null,
+  "exact_jump": null,
+  "unconditional_lower_bound": 450,
+  "conditional_lower_bound": 413,
+  "notes": "N=500 check interrupted; exact jump > 450 (unconditional). Conditional prefix-[1,2] bound was >413."
+}
