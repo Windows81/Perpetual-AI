@@ -38,9 +38,9 @@ almost exactly as before. One winds up with". **Green prints no $B_3$
 analogue of (12), (13), (30) and no parameter choices for Theorem 17.**
 Section 10 below is my reconstruction, labelled as such.
 
-Theorem 6 (p. 372): for $f:\{1,\dots,N\}\to\mathbb R$ with $|f|:=
-\sum_x f(x)=N$, $f$ viewed on $\mathbb Z_{2N+v}$, $p\in C^1[0,1]$ with
-$\int_0^1 p(x)\,dx=2$, $E(X):=\sum_{0<|r|\le X}|\hat f(r)|^4$ satisfies
+Theorem 6 (p. 372): for $f:\{1,\dots,N\}\to\mathbb R$ with $|f|:=\sum_x f(x)=N$,
+$f$ viewed on $\mathbb Z_{2N+v}$, $p\in C^1[0,1]$ with $\int_0^1 p(x)\,dx=2$,
+$E(X):=\sum_{0<|r|\le X}|\hat f(r)|^4$ satisfies
 
 $$E(X)\ge \gamma(p)N^4\Bigl(1-C\Bigl(\frac vN+\frac{N^2}{v^2X}+\frac{X^2}{N}\Bigr)\Bigr),
 \qquad \gamma(p)=2\Bigl(\sum_{r\ge1}|\tilde p(\pi r)|^{4/3}\Bigr)^{-3},$$
@@ -198,12 +198,12 @@ $\gamma=1/7$: Theorem 13, $M(f)\ge\frac47N^3$.
 
 Lemma 14: $|\hat I(r)|\ge u-\pi|r|u^2/N$. Theorem 12 with $f=NA/|A|$
 plus $r=0$ term:
-$\sum_r|\hat A(r)|^4|\hat I(r)|^2\ge\frac87u^2|A|^4(1-C(\cdots))
-(1-\frac{\pi Xu}{N})^2$. **Constant: $\frac87=1+\frac17$** ("1" exact/tight;
-"1/7" from $\gamma$). With (13), divided by $u^2$: (30)
+$\sum_r|\hat A(r)|^4|\hat I(r)|^2\ge\frac87u^2|A|^4(1-C(\cdots))(1-\frac{\pi Xu}{N})^2$.
+**Constant: $\frac87=1+\frac17$** ("1" exact/tight; "1/7" from $\gamma$).
+With (13), divided by $u^2$: (30)
 $8N+224(v+N^{7/4}/u)\ge\frac87|A|^4(1-C(\cdots))$; parameters
 $u=N^{13/17},v=N^{16/17},X=N^{3/17}$ give Theorem 15,
-$A(4,N)\le7^{1/4}N^{1/4}(1+o(1))$.
+$A(4,N)\le7^{1/4}N^{1/4}(1+o(1))$: $|A|^4\le\frac{4\cdot2N}{8/7}N$.
 
 **⚠ Flag.** Dividing (13) by $u^2$ gives $8N+4v+224N^{7/4}/u$; (30) as
 printed has $224v$ (confirmed by PDF word coordinates). Factor-56 on an
@@ -238,8 +238,7 @@ Embed $A$ in $\mathbb Z_{2N+v}$, $I=\mathbf1_{[1,u]}$, $u\le v$.
   $\sum_r|\hat A|^4|\hat I|^2\le2|A|(2N+v)u^2+2|A|^3u(2N+v)$.
   (No trivial-bound coefficient needed — avoids §3 flag.)
 - **(R3)** Lemma 14 + Theorem 12 + $r=0$:
-  LHS $\ge\frac87u^2|A|^4(1-C(\frac vN+\frac{N^2}{v^2X}+\frac{X^2}{N}))
-  (1-\frac{\pi Xu}{N})^2$.
+  LHS $\ge\frac87u^2|A|^4(1-C(\frac vN+\frac{N^2}{v^2X}+\frac{X^2}{N}))(1-\frac{\pi Xu}{N})^2$.
 - **(R4)** Divide by $u^2|A|$:
   $\frac87|A|^3(1-o(1))\le2(2N+v)+\frac{2|A|^2(2N+v)}u$.
 - **(R5)** $u=N^{13/17},v=N^{16/17},X=N^{3/17}$: errors
@@ -259,18 +258,18 @@ $7/2=2_{\rm Lemma16}\cdot2_{2N}\cdot\tfrac78$:
 | $2$ (in $2N$) | Embedding $\mathbb Z_{2N+v}$ (§§5b,6) | **Structural** in this template |
 | $1$ in $1+\gamma$ | $r=0$ term (§7) | **TIGHT** (exact) |
 | $\gamma\ge1/7$ | Thm 12 via (25) (§6) | **LOOSE but barely**: rounding loses $0.07\%$ of $\gamma$; $p$-slack $\le3.1\%$ of $\gamma$ in tested families (§12b); ceiling $\gamma\le0.2815$ ⇒ template floor $1.4615$ |
-| $2\|A\|^2(2N+v)/u$ | (R2) (§10) | **UNUSED** (lower-order; Green's $224$ lives here) |
+| $2|A|^2(2N+v)/u$ | (R2) (§10) | **UNUSED** (lower-order; Green's $224$ lives here) |
 | Errors $v/N,N^2/(v^2X),X^2/N,Xu/N$ | Thm 6 + Lemma 14 | **UNUSED** |
 | 2 in $\gamma(p)$ def. | $\pm r$ symmetry (§5f) | Exact bookkeeping |
 
 **Bottom line:** the gap $1.519\to1$ does not live in $p$, the $1/7$
 rounding, or error terms. Remaining candidates: (i) the structural
-$2N$, (ii) Theorem 12 applied to $B_3$ indicators (§12c, §16).
+$2N$, (ii) Theorem 12 applied to $B_3$ indicators (§12c, §16, §17).
 
 ## 12. Numeric measurements (not proofs of bounds)
 
 Scripts: `popt_explore.py`, `bose_chowla_test.py`, `b3_lowfreq_test.py`
-(this cycle, §16).
+(previous cycles), `b3_anneal.cpp`, `b3_verify_convex.py` (this cycle).
 
 ### (a) Template ceiling
 Lemma 27 (p. 387): $M(f)\le0.64074N^3+O(N^2)$ achievable; Theorem 6 on
@@ -314,7 +313,9 @@ parameters. See §16 for larger $q$ and other families.
 1. Rigorous interval proof of $\gamma(p_{\rm Green})>1/7$ (margin 0.074%).
 2. Resolve printed `224` in (12) and `224v` in (30) (lower-order).
 3. Optimal $p$ over all $C^1$ (families cap ≈0.148; ceiling 0.2815).
-4. $B_3$-specific strengthening of Thm 12 — see §16 measurements.
+4. $B_3$-specific strengthening of Thm 12 — §17: annealed $B_3$ sets
+   nearly match the arbitrary-set floor at matched finite $(X,\theta_{\max})$;
+   no large $B_3$-specific gain is expected, but joint asymptotics open.
 5. Lemma 2/16 sketches and Thm 6 "(23) after a little calculation":
    completions given; exact $C$-bookkeeping not reproducible by design.
 
@@ -326,7 +327,7 @@ $2N$ structural, $p$-slack ≤0.002 in tested families, template floor
 1.4615. Best published: Green $1.518294486$, unchanged. **No improved
 bound claimed.**
 
-## 16. Low-frequency mass of $B_3$ sets (this cycle's measurement)
+## 16. Low-frequency mass of $B_3$ sets (previous cycle's measurement)
 
 Question: can $\gamma_{B_3}>1/7$ hold in
 $E(X)\ge\gamma_{B_3}|A|^4(1-o(1))$ uniformly over $B_3$ sets
@@ -368,3 +369,159 @@ Reading:
    Universality over *all* $B_3$ sets (incl. $\|A\|\ll N^{1/3}$ and
    $X\to\infty$ asymptotics) remains open; finite sets here have
    $|A|\le31$ and $X_{17}\le6$. Calibration only.
+   **⚠ Superseded by §17**: optimised $B_3$ sets get well below $0.4$
+   at matched $(X,\theta_{\max})$; the $0.4$ reading does not survive
+   optimisation search or comparison with the arbitrary-set floor.
+
+## 17. Optimisation search over $B_3$ sets + arbitrary-set floors (this cycle)
+
+**Question (revised).** §16 only sampled *unoptimised* families
+(Bose–Chowla, greedy, clusters) and compared them with $1/7$ at finite
+$N$ — a comparison that is not meaningful at finite $N$ (see (a)).
+This cycle: (i) compute the floor for **arbitrary** sets at the *same*
+finite embedding and $X$; (ii) *optimise* $E_X/|A|^4$ over $B_3$ sets
+by guided greedy + swap annealing; (iii) compare like with like.
+
+Scripts: `b3_anneal.cpp` (parallel swap annealer, incremental $B_3$
+checks; 4 threads, guided/random/ascending starts),
+`b3_anneal_results.txt` (raw batch output incl. best sets),
+`b3_verify_convex.py` + `b3_verify_output.txt` (independent FFT
+re-verification and convex floors). All sets below were re-verified
+$B_3$ by brute force in Python; the listed sets *exist* with the
+stated finite $E_X$ values (the heuristic only affects how much lower
+the true finite minimum might be).
+
+### (a) Why $1/7$ is the wrong finite comparator
+
+At $N=30000$ with $v=N^{16/17}=16359$: $v/N=0.545$,
+$\theta_{\max}=2\pi N/(2N+v)=2.469$ rad ($79\%$ of $\pi$), and
+Theorem 12's error is $O(N^{-1/17})\approx0.55$ with an unknown $C$ —
+the bound $E\ge\frac17|A|^4(1-o(1))$ is vacuous at this size.
+Asymptotically $\theta_{\max}\to\pi$ and errors $\to0$, but extremely
+slowly (exponent $1/17$; even $B_3$-optimal parameters give only
+$1/15$: $u=N^{11/15},v=N^{14/15},X=N^{1/5}$ makes every error in
+(R3)–(R5) $O(N^{-1/15})$ — error-exponent remark only, constant
+unchanged; verified directly from (R1)–(R6)).
+
+### (b) Arbitrary-set floors (convex minima over probability measures)
+
+$\min_\mu\sum_{r=1}^{X}2|m_r(\mu)|^4$, $m_r=\int e^{ir\theta}d\mu$,
+$\mu$ a probability measure on $[0,\theta_{\max}]$ (convex in $\mu$;
+grid of 181 points + SLSQP analytic gradient, 3 starts agree to
+printed digits; grid restriction can only *raise* the computed min
+vs. the continuous one). Equal-weight atomic sets approximate any
+$\mu$ as $k\to\infty$, so this is the floor for arbitrary sets:
+
+| $X$ | finite $\theta_{\max}=2.469$ ($N=30000$) | asymptotic $\theta_{\max}=\pi$ |
+|---|---|---|
+| 6 | 0.2830 | 0.0947 |
+| 10 | 0.3539 | 0.1128 |
+| 17 | 0.3966 | 0.1280 |
+| 20 | 0.4033 | 0.1300 |
+
+The asymptotic column increases with $X$ and must converge to the
+universal optimum $\gamma_{\rm opt}\in[1/7,\,0.2815]$ of §11/§12a
+(previous cycle, same formulation, finer grid: $X=40$ gives $0.1395$).
+Optimal $\mu^*$ has $|m_1|\approx0.63$ (finite) / $0.46$ ($\pi$),
+$|m_2|\approx0.08$ / $0.31$, $|m_3|\approx0.39$: $r=1$ is *not*
+cancelled (all angles lie in $[0,\pi]$, so $\sin\theta\ge0$ there);
+the mass is accepted at $r=1$ and suppressed at $r=2$.
+
+### (c) Annealed $B_3$ sets vs. the matched floor ($N=30000$, $v=N^{16/17}$)
+
+Batch: 40 s × 4 threads per configuration (~$3\times10^5$ accepted/
+rejected swap iterations per thread at $k=20$), fixed $k$,
+$E_{X_{\rm obj}}$ objective. Best values (re-verified):
+
+| Config ($k$, $X_{\rm obj}$, starts) | $k/N^{1/3}$ | best $E_{X_{\rm obj}}/|A|^4$ | floor at same $X$ | $E_{17}$ | $E_{20}$ |
+|---|---|---|---|---|---|
+| $k=20$, $X=10$, guided+random | 0.644 | **0.3710** | 0.3539 (+4.9%) | 0.939 | 1.208 |
+| $k=20$, $X=17$, guided+random | 0.644 | **0.4131** | 0.3966 (+4.2%) | 0.4131 | 0.4273 |
+| $k=20$, $X=20$, guided+random | 0.644 | **0.4156** | 0.4033 (+3.0%) | 0.4134 | 0.4156 |
+| $k=22$, $X=10$, guided+random | 0.709 | **0.3776** | 0.3539 (+6.7%) | 0.780 | 1.192 |
+| $k=25$, $X=10$, ascending only | 0.806 | **0.4431** | 0.3539 (+25%) | 0.542 | 0.632 |
+| $k=12$, $X=10$, guided+random | 0.386 | **0.3798** | 0.3539 (+7.3%) | 2.172 | 2.276 |
+
+Reading:
+1. **$B_3$ sets nearly achieve the arbitrary-set floor at matched
+   finite $(X,\theta_{\max})$** — within 3–5% at $k=20$ for
+   $X_{\rm obj}=17,20$ (all 4 threads converge to $\approx$the same
+   value from guided starts $0.43$–$0.46$ and random starts
+   $1.0$–$1.2$). Guided greedy *alone* (before annealing) already
+   beats §16's best ($E_{10}=0.394$ vs $0.468$).
+2. **Truncation aliasing is real**: optimising $E_{10}$ leaves
+   $E_{17}=0.94$, $E_{20}=1.21$ (mass pushed to $r=13$–$20$).
+   Optimising at $X_{\rm obj}=17$–$20$ gives a flat spectrum to
+   $r=20$ ($E_{20}=0.416$–$0.427$). Any finite claim must optimise
+   and report at $X$ well beyond Green's $X(N)$ ($6$–$8$ here),
+   because asymptotically $X(N)\to\infty$.
+3. **No density protection visible at $k\le22$**: sparse $k=12$
+   ($k/N^{1/3}=0.386$) reaches $0.380$ at $X=10$, essentially the
+   same as dense $k=20$ ($0.644$) and $k=22$ ($0.709$). The $k=25$
+   run ($0.806$, $0.443$) used ascending starts only and its threads
+   diverged ($0.443$–$0.790$) — search-limited, not evidence of a
+   density effect.
+4. Annealed spectra match $\mu^*$: $|\hat A(1)|/|A|\approx0.62$–$0.64$,
+   $|\hat A(2)|/|A|\approx0.05$–$0.10$, $|\hat A(3)|/|A|\approx0.38$–$0.42$
+   (cf. finite-floor $|m_1|=0.63$, $|m_2|=0.08$).
+
+### (d) $N=100000$ extension: floor shrinks, but greedy ceiling is low
+
+Convex floors at $N=100000$ ($\theta_{\max}=2.505$):
+
+| $X$ | 6 | 10 | 17 | 20 |
+|---|---|---|---|---|
+| floor | 0.2643 | 0.3329 | 0.3759 | 0.3831 |
+
+Greedy/guided-greedy ceiling at $N=100000$: max $k\approx31$ (for
+target $k\ge32$, greedy finds $\le31$). Annealing at $k=30$ (highest
+greedy-successful) gives:
+
+| Config | $k/N^{1/3}$ | best $E_{20}/|A|^4$ | floor | $E_{17}$ |
+|---|---|---|---|---|
+| $k=30$, $X=20$ | 0.615 | **0.4070** | 0.3831 (+6.2%) | 0.4022 |
+
+Flat spectrum to $r=20$ again ($E_{17}=0.402$, $E_{20}=0.407$). The
+excess over floor is 6.2% at $k=30$, vs. 3.0% at $k=20$ ($N=30000$).
+Denser sets not reachable by greedy starts at this $N$; larger $N$
+needed to test Bose–Chowla density ($k\approx q$, $N\approx q^3$).
+
+### (e) Revised conclusion on the $\gamma_{B_3}$ direction
+
+§16's tentative uniform $\gamma_{B_3}\approx0.4$ is **refuted at
+finite parameters**: at $(N=30000, X=10)$ the arbitrary floor itself
+is $0.354<0.4$ and verified $B_3$ sets achieve $0.371$. The correct
+asymptotic question is whether
+$\gamma_{\rm dense}:=\liminf E(X(N))/|A|^4$ over $B_3$ sets with
+$|A|^3/N\ge c>0$ and $X(N)\to\infty$ (Green's error regime) exceeds
+the universal $\gamma_{\rm opt}$. Finite matched comparisons
+(3–6% above floor at $X=17,20$; sparsity to $0.386$ not protective;
+excess grows slightly with $k$ at fixed $X=20$: 3.0% at $k=20$,
+6.2% at $k=30$) suggest any excess is small, *not* the factor
+$\approx3$ suggested by §16's unoptimised families. If
+$\gamma_{\rm dense}=\gamma_{\rm opt}$, this template's ceiling is
+$(4/(1+\gamma_{\rm opt}))^{1/3}\in[1.4615, 1.5183]$ — i.e. **even a
+perfect Theorem 12 cannot bring the constant below $1.4615$ in this
+template** (§12a ceiling), and realistically $\gamma_{\rm opt}$ near
+$1/7$–$0.15$ (convex trend $0.130$ at $X=20$, $0.140$ at $X=40$)
+would give $\approx1.51$–$1.52$. The gap $1.519\to1$ therefore does
+**not** live in a $B_3$-specific strengthening of Theorem 12; remaining
+template-external candidates are the structural $2N$ embedding and the
+pointwise use of Lemma 16 (§§5b, 8, 11). This is a measurement-based
+judgement at $k\le30$, $X\le20$, $N\le100000$ — **no improved bound
+is claimed**, and joint asymptotics ($k,X\to\infty$ at fixed density)
+remain open.
+
+### (f) What could not be done (updated)
+
+1. Annealing at larger $(N,k,X)$ jointly (e.g. $N=10^6$, $k\approx80$,
+   $X=17$–$20$) to test whether the 3–6% excess over the floor grows
+   with $k$; greedy starts fail at Bose–Chowla density ($k\approx N^{1/3}$).
+2. A *proof* that $\gamma_{\rm dense}=\gamma_{\rm opt}$ or
+   $>\gamma_{\rm opt}$ — the annealer shows near-optimal
+   distributions are $B_3$-realisable at finite size, but lossless
+   realisation as $k,X\to\infty$ at density $k^3\asymp N$ is unproved
+   (generic sparse realisations need $k^6\ll N$ by a birthday count).
+3. Continuous (grid-free) convex floors with certified dual bounds;
+   grid/SLSQP values are reported to 4 digits only.
+4. Items 1–5 of §14 stand.

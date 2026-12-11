@@ -27,9 +27,11 @@ inconsistencies in the printed $B_4$ chain (12)--(13), (30), and report
 numeric measurements (clearly labelled as such) locating the slack:
 the factor $2$ from the $B_4/B_3$ energy lemma is tight on Bose--Chowla
 sets, the choice of test function $p$ is within $3\%$ of optimal in
-tested families, and the universal low-frequency lower bound
-(Theorem 12 of Green) is loose by a factor $3$--$4$ on Bose--Chowla
-$B_3$ sets. No improved bound is claimed.
+tested families, and optimisation over $B_3$ sets (guided greedy +
+swap annealing) nearly attains the arbitrary-set low-frequency floor at
+matched finite parameters, indicating no large $B_3$-specific
+strengthening of Green's Theorem 12 is available. No improved bound is
+claimed.
 \end{abstract}
 
 \section{Source and exact statements}
@@ -191,19 +193,49 @@ $\gamma$ in these families. (ii) On Bose--Chowla $B_3$ sets
 $1+o(1)$ (quadruple maximum $=(q-1)/q$ of the bound; triple maximum
 exactly $2$), while $E(X)/|A|^4\approx0.40$--$0.61$ at
 $X=\lfloor N^{3/17}\rfloor$, versus the universal $1/7\approx0.143$.
-Thus Lemma 16's $2$ is tight on the conjectured extremals, whereas
-Theorem 12 is loose specifically for $B_3$ indicator functions at
-these finite parameters. No asymptotic strengthening is proved here.
-(iii) [\emph{This cycle.}] Across Bose--Chowla ($q\le31$), greedy,
+Thus Lemma 16's $2$ is tight on the conjectured extremals. (The
+apparent looseness of Theorem 12 here is a finite-parameter artefact:
+at these $N$ its error term is $O(1)$; see (iv), where optimised
+$B_3$ sets nearly match the arbitrary-set floor.)
+
+\section{Optimisation search and convex floors (this cycle)}
+(iii) [\emph{Previous cycle.}] Across Bose--Chowla ($q\le31$), greedy,
 randomised-greedy, and balanced two-end-cluster $B_3$ sets, the
-minimum observed $E(X)/|A|^4$ is $0.444$ (Theorem 12: $1/7$);
-Bose--Chowla values grow with $q$ ($0.54\to0.69$), dominated by
-$r=\pm1$. Balanced two-cluster sets cancel $r=1$
-($|\hat A(1)|/|A|\approx0.40$) but move mass to $r=2,3$, giving
-$E/|A|^4\approx3.3$--$3.5$. This supports, but does not prove, a
-uniform $\gamma_{B_3}>1/7$; if $\gamma_{B_3}=0.4$ held in the template
-the constant would be $(4/1.4)^{1/3}\approx1.42$. Finite calibration
-only ($|A|\le31$).
+minimum observed $E(X)/|A|^4$ is $0.444$; Bose--Chowla values grow
+with $q$ ($0.54\to0.69$), dominated by $r=\pm1$. Balanced two-cluster
+sets cancel $r=1$ ($|\hat A(1)|/|A|\approx0.40$) but move mass to
+$r=2,3$, giving $E/|A|^4\approx3.3$--$3.5$. Finite calibration only
+($|A|\le31$); comparison with $1/7$ at finite $N$ is vacuous
+(Theorem 12's error is $O(N^{-1/17})$ with unknown constant).
+(iv) [\emph{This cycle: optimisation search.}] At $N=30000$,
+$v=N^{16/17}$ ($\theta_{\max}=2\pi N/(2N+v)=2.469$), the minimum of
+$\sum_{r\le X}2|m_r(\mu)|^4$ over probability measures $\mu$ on
+$[0,\theta_{\max}]$ (convex; the floor for arbitrary sets) is
+$0.2830,0.3539,0.3966,0.4033$ at $X=6,10,17,20$ ($0.0947,0.1128,
+0.1280,0.1300$ for $\theta_{\max}=\pi$). A parallel swap-annealer
+over $B_3$ sets (guided-greedy starts alone give $E_{10}/|A|^4=
+0.394$ at $k=20$) finds verified $B_3$ sets with $E_{10}/|A|^4=
+0.3710$ ($k=20$), $E_{17}/|A|^4=0.4131$ and $E_{20}/|A|^4=0.4156$
+($k=20$, optimised at those $X$)---within $3$--$5\%$ of the matched
+arbitrary-set floors. Optimising only at $X=10$ pushes mass to
+$r=13$--$20$ ($E_{20}=1.21$): truncation aliasing. Sparse
+($k=12$) and denser ($k=22$) sets reach essentially the same
+$E_{10}$ ($0.380$, $0.378$). Hence the earlier tentative
+$\gamma_{B_3}\approx0.4$ is refuted at finite parameters (the
+$X=10$ floor itself is $0.354$), and a large $B_3$-specific gain
+over the universal optimum is not expected; even
+$\gamma_{\rm opt}=0.2815$ would only give template constant
+$1.4615$. No improved bound is claimed; measurements at
+$k\le25$, $X\le20$ only.
+
+At $N=100000$ ($\theta_{\max}=2.505$), the convex floors are
+$0.2643,0.3329,0.3759,0.3831$ at $X=6,10,17,20$. Greedy/guided-greedy
+ceiling is $k\approx31$; annealing at $k=30$ gives $E_{20}/|A|^4=
+0.4070$ (floor $0.3831$, excess $6.2\%$, flat spectrum: $E_{17}=0.402$).
+The excess grows slightly with $k$ at fixed $X=20$ ($3.0\%$ at $k=20$,
+$N=30000$; $6.2\%$ at $k=30$, $N=100000$). Denser sets not reachable
+by greedy starts at this $N$; larger $N$ needed to test Bose--Chowla
+density.
 
 \section{Literature and frontier}
 Best known (checked December 2026): Green (2001),
@@ -226,7 +258,11 @@ An interval-arithmetic proof of $\gamma(p_{\rm Green})>1/7$ (margin
 $0.074\%$); resolving the printed $224$ in (12) and $224v$ in (30)
 (lower-order typos or unstated inputs); the optimal $p$ over all $C^1$
 (Green, p.~375: ``not been able to give a best possible choice in
-closed form''); and any $B_3$-specific strengthening of Theorem 12.
-The last is the identified slack direction and remains open.
+closed form''); and any $B_3$-specific strengthening of Theorem 12 ---
+optimisation measurements (iv) indicate no large gain is available
+there, but joint asymptotics ($k,X\to\infty$ at fixed density) remain
+open. Annealing at larger $(N,k,X)$ (e.g. $N=10^6$, $k\approx80$)
+blocked by greedy-start ceiling; continuous grid-free convex floors
+with certified dual bounds not computed.
 
 \end{document}
