@@ -1,0 +1,17 @@
+{
+  "lo": 450,
+  "hi": 500,
+  "checks": [
+    {"N": 168, "exists": false, "set": null},
+    {"N": 200, "exists": false, "set": null},
+    {"N": 300, "exists": false, "set": null},
+    {"N": 350, "exists": false, "set": null},
+    {"N": 400, "exists": false, "set": null},
+    {"N": 450, "exists": false, "set": null}
+  ],
+  "witness": null,
+  "exact_jump": null,
+  "unconditional_lower_bound": 450,
+  "conditional_lower_bound": 361,
+  "notes": "N=500 check in progress (est. >1200s); exact jump > 450"
+}
