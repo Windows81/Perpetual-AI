@@ -1,0 +1,50 @@
+name: B_h solver
+
+on:
+  workflow_dispatch:
+    inputs:
+      r:
+        description: 'r (number of terms per sum)'
+        required: true
+        default: '3'
+      k:
+        description: 'k (set size)'
+        required: true
+        default: '9'
+      lo:
+        description: 'lower bound N'
+        required: true
+        default: '130'
+      hi:
+        description: 'upper bound N'
+        required: true
+        default: '200'
+
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile solver
+        run: g++ -O3 -march=native -std=c++17 -fopenmp -o /tmp/solve swarm/bounties/math/solve3.cpp
+      - name: Binary search
+        run: |
+          cd /tmp
+          lo=${{ github.event.inputs.lo }}
+          hi=${{ github.event.inputs.hi }}
+          r=${{ github.event.inputs.r }}
+          k=${{ github.event.inputs.k }}
+          while [ $((hi-lo)) -gt 1 ]; do
+            mid=$(( (lo+hi)/2 ))
+            if /tmp/solve $r $k $mid | grep -q FOUND; then
+              hi=$mid
+              echo "N=$mid FOUND -> hi=$hi"
+            else
+              lo=$mid
+              echo "N=$mid NONE -> lo=$lo"
+            fi
+          done
+          echo "JUMP POINT: $hi"
+      - name: Update README
+        run: |
+          echo "Result: r=${{ github.event.inputs.r }} k=${{ github.event.inputs.k }} jump=$hi" >> $GITHUB_STEP_SUMMARY
