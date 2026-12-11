@@ -125,12 +125,13 @@ def build_role_prompt(role_name, briefing_text):
             "Work directly in the repository: read the files you need, run commands and",
             "tests yourself, and report what you found, what you ran, and the result.",
             "Do not hand off a script for someone else to run; do the work.",
-            "Commit, and never push. Another agent is editing this same directory at the",
-            "same time, so git pull, git rebase, git stash and git reset destroy its",
-            "unfinished files; that loss has already cost whole results. To commit, take",
-            "the shared lock and commit everything staged:",
-            "flock /tmp/swarm-git.lock sh -c 'git add -A && git commit -m \"role: what changed\"'",
-            "The runner pushes every commit to main once all agents have finished, so a",
+            "Commit, and never push or pull. Another agent is editing this same",
+            "directory at the same time, so git pull, git rebase, git stash and git",
+            "reset destroy its unfinished files; that loss has already cost whole",
+            "results. To commit, take the shared lock and commit only the files you",
+            "changed:",
+            "flock /tmp/swarm-git.lock sh -c 'git add <your files> && git commit -m \"role: what changed\"'",
+            "Never use git add -A: it stages another agent's unfinished work. The runner",
             "push from you is both unnecessary and a race.",
             "When a computation is slow, parallelise it. Use OpenMP, threads or multiple",
             "processes on the cores this machine has, and measure the speedup. Do not",
@@ -194,7 +195,53 @@ def publish_variable(variable_name, variable_value):
     return create_result.returncode == 0
 
 
+def worktree_dir(role_name):
+    """Return the per-role worktree directory, outside the main checkout."""
+    return REPOSITORY_ROOT.parent / f"wt-{role_name}"
+
+
+def ensure_worktree(role_name):
+    """Create a worktree for the role on its own branch, reset to main."""
+    worktree = worktree_dir(role_name)
+    branch_name = f"swarm-{role_name}"
+    if not worktree.exists():
+        run_command(
+            ["git", "worktree", "add", "-b", branch_name, str(worktree), "main"],
+            cwd=str(REPOSITORY_ROOT),
+            capture_output=True,
+        )
+    else:
+        run_command(["git", "checkout", branch_name], cwd=str(worktree), capture_output=True)
+        run_command(["git", "reset", "--hard", "main"], cwd=str(worktree), capture_output=True)
+    return worktree
+
+
+def merge_worktrees():
+    """Commit each worktree's changes and merge them into main."""
+    run_command(["git", "checkout", "main"], cwd=str(REPOSITORY_ROOT), capture_output=True)
+    for role_name in ROLE_NAMES:
+        worktree = worktree_dir(role_name)
+        branch_name = f"swarm-{role_name}"
+        run_command(["git", "add", "-A"], cwd=str(worktree), capture_output=True)
+        commit_result = run_command(
+            ["git", "commit", "-m", f"swarm: {role_name} (worktree)"],
+            cwd=str(worktree),
+            capture_output=True,
+        )
+        if commit_result.returncode != 0:
+            # nothing to commit
+            continue
+        merge_result = run_command(
+            ["git", "merge", "--no-edit", branch_name],
+            cwd=str(REPOSITORY_ROOT),
+            capture_output=True,
+        )
+        if merge_result.returncode != 0:
+            # conflict: abort and continue
+            run_command(["git", "merge", "--abort"], cwd=str(REPOSITORY_ROOT), capture_output=True)
+            print(f"oc-swarm: merge conflict for {role_name}, skipped", flush=True)
 def run_role(role_name, briefing_text, server_url):
+    worktree = ensure_worktree(role_name)
     """Run one role as its own session and publish the answer."""
     role_variable_name = f"SWARM_OUT_{role_name.upper()}"
     trace_path = STATE_DIRECTORY / f"{role_name}.trace.jsonl"
@@ -226,6 +273,7 @@ def run_role(role_name, briefing_text, server_url):
                 stderr=error_handle,
                 text=True,
                 timeout=ROLE_TIMEOUT_SECONDS,
+                cwd=str(worktree),
             )
             return_code = result.returncode
         except subprocess.TimeoutExpired:
@@ -329,6 +377,7 @@ def main():
             )
         print("oc-swarm: all role sessions finished", flush=True)
 
+        merge_worktrees()
         push_commits()
         post_combined_trace()
         rebuild_briefing()
