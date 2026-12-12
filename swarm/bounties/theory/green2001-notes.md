@@ -525,3 +525,25 @@ remain open.
 3. Continuous (grid-free) convex floors with certified dual bounds;
    grid/SLSQP values are reported to 4 digits only.
 4. Items 1–5 of §14 stand.
+
+### (g) Dense-regime extension (BC seeds, this cycle)
+
+Seeded annealing from Bose–Chowla sets ($k=q$, $N=q^3$, $q=31,37,47$;
+seeded mode 4 in `b3_anneal.cpp`; 90 s × 4 threads, $X_{\rm obj}=20$)
+did **not** lower $E_{20}$ from the BC value — all four threads stayed at
+the seed objective (bestObj = startObj), i.e. the BC dense sets are local
+minima under single-swap moves at this scale:
+
+| $q$ | $N=q^3$ | $k/N^{1/3}$ | BC $E_{20}/|A|^4$ | floor at same $(N,X=20)$ | excess |
+|---|---|---|---|---|---|
+| 31 | 29791 | 1.000 | 0.8187 | 0.4034 | +103% |
+| 37 | 50653 | 1.000 | 0.7849 | 0.4034 (same $\theta$) | +95% |
+| 47 | 103823 | 1.000 | 0.6647 | 0.3825 | +74% |
+
+Compare sparse annealed sets: 3–6% above floor at $k/N^{1/3}\le0.615$.
+The excess at density is an order of magnitude larger and shrinks with $q$
+($0.819\to0.665$ as $q:31\to47$), so the dense asymptotic is genuinely
+open: BC sets are not low-frequency-optimal, but local swaps cannot escape
+them, and guided-greedy cannot reach density $k^3/N\approx1$ at all.
+Whether a dense $B_3$ set with small $\gamma$ exists is the live question;
+no improved bound claimed.

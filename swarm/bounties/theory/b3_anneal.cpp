@@ -14,6 +14,7 @@ using namespace std;
 
 static int N_, K_, XOBJ_, XMAX_ = 20;
 static double MG_;
+static vector<int> SEEDSET; // for startMode 4
 static vector<double> COSP, SINP; // [r*(N+1)+a], r=1..XMAX_
 static inline double cph(int r,int a){ return COSP[(size_t)r*(N_+1)+a]; }
 static inline double sph(int r,int a){ return SINP[(size_t)r*(N_+1)+a]; }
@@ -141,11 +142,17 @@ static Result runChain(int tid, double seconds, uint64_t seed, int startMode,
     if(mode==3) mode = (tid%2==0?1:0);
     State st;
     bool ok=false;
-    for(int attempt=0; attempt<20 && !ok; attempt++){
-        st = State();
-        if(mode==1) ok = guidedStart(st,rng,300);
-        else ok = randomGreedyStart(st,rng,mode);
-        if(!ok && mode==1){ mode=0; }
+    if(mode==4){
+        st.loadSet(SEEDSET);
+        ok = ((int)st.A.size()==K_);
+        fprintf(stderr,"thread %d seeded: size=%d K=%d\\n", tid, (int)st.A.size(), K_);
+    } else {
+        for(int attempt=0; attempt<20 && !ok; attempt++){
+            st = State();
+            if(mode==1) ok = guidedStart(st,rng,300);
+            else ok = randomGreedyStart(st,rng,mode);
+            if(!ok && mode==1){ mode=0; }
+        }
     }
     if(!ok) return res;
     st.obj = st.objective_from_hats(st.hr,st.hi);
@@ -234,6 +241,10 @@ int main(int argc,char**argv){
     int nthreads=atoi(argv[6]); int startMode=atoi(argv[7]);
     int pool=atoi(argv[8]); int maxTrials=atoi(argv[9]);
     double T0=atof(argv[10]), T1=atof(argv[11]);
+    if(argc>=13){
+        ifstream in(argv[12]); int vv; while(in>>vv) SEEDSET.push_back(vv);
+        fprintf(stderr,"seedfile %s: %zu elements\n",argv[12],SEEDSET.size());
+    }
     double v=pow((double)N_,16.0/17.0); long long vl=llround(v);
     MG_=2.0*N_+vl;
     COSP.assign((size_t)(XMAX_+1)*(N_+1),0); SINP.assign((size_t)(XMAX_+1)*(N_+1),0);
