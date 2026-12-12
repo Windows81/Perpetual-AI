@@ -45,6 +45,9 @@ lane moves it.
 - `b3_verify_convex.py` — independent FFT re-verification of every annealed
   set + convex floors for arbitrary sets (finite and $\theta_{\max}=\pi$)
 - `b3_verify_output.txt` — output of the above
+- `b3_dense_gen.py` — Bose–Chowla seeds at $q=31,37,47$ ($k=q$, $N=q^3$); `bc_seed_q*.txt` — the sets (§17g)
+- `bc_family_search.py` — whole BC family over all primitive $\theta$; `bc_family_best_q*.txt` — minima (§17h)
+- `bc_swap_diag.py` — exhaustive 1-swap neighbourhood diagnostic (§17h)
 
 ## Rules
 

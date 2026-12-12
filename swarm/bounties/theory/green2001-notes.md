@@ -537,7 +537,7 @@ minima under single-swap moves at this scale:
 | $q$ | $N=q^3$ | $k/N^{1/3}$ | BC $E_{20}/|A|^4$ | floor at same $(N,X=20)$ | excess |
 |---|---|---|---|---|---|
 | 31 | 29791 | 1.000 | 0.8187 | 0.4034 | +103% |
-| 37 | 50653 | 1.000 | 0.7849 | 0.4034 (same $\theta$) | +95% |
+| 37 | 50653 | 1.000 | 0.7849 | 0.3941 | +99% |
 | 47 | 103823 | 1.000 | 0.6647 | 0.3825 | +74% |
 
 Compare sparse annealed sets: 3–6% above floor at $k/N^{1/3}\le0.615$.
@@ -547,3 +547,39 @@ open: BC sets are not low-frequency-optimal, but local swaps cannot escape
 them, and guided-greedy cannot reach density $k^3/N\approx1$ at all.
 Whether a dense $B_3$ set with small $\gamma$ exists is the live question;
 no improved bound claimed.
+
+### (h) Whole BC family + exhaustive 1-swap rigidity (this cycle)
+
+`bc_family_search.py` enumerates **every** primitive $\theta$ (one
+precomputed discrete-log table; $A_\theta=\{\log_{g_0}(\theta+\beta)+1:
+\beta\in\mathbb F_q\}$) and computes $E_{20}/|A|^4$ for the whole Bose–
+Chowla family at $N=q^3$ (top sets re-verified $B_3$; degenerate minima
+$\theta\sim\theta+\beta$ give identical sets):
+
+| $q$ | #primitive $\theta$ | family min $E_{20}$ | median | floor ($X{=}20$) | min excess |
+|---|---|---|---|---|---|
+| 31 | 7920 | 0.5543 | 0.8201 | 0.4034 | +37% |
+| 37 | 14256 | 0.5058 | 0.7944 | 0.3941 | +28% |
+| 47 | 47520 | 0.5123 | 0.7334 | 0.3825 | +34% |
+
+So even the best Bose–Chowla set at density sits ~30% above the
+arbitrary-set floor, while sparse annealed sets sit 3–6% above it.
+
+`bc_swap_diag.py` then checks the **exhaustive** 1-swap neighbourhood of
+two $q=31$ sets (all $31\times29760$ swaps, Fourier-validity vectorised,
+$B_3$-validity checked against the triple-sum set for every improving swap):
+
+| set | current $E_{20}$ | improving swaps (validity ignored) | best ignoring validity | valid improving swaps |
+|---|---|---|---|---|
+| original seed (`bc_seed_q31`) | 0.8187 | 474,645 | 0.7268 | **0** |
+| family-best (`bc_family_best_q31`) | 0.5543 | 275,348 | 0.5205 | **0** |
+
+Both BC sets are genuine 1-swap local minima — this explains the seeded
+annealer's failure in (g) (it was not a search bug). Moreover even the
+best *invalid* single swap only reaches 0.5205, still +29% over the floor:
+reaching $\gamma_{\rm opt}$ at density would require coordinated
+multi-element moves, if it is possible at all. Whether 2-swap (or larger)
+moves escape, or whether density $k^3/N\approx1$ forces a $B_3$-specific
+excess (i.e. $\gamma_{\rm dense}>\gamma_{\rm opt}$), remains open; no
+improved bound claimed. Best-family sets saved as
+`bc_family_best_q{31,37,47}.txt`.
