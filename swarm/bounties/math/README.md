@@ -283,7 +283,7 @@ The sequence (1, 2, 9, 38, 168) for **standard B₇ sets (repetitions allowed)**
 | 5 | 1 | 2 | 7 | 23 | 73 | **201** | — | exact ✓ |
 | 6 | 1 | 2 | 8 | 29 | 114 | **357** | — | exact ✓ |
 | 7 | 1 | 2 | 9 | 38 | 168 | >500 | — | lower bound |
-| 8 | 1 | 2 | 10 | 46 | 230 | >450 | — | lower bound |
+| 8 | 1 | 2 | 10 | 46 | 230 | >500 | — | lower bound |
 | 9 | 1 | 2 | 11 | 57 | **313** | — | — | exact ✓ |
 
 All sequences are first documented exact computations for standard B₁ sets (repetitions allowed).
