@@ -49,6 +49,7 @@ lane moves it.
 - `bc_family_search.py` — whole BC family over all primitive $\theta$; `bc_family_best_q*.txt` — minima (§17h)
 - `bc_swap_diag.py` — exhaustive 1-swap neighbourhood diagnostic (§17h)
 - `bc_2swap.py` — randomised 2-swap probe on the family-best set (§17i)
+- `bc_valid_count.py` — exact FFT count of valid single additions after one removal (§17j)
 
 ## Rules
 

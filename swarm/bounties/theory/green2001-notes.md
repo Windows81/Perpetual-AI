@@ -593,3 +593,31 @@ $E_{20}$ unchanged at 0.554308). Combined with the exhaustive 1-swap
 rigidity (§h), the family-best dense set is locally rigid under
 1- and (sampled) 2-swap moves; escaping would need coordinated moves
 of 3+ elements, or a different base set. Live question remains.
+
+### (j) Exact swap-graph isolation at density (this cycle)
+
+`bc_valid_count.py` counts, for each element o of a set, **all** x in
+[1,N] whose addition to A\{o} preserves B3 (FFT cross-correlations for
+(x+pair-sums) and (2x+A') against triple-sums, then exact internal-
+distinctness check). For both q=31 sets
+(`bc_seed_q31.txt`, `bc_family_best_q31.txt`), at N=29791:
+
+> for every o, the unique valid addition to A\{o} is o itself.
+> Total valid swaps (all outs) = 31 = identities only.
+
+The dense BC sets are **isolated points** in the 1-swap graph — no
+nontrivial 1-swap neighbour exists at all, improving or not. This fully
+explains (g)'s seeded-annealer failure and this cycle's hot anneal
+(240 s x 4 threads, T0=0.15: >1e6 iterations/thread, bestObj never below
+the seed 0.554308): candidate pools are empty with probability ~1.
+It also retro-explains §17(i): after removing two elements, valid
+re-additions are at best extremely rare (500 sampled trials: none
+improving; the exhaustive count there is odd-man-out structure).
+Contrast sparse annealed sets (S17c), where valid additions are plentiful
+and annealing moves freely. Heuristic reading: at density k^3/N~1 the
+triple-sum set is so dense (C(k+2,3)~k^3/6 sums in a 3N range,
+occupancy ~1/18, and ~k^2/2 new sums per candidate) that a generic
+candidate collides many times; BC sets sit in the extreme of this
+rigidity. Whether *any* dense B3 set (not just BC) is swap-isolated, and
+whether a dense set with E_20 near the floor exists at all, remains open.
+No improved bound claimed.
