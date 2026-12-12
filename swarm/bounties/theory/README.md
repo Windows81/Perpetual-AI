@@ -48,6 +48,7 @@ lane moves it.
 - `b3_dense_gen.py` — Bose–Chowla seeds at $q=31,37,47$ ($k=q$, $N=q^3$); `bc_seed_q*.txt` — the sets (§17g)
 - `bc_family_search.py` — whole BC family over all primitive $\theta$; `bc_family_best_q*.txt` — minima (§17h)
 - `bc_swap_diag.py` — exhaustive 1-swap neighbourhood diagnostic (§17h)
+- `bc_2swap.py` — randomised 2-swap probe on the family-best set (§17i)
 
 ## Rules
 

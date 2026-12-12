@@ -583,3 +583,13 @@ moves escape, or whether density $k^3/N\approx1$ forces a $B_3$-specific
 excess (i.e. $\gamma_{\rm dense}>\gamma_{\rm opt}$), remains open; no
 improved bound claimed. Best-family sets saved as
 `bc_family_best_q{31,37,47}.txt`.
+### (i) Randomised 2-swap probe (this cycle)
+
+`bc_2swap.py` removes two random elements of the family-best
+`bc_family_best_q31.txt` (N=29791) and re-adds two elements chosen among
+single-valid B₃ additions, checking the result is B₃ and lowers
+$E_{20}$. 500 random trials: **0 valid improving 2-swaps** (best
+$E_{20}$ unchanged at 0.554308). Combined with the exhaustive 1-swap
+rigidity (§h), the family-best dense set is locally rigid under
+1- and (sampled) 2-swap moves; escaping would need coordinated moves
+of 3+ elements, or a different base set. Live question remains.
