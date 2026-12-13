@@ -661,3 +661,41 @@ question from §17(j): if *any* dense set with E_20 near the floor
 exists, it cannot be reached by bounded local moves from the BC family,
 and must be constructed differently (or doesn't exist, implying
 γ_dense > γ_opt).
+
+### (m) Density threshold for swap-rigidity (this cycle)
+
+`bc_density_scan.py` counts extra valid single additions per 1-removal
+(excluding the removed element) for BC subsets (drop largest elements of
+the family-best q=31 set) and for the sparse annealed sets:
+
+| set | $k$ | $k/N^{1/3}$ | extra-valid/removal (mean) | reading |
+|---|---|---|---|---|
+| BC subset m=31 | 31 | 1.000 | 0.00 | isolated (§j) |
+| BC subset m=30 | 30 | 0.968 | 1.00 | = 1 dropped element |
+| BC subset m=28 | 28 | 0.903 | 3.00 | = 3 dropped elements |
+| BC subset m=26 | 26 | 0.839 | 5.04 | ~5 dropped (+0.04) |
+| BC subset m=24 | 24 | 0.774 | 8.33 | 7 dropped + ~1.3 |
+| BC subset m=22 | 22 | 0.710 | 64.0 | 9 dropped + ~55 |
+| BC subset m=20 | 20 | 0.645 | 676 | plentiful |
+| annealed k=25 | 25 | 0.805 | 0.28 | near-isolated (non-BC!) |
+| annealed k=22 | 22 | 0.708 | 126.7 | plentiful |
+| annealed k=20 | 20 | 0.644 | ~950–1256 | plentiful |
+| annealed k=12 | 12 | 0.386 | 24957 | essentially free |
+
+Reading: **rigidity is a density phenomenon, not a BC artefact.** The
+annealed (non-BC) k=25 set at density 0.805 is also near-isolated
+(mean 0.28 extra valids/removal), while BC subsets remain rigid in the
+strong sense that their only valid additions are their own missing BC
+elements down to density ~0.84. Nontrivial valid additions emerge only
+below density ~0.77, and flood in by 0.71. Threshold heuristic: a
+candidate x creates ~k^2/2 new sums against ~k^3/6 existing in a 3N
+range; expected collisions ~k^5/(36N) ~ (density)^3 * N^{?}... at
+density c=k/N^{1/3}: expected collisions ~ c^5 N^{2/3}/36 — at
+N=29791, c=0.8: ~0.8^5*964/36 ~ 8.8, so Poisson-zero is ~1e-4 per
+candidate, times N candidates and structured (non-random) sums gives
+the observed cliff. This is a heuristic count, not a theorem; the
+measured threshold is finite-N (N~3e4). Implication for γ_dense:
+finite-N local search cannot even *reach* density ≳0.8 except via BC-type
+construction, which is why §17c–d's near-floor sets live at density
+≤0.65 where moves are plentiful. Whether the threshold density tends
+to a constant (or to 0) as N→∞ is open; no improved bound claimed.

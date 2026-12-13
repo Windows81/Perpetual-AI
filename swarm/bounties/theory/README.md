@@ -52,6 +52,7 @@ lane moves it.
 - `bc_valid_count.py` — exact FFT count of valid single additions after one removal (§17j)
 - `bc_valid_count2.py` — exact FFT count after pair removal: 2-swap isolation (§17k)
 - `bc_valid_count3.py` — exact FFT count after triple removal: 3-swap isolation (§17l)
+- `bc_density_scan.py` — valid-addition counts vs density: rigidity threshold (§17m)
 
 ## Rules
 
