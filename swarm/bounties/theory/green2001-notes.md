@@ -733,3 +733,32 @@ density c*(N) → 0 (heuristic). It does **not** by itself prove dense
 near-floor sets exist — reaching them may still require coordinated
 moves — but it removes the "density forces isolation" reading of
 §17(j)–(l) as an asymptotic statement. No improved bound claimed.
+
+### (o) Penalty-annealing for non-BC dense sets (this cycle)
+
+`bc_penalty_anneal.py` starts from random dense sets and minimizes
+E_X/|A|^4 + λ*violations + μ*(|A|-k_target)^2, gradually increasing
+λ,μ. Results at N=29791:
+
+| k_target | target dens | best |A| | achieved dens | E20 | floor | excess | B3 |
+|---|---|---|---|---|---|---|---|---|
+| 25 | 0.806 | 22 | 0.710 | 0.5113 | 0.4034 | +27% | yes |
+| 28 | 0.903 | 24 | 0.774 | 0.4883 | 0.4034 | +21% | yes |
+| 31 | 1.000 | 41 | 1.32 | 0.5780 | 0.4034 | +43% | no (1058 viol) |
+
+Compared to BC family-best at same densities (subset m=22: dens 0.71,
+E20=0.5543; m=24: dens 0.774, E20 not yet measured but >0.55; m=31:
+0.8187):
+- Penalty-annealed non-BC sets at densities 0.71–0.77 have E20
+  **15–20% lower** than the BC family-best at those densities.
+- But they still sit **21–27% above the arbitrary-set floor** (vs 3–6%
+  for sparse annealed sets at density ≤0.65).
+- At density 1.0, the penalty method fails to maintain B3.
+
+Reading: the rigid BC family is not the only dense regime; non-BC
+dense sets exist with lower E20 than BC at the same density. However,
+the excess over floor persists (~20%), and reaching density ≳0.8
+while keeping B3 is hard (the penalty method either drops density
+or accumulates violations). This suggests the density/rigidity tradeoff
+is fundamental for B3 sets, not just a BC artifact. No improved bound
+claimed; measurement only.

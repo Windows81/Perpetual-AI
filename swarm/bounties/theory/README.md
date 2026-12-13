@@ -54,6 +54,7 @@ lane moves it.
 - `bc_valid_count3.py` — exact FFT count after triple removal: 3-swap isolation (§17l)
 - `bc_density_scan.py` — valid-addition counts vs density: rigidity threshold (§17m)
 - `bc_density_scan47.py` — same scan at q=47: threshold drift with N (§17n)
+- `bc_penalty_anneal.py` — penalty annealing from random dense: non-BC dense sets with lower E20 than BC but still ~20% over floor (§17o)
 
 ## Rules
 
