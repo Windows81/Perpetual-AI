@@ -869,3 +869,31 @@ a gain of only 0.001. The template ceiling from Lemma 27
 (gamma <= 0.2815, constant >= 1.4615) is far above the achievable
 range; the realistic ceiling is ~1.517. The gap 1.5183 -> 1 therefore
 cannot be closed by optimizing p within Green's template.
+
+### (v) Gamma_opt at X=150,200,300 (this cycle)
+
+Continuing (u): theta_max=pi, grid-181 SLSQP:
+
+| X | floor | increment |
+|---|---|---|
+| 100 | 0.145448 | - |
+| 150 | 0.146821 | +0.00137 |
+| 200 | 0.147728 | +0.00091 |
+| 300 | 0.148315 | +0.00059 |
+
+Increments shrink geometrically (ratio ~0.65). Extrapolating the tail
+beyond X=300: remaining sum ~0.0006/(1-0.65) ~ 0.0017, so
+gamma_opt ~ 0.150. Template constants:
+
+| gamma | (4/(1+gamma))^{1/3} |
+|---|---|
+| 1/7 = 0.1429 (Green) | 1.5183 |
+| 0.1454 (X=100 floor) | 1.5173 |
+| 0.1483 (X=300 floor) | 1.5163 |
+| 0.150 (extrapolated opt) | 1.5158 |
+| 0.2815 (Lemma 27 ceiling) | 1.4615 |
+
+Even perfect p-optimization (gamma_opt=0.150) improves the constant
+from 1.5183 to only 1.5158 -- a gain of 0.0025 (0.16%). The realistic
+template ceiling is ~1.516, not 1.4615. Green's p is within 5% of
+optimal. The gap 1.516 -> 1 is template-external.
