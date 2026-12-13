@@ -786,3 +786,35 @@ pen_dense results. Live question remains whether gamma_dense = gamma_opt;
 these are finite-N (N=29791) single-X measurements.
 
 No improved bound claimed; measurement only.
+
+### (q) Exact 4-swap isolation (this cycle)
+
+`bc_valid_count4.py` counts valid single additions after removing any
+4-tuple from the family-best q=31 set (N=29791). All C(31,4)=31,465
+quadruple-removals have **0 extra valid singles** (only the removed
+elements themselves are valid re-additions). The BC family-best set
+is therefore exactly 4-swap isolated as well.
+
+Complete k-swap rigidity for the BC family-best set at N=29791:
+k=1: 0 extra (31/31); k=2: 0 extra (465/465); k=3: 0 extra
+(4495/4495); k=4: 0 extra (31465/31465). No bounded local search of
+size ≤4 can escape a dense BC set. Combined with the non-BC
+pen_dense sets (which reach +5–6% over floor at density 0.71–0.77,
+§p), this says the BC family sits in a much deeper local trap than
+generic dense sets do.
+
+### (r) High-density targets cap at the rigidity threshold (this cycle)
+
+Penalty annealing at target k=28 (N=29791, density target 0.903)
+reaches only |A|=23 (density 0.74) with viol=0 (E20=0.5230, worse than
+§p's best at density 0.71: 0.4243). k=31 (density target 1.000) gives
+|A|=41 (density 1.32) with 1058 violations (not B3). So even the
+penalty method cannot maintain B3 at density ≳0.8; the maximum B3 set
+size the method finds is ~23–24, density ~0.74–0.77 — the
+§17(m)/(n) rigidity threshold.
+
+Combined with the exact swap-isolation results (§q: BC family isolated
+k=1,2,3,4), this suggests a structural barrier: B3 sets at N~3e4
+either are BC-type (swap-isolated, E20 ~30% over floor) or live at
+density ≲0.8 where the floor excess is ~5–6%. No set at density
+≳0.8 has been found with E20 near the floor.
