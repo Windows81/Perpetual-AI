@@ -833,3 +833,17 @@ At target k=35 (density 1.129), penalty annealing gives |A|=45
 1058 violations. The penalty method completely fails at high density.
 This confirms that the density cap for B3 sets reachable by local
 search is ~0.74-0.77, consistent with §17(m)/(n)/(r).
+
+### (t) 5-removal rigidity breaks (sampled, this cycle)
+
+1000 random 5-removals from the family-best q=31 set:
+dist = {0: 999, 1: 1}. The one case with an extra valid single:
+removed (5118, 23756, 28035, 11304, 12187), extra x=1149 valid.
+
+So BC rigidity is exact for k=1,2,3,4 (§q) but already breaks at
+k=5 at rate ~0.1% (1/1000 sampled). Exhaustive k=5 (169,911 tuples)
+is ~90 min by FFT (32ms/tuple); not done. A full count would give
+the fraction of 5-removals admitting ≥1 extra. For local search,
+escaping a BC set requires a coordinated 5-move involving a
+measure-zero-ish removal pattern — effectively still isolated for
+random search, but not exactly.
