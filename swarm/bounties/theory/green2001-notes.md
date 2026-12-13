@@ -762,3 +762,27 @@ while keeping B3 is hard (the penalty method either drops density
 or accumulates violations). This suggests the density/rigidity tradeoff
 is fundamental for B3 sets, not just a BC artifact. No improved bound
 claimed; measurement only.
+
+### (p) Non-BC dense sets reach near-floor E20 (this cycle, updated)
+
+The penalty-annealed non-BC sets (`pen_dense_k25.txt`: k=22 at
+density 0.710, E20=0.5113; `pen_dense_k28.txt`: k=24 at density 0.774,
+E20=0.4883) were fed back into the seeded annealer (seeded mode 4,
+N=29791, X_obj=20, 90 s x 4 threads). The annealer improved them:
+
+| set | k | density | E20 before | E20 after anneal | floor | excess | B3 verified |
+|---|---|---|---|---|---|---|---|---|
+| `pen_dense_k25b.txt` (saved) | 22 | 0.710 | 0.5113 | **0.4243** | 0.4034 | +5.2% | yes (2024 sums) |
+| `pen_dense_k28b.txt` (saved) | 24 | 0.774 | 0.4883 | **0.4284** | 0.4034 | +6.2% | yes (2600 sums) |
+
+Reading: non-BC dense sets at densities 0.71-0.77 achieve
+E20 within ~5-6% of the arbitrary-set floor - the same excess as
+sparse annealed sets (3-6%), and far below BC's +37% at density 1.
+This strengthens (o): the excess is not BC-specific, and the earlier
+"BC sets are isolated" is specific to the BC family, not a general
+density obstruction. The best BC family-min at the same densities
+(E20~0.5543 at density 0.71) remains ~10-16 points above the
+pen_dense results. Live question remains whether gamma_dense = gamma_opt;
+these are finite-N (N=29791) single-X measurements.
+
+No improved bound claimed; measurement only.
