@@ -1,5 +1,5 @@
 {
-  "lo": 500,
+  "lo": 525,
   "hi": null,
   "checks": [
     {
@@ -31,11 +31,16 @@
       "N": 500,
       "exists": false,
       "set": null
+    },
+    {
+      "N": 525,
+      "exists": false,
+      "set": null
     }
   ],
   "witness": null,
   "exact_jump": null,
-  "unconditional_lower_bound": 500,
+  "unconditional_lower_bound": 525,
   "conditional_lower_bound": 413,
-  "notes": "N=500 check done: NONE (789s). Exact jump > 500 (unconditional). Conditional prefix-[1,2] bound was >413."
+  "notes": "N=525 check done (parallel 4-worker): NONE (715s wall). Exact jump > 525 (unconditional). Conditional prefix-[1,2] bound was >413."
 }
