@@ -50,6 +50,7 @@ lane moves it.
 - `bc_swap_diag.py` — exhaustive 1-swap neighbourhood diagnostic (§17h)
 - `bc_2swap.py` — randomised 2-swap probe on the family-best set (§17i)
 - `bc_valid_count.py` — exact FFT count of valid single additions after one removal (§17j)
+- `bc_valid_count2.py` — exact FFT count after pair removal: 2-swap isolation (§17k)
 
 ## Rules
 

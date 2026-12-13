@@ -621,3 +621,20 @@ candidate collides many times; BC sets sit in the extreme of this
 rigidity. Whether *any* dense B3 set (not just BC) is swap-isolated, and
 whether a dense set with E_20 near the floor exists at all, remains open.
 No improved bound claimed.
+
+### (k) Exact 2-swap isolation (this cycle)
+
+`bc_valid_count2.py` extends (j) to pair removals: for each of the
+C(31,2)=465 pairs {o1,o2} of `bc_family_best_q31.txt`, it counts exactly
+(FFT correlations + exact check) all x whose addition to A\{o1,o2}
+preserves B3. Any valid 2-swap pair (x,y) must have x valid wrt
+A\{o1,o2}; hence:
+
+> for all 465 pair-removals, the only valid single additions are o1,o2
+> themselves (0 extra, every pair). No nontrivial 2-swap exists at all.
+
+This upgrades §17(i)'s sampled statement to an exact one for the
+family-best set: it is isolated in the 2-swap graph as well as the
+1-swap graph (§j). (The original seed set `bc_seed_q31.txt` shows the
+same behaviour at 500 sampled trials in §i; exhaustively it is isolated
+in the 1-swap graph by (j).)
