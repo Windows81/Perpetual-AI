@@ -307,6 +307,13 @@ parameters. See §16 for larger $q$ and other families.
   improvement found in abstracts.
 - erdosproblems.com/241 (fetched): "best upper bound known to date is
   due to Green". **Frontier unchanged: $1.518294486$.**
+- Croot--Mao--Pohoata--Sheffer--Yip (2026, arXiv:2606.17487): combinatorial
+  large sieve for sets with bounded algebraic multiplicities; first nontrivial
+  bounds for $B_3[g]$-sets in cubes and $B_4[g]$-sets in fourth powers, plus
+  super-polylog saving for Sidon subsets of squares. Does NOT directly improve
+  the $B_3$ upper bound in $[1,N]$; method (local congruence branching +
+  global multiplicity) might eventually transfer to integer $B_h[g]$ sets but
+  no such transfer is claimed. Worth monitoring.
 
 ## 14. What I could not do
 
@@ -818,3 +825,11 @@ k=1,2,3,4), this suggests a structural barrier: B3 sets at N~3e4
 either are BC-type (swap-isolated, E20 ~30% over floor) or live at
 density ≲0.8 where the floor excess is ~5–6%. No set at density
 ≳0.8 has been found with E20 near the floor.
+
+### (s) k=35 penalty anneal fails (this cycle)
+
+At target k=35 (density 1.129), penalty annealing gives |A|=45
+(density 1.45) with 1872 violations — even worse than k=31's
+1058 violations. The penalty method completely fails at high density.
+This confirms that the density cap for B3 sets reachable by local
+search is ~0.74-0.77, consistent with §17(m)/(n)/(r).
