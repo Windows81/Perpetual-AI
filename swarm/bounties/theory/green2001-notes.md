@@ -699,3 +699,37 @@ finite-N local search cannot even *reach* density ≳0.8 except via BC-type
 construction, which is why §17c–d's near-floor sets live at density
 ≤0.65 where moves are plentiful. Whether the threshold density tends
 to a constant (or to 0) as N→∞ is open; no improved bound claimed.
+
+### (n) Threshold scaling at q=47 (this cycle)
+
+`bc_density_scan47.py` repeats §17(m)'s scan at N=103823 on subsets of
+the family-best BC q=47 set (vectorised candidate filter; "nontrivial"
+extras = mean extra minus #dropped BC elements):
+
+| m | density | extra/removal | nontrivial extras |
+|---|---|---|---|
+| 47 | 1.000 | 0.00 (min=max=0) | 0 |
+| 44 | 0.936 | 3.00 (min=max=3) | 0 |
+| 41 | 0.872 | 6.00 (min=max=6) | 0 |
+| 38 | 0.809 | 9.00 (min=max=9) | 0 |
+| 35 | 0.745 | 12.00 (min=max=12) | 0 |
+| 32 | 0.681 | 15.22 | 0.22 |
+| 29 | 0.617 | 82.79 | 64.79 |
+
+Every removal at m>=35 admits *exactly* the dropped BC elements as
+valid additions — no others. The threshold density (where nontrivial
+additions appear) moved from ~0.77 at N=29791 (§m) to ~0.70 at
+N=103823. This drift is consistent with the collision heuristic:
+a candidate creates ~k^2/2 new sums, each colliding with the ~k^3/6
+existing sums in a 3N range with probability ~k^3/(18N), so expected
+collisions λ ~ k^5/(36N) = c^5 N^{2/3}/36 at density c=k/N^{1/3}.
+At any fixed c>0, λ→∞ as N→∞, so a *constant-density* rigidity
+threshold cannot persist asymptotically for generic sets (BC sets are
+structured, so their effective λ is smaller than the random model —
+measured λ at threshold is O(10), not O(1) — but the N^{2/3} growth
+should still win). Conclusion: swap-rigidity at density ~1 is a
+finite-N obstruction to local search; asymptotically the threshold
+density c*(N) → 0 (heuristic). It does **not** by itself prove dense
+near-floor sets exist — reaching them may still require coordinated
+moves — but it removes the "density forces isolation" reading of
+§17(j)–(l) as an asymptotic statement. No improved bound claimed.
