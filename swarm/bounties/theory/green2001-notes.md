@@ -635,6 +635,10 @@ A\{o1,o2}; hence:
 
 This upgrades §17(i)'s sampled statement to an exact one for the
 family-best set: it is isolated in the 2-swap graph as well as the
-1-swap graph (§j). (The original seed set `bc_seed_q31.txt` shows the
-same behaviour at 500 sampled trials in §i; exhaustively it is isolated
-in the 1-swap graph by (j).)
+1-swap graph (§j). The original seed set `bc_seed_q31.txt` was then run
+through the same exhaustive count: also 0 extra valid singles for all
+465 pair-removals. Guided greedy also cannot reach density here:
+mode-1 (guided) start construction at (N=29791, k=31) fails on all
+attempts (`no chain succeeded`), just as at N=100000 (§17d) — the BC
+family remains the only known source of dense sets, and they are
+swap-isolated.
