@@ -847,3 +847,25 @@ the fraction of 5-removals admitting ≥1 extra. For local search,
 escaping a BC set requires a coordinated 5-move involving a
 measure-zero-ish removal pattern — effectively still isolated for
 random search, but not exactly.
+
+### (u) Asymptotic convex floor at large X (this cycle)
+
+Grid-181 SLSQP convex minima at theta_max=pi:
+
+| X | floor | |m1| | |m2| | |m3| |
+|---|---|---|---|---|
+| 20 | 0.130028 | 0.4598 | 0.3107 | 0.2383 |
+| 40 | 0.139550 | 0.4677 | 0.3048 | 0.2521 |
+| 60 | 0.142820 | 0.4704 | 0.3025 | 0.2563 |
+| 80 | 0.144477 | 0.4717 | 0.3013 | 0.2584 |
+| 100 | 0.145448 | 0.4724 | 0.3006 | 0.2595 |
+
+The floor converges slowly to gamma_opt ~ 0.147-0.148 (extrapolating
+the increments: +0.0095, +0.0033, +0.0017, +0.0010; geometric ratio
+~0.3-0.5, tail ~0.001-0.002). Green's gamma(p)=0.14296 lies within
+~3% of optimal. Even perfect p-optimization (gamma_opt=0.147) would
+give template constant (4/1.147)^{1/3} = 1.517, vs Green's 1.5183 --
+a gain of only 0.001. The template ceiling from Lemma 27
+(gamma <= 0.2815, constant >= 1.4615) is far above the achievable
+range; the realistic ceiling is ~1.517. The gap 1.5183 -> 1 therefore
+cannot be closed by optimizing p within Green's template.
