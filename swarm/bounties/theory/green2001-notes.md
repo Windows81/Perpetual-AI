@@ -897,3 +897,18 @@ Even perfect p-optimization (gamma_opt=0.150) improves the constant
 from 1.5183 to only 1.5158 -- a gain of 0.0025 (0.16%). The realistic
 template ceiling is ~1.516, not 1.4615. Green's p is within 5% of
 optimal. The gap 1.516 -> 1 is template-external.
+
+### (w) Convex-floor grid sensitivity (this cycle)
+
+Grid refinement at X=100, theta_max=pi (SLSQP, 3 starts):
+
+| G | floor |
+|---|---|
+| 91 | 0.146189 |
+| 181 | 0.145448 |
+| 361 | 0.145349 |
+
+G=181 -> G=361 changes the floor by only 0.000099 (0.07%). The
+grid restriction raises the computed minimum by <0.1% at G=181,
+so all grid-181 floors in §17 are accurate to 3-4 significant figures.
+gamma_opt ~ 0.150 (extrapolated, §v) is robust to grid choice.
