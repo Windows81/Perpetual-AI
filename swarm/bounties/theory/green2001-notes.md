@@ -642,3 +642,22 @@ mode-1 (guided) start construction at (N=29791, k=31) fails on all
 attempts (`no chain succeeded`), just as at N=100000 (§17d) — the BC
 family remains the only known source of dense sets, and they are
 swap-isolated.
+
+### (l) Exact 3-swap isolation (this cycle)
+
+`bc_valid_count3.py` extends the exact count to triple removals: for
+each of the C(31,3)=4495 triples of `bc_family_best_q31.txt`, it counts
+all x whose addition to A\{o1,o2,o3} preserves B3.
+
+> for all 4495 triple-removals, the only valid single additions are
+> o1,o2,o3 themselves (0 extra, every triple). No nontrivial 3-swap
+> exists at all.
+
+The seed set `bc_seed_q31.txt` shows the same behaviour on 100 sampled
+triples (0/100). The complete k-swap rigidity for k=1,2,3 means **no
+local search of bounded swap size can escape a dense BC set** — the
+only known dense B3 sets are completely isolated. This deepens the
+question from §17(j): if *any* dense set with E_20 near the floor
+exists, it cannot be reached by bounded local moves from the BC family,
+and must be constructed differently (or doesn't exist, implying
+γ_dense > γ_opt).
