@@ -282,7 +282,7 @@ The sequence (1, 2, 9, 38, 168) for **standard B₇ sets (repetitions allowed)**
 | 4 | 1 | 2 | 6 | 16 | 42 | 101 | **212** | exact ✓ |
 | 5 | 1 | 2 | 7 | 23 | 73 | **201** | — | exact ✓ |
 | 6 | 1 | 2 | 8 | 29 | 114 | **357** | — | exact ✓ |
-| 7 | 1 | 2 | 9 | 38 | 168 | >525 | — | lower bound |
+| 7 | 1 | 2 | 9 | 38 | 168 | >550 | — | lower bound |
 | 8 | 1 | 2 | 10 | 46 | 230 | >575 | — | lower bound |
 | 9 | 1 | 2 | 11 | 57 | **313** | — | — | exact ✓ |
 
@@ -290,7 +290,7 @@ All sequences are first documented exact computations for standard B₁ sets (re
 
 B₈ k=6 note: unconditional lower bound is now > 575 (N=575 → NONE, 524s wall, 4-worker parallel with ex241_brfast3).
 
-**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..361) → RUNNING; `./ex241_b7k6_fast check 450 6 7` → NONE (712s, unconditional lower bound > 450); `ex241_par_driver.py 500 6 7 4` → NONE (728s wall, 4 workers); `ex241_par_driver.py 525 6 7 4 ./ex241_brfast3` → NONE (526s wall, 4 workers); unconditional f₇ lower bound > 525
+**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..361) → RUNNING; `./ex241_b7k6_fast check 450 6 7` → NONE (712s, unconditional lower bound > 450); `ex241_par_driver.py 500 6 7 4` → NONE (728s wall, 4 workers); `ex241_par_driver.py 525 6 7 4 ./ex241_brfast3` → NONE (526s wall, 4 workers); `ex241_par_driver.py 550 6 7 4 ./ex241_brfast3` → NONE (668s wall, 4 workers); unconditional f₇ lower bound > 550
 
 ---
 
