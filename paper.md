@@ -258,14 +258,17 @@ The gap to 1 is **external to Green's template:** no value of γ closes it, so n
 
 Recent work (this lane, 2026) explores whether a **B₃-specific bound** on the Fourier energy can yield a constant closer to 1. Key findings:
 
-1. **B₃ sets achieve the arbitrary-set Fourier floor** within 3–6% at matched finite parameters (N=30000, X=10–20). They are **not special** in the Fourier sense.
+1. **B₃ sets achieve the arbitrary-set Fourier floor** within 3–6% at matched finite parameters (N=30000, X=10–20). They are **not special** in the Fourier sense. See `swarm/bounties/theory/b3_fourier_proof_attempt.md`.
 
-2. **Dense B₃ sets (Bose–Chowla at k³/N ~ 1) are locally rigid** — isolated in 1-swap, 2-swap, and higher-order swap graphs. They sit ~30% above the arbitrary-set floor.
+2. **Dense B₃ sets (Bose–Chowla at k³/N ~ 1) are locally rigid** — isolated in 1-swap, 2-swap, and higher-order swap graphs. They sit ~30% above the arbitrary-set floor. See `swarm/bounties/theory/b3_fourier_proof_attempt.md` §3.
 
-3. **Conclusion:** The gap to 1 cannot come from a B₃-specific Fourier bound. The remaining candidates are:
-   - The structural 2N embedding
-   - The pointwise use of Lemma 16
-   - Entirely new proof techniques
+3. **Direct triple-sum density:** No improvement from counting triple-sums (naive: 2.62 N^{1/3}, worse than Green). See `swarm/bounties/theory/b3_triple_density.md`.
+
+4. **2N structural factor:** Deeply structural; cannot be reduced within this template. See `swarm/bounties/theory/b3_2n_factor_analysis.md`.
+
+5. **Conclusion:** The gap to 1 cannot come from a B₃-specific Fourier bound, a direct triple-sum density argument, or reducing the 2N embedding. The remaining candidates are:
+   - The pointwise use of Lemma 16 (tight pointwise, but maybe losable in aggregate)
+   - Entirely new proof techniques (non-Fourier, algebraic, or combinatorial)
 
 ---
 
