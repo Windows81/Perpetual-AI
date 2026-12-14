@@ -36,11 +36,16 @@
       "N": 500,
       "exists": false,
       "set": null
+    },
+    {
+      "N": 525,
+      "exists": false,
+      "set": null
     }
   ],
   "witness": null,
   "exact_jump": null,
-  "unconditional_lower_bound": 500,
+  "unconditional_lower_bound": 525,
   "conditional_lower_bound": 361,
-  "notes": "N=500 check done (parallel 4-worker): NONE (728s wall). Exact jump > 500 (unconditional). Conditional prefix-[1,2] bound was >361."
+  "notes": "N=500 NONE (728s wall, old checker); N=525 NONE (526s wall, 4 workers via ex241_brfast3). Exact jump > 525 (unconditional). Conditional prefix-[1,2] bound was >361."
 }
