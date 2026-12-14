@@ -912,3 +912,68 @@ G=181 -> G=361 changes the floor by only 0.000099 (0.07%). The
 grid restriction raises the computed minimum by <0.1% at G=181,
 so all grid-181 floors in §17 are accurate to 3-4 significant figures.
 gamma_opt ~ 0.150 (extrapolated, §v) is robust to grid choice.
+
+## §18. Template ceiling and the gap to 1 — final synthesis
+
+### What the template can deliver
+Green's proof (Theorem 17, p. 378) gives $|A|^3 \le \frac{2\cdot 2}{1+\gamma} N + o(N)$
+with $\gamma\ge 1/7$, hence $f(N)\le ((7/2)^{1/3}+o(1))N^{1/3}$.
+
+The four factors:
+- **Lemma 16 factor 2 (tight):** measured pointwise equality on Bose–Chowla
+  sets (triple ratio exactly 2.000; quadruple ratio $(q-1)/q$). Cannot be
+  lowered within the lemma.
+- **$2N$ embedding factor 2 (tight for the method):** differences of two
+  elements of $A\subseteq[1,N]$ occupy $2N-1$ residues; $M>2N-2$ is the
+  minimum modulus avoiding collisions. Tight as a modulus count.
+- **$r=0$ term "1" (exact).**
+- **$\gamma\ge 1/7$ (loose by 0.07%):** Green's $p(x)=\frac52-40(x-\frac12)^4$
+  gives $\gamma=1/6.9948$; the true optimum over endpoint-vanishing
+  polynomials of degree $\le 8$ is $\gamma\approx0.147367$ (§17b); the
+  convex floor at $X=300$ is $0.148315$ and extrapolates to
+  $\gamma_{\rm opt}\approx0.150$ (§17v). Gain from perfect $p$-optimisation:
+  constant $1.5183\to 1.5158$ (0.16%).
+
+**Template ceiling: $\approx 1.516$.** Green's $p$ is within 5% of optimal;
+Lemma 27 caps $\gamma\le0.2815$ for *any* $p$, giving an unreachable
+floor of $1.4615$. The realistic, $p$-optimised template delivers 1.516.
+
+### Why the gap to 1 is template-external
+The two tight factors (Lemma 16's 2 and the 2N modulus) are structural:
+they encode that (i) a $B_3$ set's 3-fold convolution is at most 1 pointwise
+(Lemma 16), and (ii) the difference set has width $2N$. Neither can be
+improved without replacing the Fourier/Parseval energy method itself. The
+$\gamma$ slack (0.07–5%) buys at most 0.16%. Therefore:
+
+> **No refinement of Green's proof reaches constant 1. The gap
+> $1.516\to 1$ requires a method that does not route through a single
+> modulus $M\sim 2N$ and a single pointwise convolution bound.**
+
+### What the dense-regime measurements say
+Sparse optimised $B_3$ sets sit 3–6% above the arbitrary-set floor
+(§17c); dense Bose–Chowla sets sit ~30% above it and are swap-isolated
+for $k\le 4$ (§17j–q); non-BC dense sets (density 0.71–0.77) anneal to
+5–6% above the floor (§17p). No construction approaches the floor at
+density $\gtrsim 0.8$ (k=26 anneal failed). Whether
+$\gamma_{\rm dense}=\gamma_{\rm opt}$ is **open and unproved**.
+
+### What was not done (§14, §17f, unchanged)
+- Interval-rigorous proof that $\gamma(p_{\rm Green})>1/7$ (margin 0.074%).
+- Resolving the printed $224/224v$ inconsistency in (12)/(30).
+- Optimal $p$ over all $C^1$ functions (not just polynomials).
+- $B_3$-specific strengthening of Theorem 12.
+- Exact $C$-bookkeeping in Theorem 6's "(23)".
+- Annealing at Bose–Chowla density ($N\sim 10^6$, $k\sim 80$).
+- Grid-free certified convex floors (grid error now $<0.1\%$).
+- 5-removal exhaustive count (sampled: 1/1000 breaks).
+
+### Frontier
+Best published upper bound: Green $(7/2)^{1/3}=1.518294486$ (2001),
+unchanged. Cilleruelo $1.576$ (2001); Timmons (arXiv:1604.00661) $g\ge2$
+only; Johnston–Tait–Timmons (arXiv:2105.03706) matches Green with better
+error term. Croot–Mao–Pohoata–Sheffer–Yip (arXiv:2606.17487, June 2026)
+covers $B_3[g]$ in cubes, no $[1,N]$ improvement. **No improved bound
+claimed.**
+
+### Commit
+HEAD `3f5467d` (theory files only, under flock).
