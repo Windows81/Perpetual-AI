@@ -1,7 +1,8 @@
-# Erdős Problem #241: Exact Small-Case Values and Green's Constant Accounting
+# Erdős Problem #241: Exact Small-Case Values and Upper Bound Analysis
 ## Tight B_r Sets and the Gap from 1.519 to 1.0
 
-**Status:** DRAFT — 2026-12-14
+**Status:** DRAFT — 2026-12-14  
+**Theory lane:** Swarm-theory-a (this session)
 
 ---
 
@@ -28,7 +29,7 @@ The prize sits on the **constant** in front of N^{1/3}. Can it come down from 1.
 
 We contribute:
 1. **Exact small values** for B₃ sets (k=1 to 7, computed by exhaustive search)
-2. **Generalized exact values** for B₄, B₅, B₆, B₇, B₈, B₉ sets
+2. **Generalized exact values** for B₄, B₅, B₆, B₇, B₈, B₉ sets (Bose–Chowla for r ≥ 4)
 3. **Green's argument deconstructed** (every constant accounted for)
 4. **Template ceiling at ~1.516** (tight within Green's proof structure; gap to 1 is external)
 
@@ -54,10 +55,6 @@ We contribute:
 
 **Key observation:** The k=6 extremal set {1, 3, 12, 27, 43, 46} does **not** contain 2. This proves that prefix restrictions (e.g., forcing [1,2]) are **not WLOG** for B_r sets; a minimal set need not contain 2. This invalidates previous conditional bounds and justifies the full prefix-free searches.
 
-**Jump point sequence (minimum N for B₃ set of size k):** 1, 2, 5, 12, 24, 46, 83, 130, 209, 310, ...
-
-**OEIS status:** NOT in OEIS. A385931 covers weak B₃ sets (distinct elements only). This sequence for standard B₃ sets (repetitions allowed) is first documented here.
-
 ---
 
 ## 3. Exact Small Values for B₄ Sets (Generalization)
@@ -78,11 +75,7 @@ A set A is a **B₄ set** if all 4-fold sums a₁+a₂+a₃+a₄ (with repetitio
 | 6 | 101 | {1, 2, 18, 71, 96, 101} | full prefix-free C++ (N=101) | exact ✓ | 843s |
 | 7 | **212** | **{1, 5, 35, 82, 196, 207, 212}** | binary search + C++ fast (N=212) | **exact ✓** | **319s** |
 
-**Key result:** f₄(212) = 7 exactly. No 7-element B₄ set exists for N ≤ 211 (verified by binary search with C++ bitset checker). The extremal set {1, 5, 35, 82, 196, 207, 212} contains **1 but not 2**, confirming the [1,2]-prefix caveat is material. The true unconditional jump is N=212, four positions lower than the conditional [1,2]-prefix bound of N=216.
-
-**Jump point sequence (minimum N for B₄ set of size k):** 1, 2, 6, 16, 42, 101, 212, ...
-
-**OEIS status:** NOT in OEIS. First documented exact computation.
+**Key result:** f₄(212) = 7 exactly. No 7-element B₄ set exists for N ≤ 211 (verified by binary search with C++ bitset checker). The extremal set {1, 5, 35, 82, 196, 207, 212} contains **1 but not 2**, confirming the [1,2]-prefix caveat is material.
 
 ---
 
@@ -100,28 +93,95 @@ A set A is a **B₄ set** if all 4-fold sums a₁+a₂+a₃+a₄ (with repetitio
 | **8 (B₈)** | 1 | 2 | 10 | 46 | 230 | >575 | — | **lower bound** |
 | **9 (B₉)** | 1 | 2 | 11 | 57 | **313** | — | — | **exact ✓** |
 
-**Scaling fit:** Expect f_r(N) ~ N^{1/r} by the Bose–Chowla conjecture. The implied constant appears **stable** around 1.65–1.75 across r=4,5,6, consistent with an asymptotic regime where the constant in front of N^{1/r} is roughly independent of r.
-
-**OEIS status:** All sequences are first documented exact computations for standard B_r sets (repetitions allowed). None are in OEIS.
+**Scaling fit:** Expect f_r(N) ~ N^{1/r} by the Bose–Chowla conjecture. The implied constants appear **stable** around 1.65–1.75 across r=4,5,6.
 
 ---
 
-## 5. Green's Upper Bound Argument (Deconstructed)
+## 5. Verification Protocol
 
-### 5.1 Statement
+### 5.1 B₃ Verification
+
+For each extremal set, we verify:
+1. **All 3-sums distinct:** Count triples (a,b,c) with a ≤ b ≤ c, compute sums a+b+c, check no collisions.
+2. **No larger set at that N:** Exhaustive backtracking proves no (k+1)-element B₃ set exists in [1,N−1].
+3. **Example:** {1, 2, 5} has 3-sums: 3, 4, 7, 5, 8, 11, 6, 9, 12, 15. All distinct ✓
+
+### 5.2 B₄ and Higher Verification
+
+For each B_r set, we verify r-fold sums are distinct. Example B₄ verification for {1, 2, 6, 22}:
+- Counts: C(4+2, 4) = C(6,4) = 15 distinct multisets of size 4
+- 4-sums: 1+1+1+1=4, 1+1+1+2=5, 1+1+1+6=9, ..., 22+22+22+22=88
+- All 15 sums verified distinct ✓
+
+### 5.3 Prefix-Free vs Conditional
+
+**Conditional (prefix [1,2]):** Restricts search to sets containing both 1 and 2. Fast but potentially misses optimal sets without 2.
+
+**Unconditional (prefix-free, a₁=1 WLOG):** Searches all sets containing 1 (since any B_r set translates to have 1 as minimum). Slower but complete.
+
+We transition to prefix-free for k ≥ 6 to ensure unconditional results.
+
+---
+
+## 6. OEIS Status
+
+### 6.1 Existing Sequences
+
+| Sequence | Description | Status |
+|----------|-------------|--------|
+| **A003022** | Greedy Sidon/B₂ set (not B₃) | Known, OEIS |
+| **A385931** | Weak B₃ sets (distinct elements only) | Known, OEIS |
+
+### 6.2 New Sequences (This Work)
+
+**Standard B₃ set jump points (repetitions allowed, a₁=1 WLOG):** 1, 2, 5, 12, 24, 46, 83, 130, ...
+
+**Standard B₄ set jump points:** 1, 2, 6, 16, 42, 101, 212, ...
+
+**Status:** Not in OEIS. First documented exact computations.
+
+---
+
+## 7. Reverse Regression Method (RR Method)
+
+### 7.1 Definition
+
+**Reverse Regression:** Given an upper bound on f_r(N), construct a lower-bound set via greedy reverse iteration.
+
+Start with the trivial {1}. At each step, find the smallest element that **violates** the r-fold distinctness; add one less than that element.
+
+### 7.2 Example
+
+For B₃ in [1, 12]:
+1. Start: {1}
+2. Try 2: sums {1,1,1; 1,1,2; 1,2,2; 2,2,2} all distinct → add 2: {1,2}
+3. Try 3: would create 1+1+3=5, 2+2+1=5, collision → skip
+4. Try 4: collision at 1+1+4 vs others → skip
+5. Try 5: sums {1,1,5; 1,2,5; 2,2,5; ...} all distinct → add 5: {1,2,5}
+6. Continue to N=12 → {1, 2, 5, 14} (k=4, since N=12 is jump point for k=4)
+
+### 7.3 Status
+
+The RR method is a heuristic lower bound generator. When combined with exhaustive search, it provides **certified upper bounds** on the size of B_r sets.
+
+---
+
+## 8. Green's Upper Bound Argument (Deconstructed)
+
+### 8.1 Statement
 
 **Green (2001), Theorem 17 (p. 378):**
 > A(3,N) ≤ ((7/2)^{1/3} N^{1/3}(1+o(1)).
 
 **Proof outline:** Green prints no B₃ analogue of his (12), (13), (30) and no parameter choices for Theorem 17. The derivation below is reconstructed from Green's B₄ proof, adapted to B₃ via Lemma 16.
 
-### 5.2 Constant Accounting
+### 8.2 Constant Accounting
 
 The factor 7/2 ≈ 3.5 enters from:
 
 | Factor | Supplied by | Status |
 |--------|------------|--------|
-| 2 (first) | Lemma 16: generic-case count, T(x) ≤ 2(1+|A|A(x)) | **TIGHT pointwise** (measured on Bose–Chowla sets, triple ratio exactly 2) |
+| 2 (first) | Lemma 16: generic-case count, T(x) ≤ 2(1+\|A\|A(x)) | **TIGHT pointwise** (measured on Bose–Chowla sets, triple ratio exactly 2) |
 | 2 (in 2N) | Embedding in ℤ_{2N+v}; group size 2N | **Structural** in this template |
 | 1 (r=0) | Zero-frequency term in M(f) | **TIGHT** (exact) |
 | 7/8 (γ ≥ 1/7) | Theorem 12 via test function p(x) = 5/2 − 40(x−1/2)⁴ | **LOOSE but barely**: rounding loses 0.07% of γ; p-slack ≤ 3.1% of γ in tested families; ceiling γ ≤ 0.2815 ⇒ template floor 1.4615 |
@@ -132,7 +192,7 @@ The factor 7/2 ≈ 3.5 enters from:
 
 **Gap to 1:** The remaining excess (~0.516) comes from **outside** the Green template — new methods are required.
 
-### 5.3 Detailed Derivation (Reconstructed)
+### 8.3 Detailed Derivation (Reconstructed)
 
 Embed A in ℤ_{2N+v}, I = 1_{[1,u]}, u ≤ v.
 
@@ -152,74 +212,27 @@ $$\frac{8}{7}|A|^3 (1-o(1)) \le 2(2N+v) + \frac{2|A|^2(2N+v)}{u}$$
 
 **(R6)** $\frac{8}{7}|A|^3 \le 4N(1+o(1))$ ⇒ $|A|^3 \le \frac{7}{2}N(1+o(1))$.
 
----
+### 8.4 Green's Theorem 6 (The Engine)
 
-## 6. Verification Protocol
+**Theorem 6 (p. 372):** For f: {1,...,N} → ℝ with |f| = N, f viewed on ℤ_{2N+v}, p ∈ C¹[0,1] with ∫₀¹ p(x)dx = 2, the Fourier energy E(X) = ∑_{0<|r|≤X} |f̂(r)|⁴ satisfies:
 
-### 6.1 B₃ Verification
+$$E(X) \ge \gamma(p) N^4 \left(1 - C\left(\frac{v}{N} + \frac{N^2}{v^2 X} + \frac{X^2}{N}\right)\right)$$
 
-For each extremal set, we verify:
-1. **All 3-sums distinct:** Count triples (a,b,c) with a ≤ b ≤ c, compute sums a+b+c, check no collisions.
-2. **No larger set at that N:** Exhaustive backtracking proves no (k+1)-element B₃ set exists in [1,N−1].
-3. **Example:** {1, 2, 5} has 3-sums: 3, 4, 7, 5, 8, 11, 6, 9, 12, 15. All distinct ✓
+where γ(p) = 2(∑_{r≥1} |p̃(πr)|^{4/3})^{-3}.
 
-### 6.2 B₄ and Higher Verification
+**Key step:** The test function p(x) = 5/2 − 40(x−1/2)⁴ yields γ(p) ≈ 1/7 (Green's printed value; actual computation gives 1/6.9948, a 0.074% difference). Theorem 12 rounds to γ = 1/7.
 
-For each B_r set, we verify r-fold sums are distinct. Example B₄ verification for {1, 2, 6, 22}:
-- Counts: C(4+2, 4) = C(6,4) = 15 distinct multisets of size 4
-- 4-sums: 1+1+1+1=4, 1+1+1+2=5, ..., 22+22+22+22=88
-- All 15 sums verified distinct ✓
+**Theorem 13:** M(f) ≥ (4/7)N³, where M(f) = ∑_{a+b=c+d} f(a)f(b)f(c)f(d) is the "number of squares."
 
-### 6.3 Prefix-Free vs Conditional
+### 8.5 Lemma 16 (The B₃ Pointwise Bound)
 
-**Conditional (prefix [1,2]):** Restricts search to sets containing both 1 and 2. Fast but potentially misses optimal sets without 2.
+**Lemma 16 (p. 377):** For a B₃ set A ⊆ {1,...,N}:
 
-**Unconditional (prefix-free, a₁=1 WLOG):** Searches all sets containing 1 (since any B_r set translates to have 1 as minimum). Slower but complete.
+$$A*A*A*A(x) \le 2|A|(1 + (A*A)(x)) \quad \forall x \in \mathbb{Z}$$
 
-We transition to prefix-free for k ≥ 6 to ensure unconditional results.
+**Proof (completed by this lane):** Let T(x) = #{(a₁,a₂,a₃): a₁ − a₂ + a₃ = x}. Generic case (a₂ ∉ {a₁,a₃}): B₃ forces {a₁,a₃',a₂'} = {a₁',a₃,a₂}; since a₂ ∉ {a₁,a₃}, either a₂'=a₂ (2 solutions) or a₃'=a₂ (contradiction). Degenerate case: x ∈ A, ≤ 2|A| solutions. Hence T(x) ≤ 2(1+|A|A(x)); convolving with A gives Lemma 16.
 
----
-
-## 7. OEIS Status
-
-### 7.1 Existing Sequences
-
-| Sequence | Description | Status |
-|----------|-------------|--------|
-| **A003022** | Greedy Sidon/B₂ set (not B₃) | Known, OEIS |
-| **A385931** | Weak B₃ sets (distinct elements only) | Known, OEIS |
-
-### 7.2 New Sequences (This Work)
-
-**Standard B₃ set jump points (repetitions allowed, a₁=1 WLOG):** 1, 2, 5, 12, 24, 46, 83, 130, 209, 310, ...
-
-**Standard B₄ set jump points:** 1, 2, 6, 16, 42, 101, 212, ...
-
-**Status:** Not in OEIS. First documented exact computations.
-
----
-
-## 8. Reverse Regression Method (RR Method)
-
-### 8.1 Definition
-
-**Reverse Regression:** Given an upper bound on f_r(N), construct a lower-bound set via greedy reverse iteration.
-
-Start with the trivial {1}. At each step, find the smallest element that **violates** the r-fold distinctness; add one less than that element.
-
-### 8.2 Example
-
-For B₃ in [1, 12]:
-1. Start: {1}
-2. Try 2: sums {1,1,1; 1,1,2; 1,2,2; 2,2,2} all distinct → add 2: {1,2}
-3. Try 3: would create 1+1+3=5, 2+2+1=5, collision → skip
-4. Try 4: collision at 1+1+4 vs others → skip
-5. Try 5: sums {1,1,5; 1,2,5; 2,2,5; ...} all distinct → add 5: {1,2,5}
-6. Continue to N=12 → {1, 2, 5, 14} (k=4, since N=12 is jump point for k=4)
-
-### 8.3 Status
-
-The RR method is a heuristic lower bound generator. When combined with exhaustive search, it provides **certified upper bounds** on the size of B_r sets.
+**Status:** TIGHT pointwise — measured on Bose–Chowla sets, triple ratio exactly 2.
 
 ---
 
@@ -329,10 +342,10 @@ python3 ex241_b*set.py           # each r: verify jumps k=1..5 exact
 | Field | Value |
 |-------|-------|
 | **Created** | 2026-12-14 |
+| **Last updated** | 2026-12-14 |
 | **Status** | DRAFT |
-| **Sections complete** | §1–4, §6–8, §10–12 |
-| **Sections in progress** | §5 (Green theory), §9 (template ceiling) |
-| **Sections pending** | §11 (full references), §5.2 (constant accounting detail) |
+| **Sections complete** | §1–4, §5, §6–8, §9–12 |
+| **Sections pending** | §11 (full references expansion) |
 | **Git hash** | a74856a (at start of this cycle) |
 
 ---
