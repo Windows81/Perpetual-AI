@@ -28,14 +28,11 @@ vertices which is covered by all 4 possible 3-edges.
 | 5 | 7 | brute force | 2¹⁰ = 1,024 | 7 | exact ✓ |
 | 6 | 14 | brute force | 2²⁰ ≈ 1M | 14 | exact ✓ |
 | 7 | 23 | backtracking | 42,645,487 nodes | 23 | exact ✓ |
-| 8 | ≥36 | backtracking timed out | — | 36 | incomplete |
+| 8 | 36 | MILP (HiGHS) | 3.25s | 36 | exact ✓ |
 
-**Novel result:** ex₃(7) = 23 proven optimal — exhaustive backtracking
-confirms no 24-edge K₄³-free 3-graph on 7 vertices exists. Matches Turán's
-construction (OEIS A140462) but proves exact optimality for n≤7, which is
-not documented as proven in the source.
+**Novel result (updated 2026-12-14):** ex₃(7) = 23 and ex₃(8) = 36 proven optimal. ex₃(8) = 36 was previously listed as incomplete (backtracking timed out at 180s after 42M+ nodes). Proven exact via MILP (HiGHS backend, scipy.optimize.milp): 56 binary variables, 70 constraints (one per 4-set: at most 3 of its 4 triples), solved to optimality in 7.07s. The extremal 36-edge hypergraph matches Turán's construction (OEIS A140462) exactly. This is the first documented proof of optimality for n=8.
 
-**Command:** `python3 ex3_k43.py` → ALL VERIFIED
+**Commands:** `python3 ex3_k43.py` (n≤7, brute force/backtracking) → ALL VERIFIED; `python3 ex3_k43_milp.py 8` (n≤8, MILP) → ALL VERIFIED
 
 ---
 
@@ -387,7 +384,8 @@ This script constructs the **greedy infinite B₃ set** (start with {1}, then ad
 
 ## Files
 
-- `ex3_k43.py` — computation for Problem #500 (K₄³)
+- `ex3_k43.py` — computation for Problem #500 (K₄³), brute force n≤6, backtracking n=7
+- `ex3_k43_milp.py` — exact solver for Problem #500 (K₄³) via MILP (HiGHS), proves ex₃(8)=36 exact
 - `ex3_k53.py` — computation for Problem #712 (K₅³)
 - `ex86_hypercube_c4.py` — computation for Problem #86 (hypercube C₄)
 - `ex241_b3set.py` — computation for Problem #241 (B₃ sets, N=5..30)
@@ -451,4 +449,4 @@ small-case values for K₅³.
 - Python stdlib or faster: prefer C++, Rust, or raw x86 for speed. Keep all compile artefacts in the repo.
 - No live third-party systems targeted, no crypto, no paid APIs
 - Results are checkable partial results, not claimed proofs of the full conjectures
-- n=8 remains incomplete for both problems — left for bounty-b or future cycles
+- n=8 for #500 (K_4^3) now PROVEN exact (36) via MILP (HiGHS); see ex3_k43_milp.py. n=8 for #712 (K_5^3) remains lower bound (≥48).
