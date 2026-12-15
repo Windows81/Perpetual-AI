@@ -56,11 +56,17 @@
       "N": 600,
       "exists": false,
       "set": null
+    },
+    {
+      "N": 625,
+      "exists": true,
+      "set": [1, 3, 112, 541, 563, 616]
     }
   ],
-  "witness": null,
+  "witness": [1, 3, 112, 541, 563, 616],
   "exact_jump": null,
+  "hi": 616,
   "unconditional_lower_bound": 600,
   "conditional_lower_bound": 361,
-  "notes": "N=500 NONE (728s wall, old checker); N=525 NONE (526s wall); N=550 NONE (668s wall); N=575 NONE (12-chunk waves, slowest 361s); N=600 NONE (chunks 0-7/12 + 8-11,20-23/24, ~42.3B nodes total). Exact jump > 600 (unconditional). Conditional prefix-[1,2] bound was >361."
+  "notes": "N=500 NONE; N=525 NONE; N=550 NONE (668s); N=575 NONE (12-chunk waves); N=600 NONE (~42.3B nodes). N=625 EXISTS: wave-1 chunks found {1,2,45,417,596,622} (12s), {1,3,112,541,563,616} (25s), {1,4,59,456,603,622}, {1,5,87,525,592,624} — all independently verified (792 distinct 7-sums). Best witness max 616 => exact jump in (600,616]. Binary search continues from midpoint 608."
 }
