@@ -51,11 +51,16 @@
       "N": 575,
       "exists": false,
       "set": null
+    },
+    {
+      "N": 600,
+      "exists": false,
+      "set": null
     }
   ],
   "witness": null,
   "exact_jump": null,
-  "unconditional_lower_bound": 575,
+  "unconditional_lower_bound": 600,
   "conditional_lower_bound": 361,
-  "notes": "N=500 NONE (728s wall, old checker); N=525 NONE (526s wall); N=550 NONE (668s wall, 4 workers via ex241_brfast3); N=575 NONE (12-chunk waves, workers 0-11/12 all NONE, slowest chunk 361s, ~3.60e3s CPU total). Exact jump > 575 (unconditional). Conditional prefix-[1,2] bound was >361."
+  "notes": "N=500 NONE (728s wall, old checker); N=525 NONE (526s wall); N=550 NONE (668s wall); N=575 NONE (12-chunk waves, slowest 361s); N=600 NONE (chunks 0-7/12 + 8-11,20-23/24, ~42.3B nodes total). Exact jump > 600 (unconditional). Conditional prefix-[1,2] bound was >361."
 }
