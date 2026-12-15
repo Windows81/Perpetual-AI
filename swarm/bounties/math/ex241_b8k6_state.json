@@ -43,6 +43,11 @@
       "set": null
     },
     {
+      "N": 940,
+      "exists": true,
+      "set": [1, 5, 160, 836, 923, 936]
+    },
+    {
       "N": 950,
       "exists": true,
       "set": [1, 3, 112, 798, 932, 943]
@@ -53,10 +58,10 @@
       "set": [1, 2, 10, 179, 984, 1092]
     }
   ],
-  "witness": [1, 3, 112, 798, 932, 943],
+  "witness": [1, 5, 160, 836, 923, 936],
   "exact_jump": null,
-  "hi": 943,
+  "hi": 936,
   "unconditional_lower_bound": 575,
   "conditional_lower_bound": 413,
-  "notes": "Exact jump in (575,943]. N=1100 EXISTS (<1s/chunk, best witness max 1092). N=950 EXISTS {1,3,112,798,932,943} (170.960s, worker 1/24, 1717350142 nodes; verified 1287 distinct 8-sums) => hi=943. N=833 hunt workers 0-3/24 timed out (180s, inconclusive). Binary search continues downward from midpoint ~759."
+  "notes": "Exact jump in (575,936]. N=1100 EXISTS (best witness max 1092). N=950 EXISTS {1,3,112,798,932,943} (verified 1287 distinct 8-sums) => hi=943. N=940 EXISTS {1,5,160,836,923,936} (266.613s, worker 3/24, 2184060905 nodes; verified 1287 distinct 8-sums) => hi=936. Hunts at N=800/833/850/875/900/920/925/935 timed out in tried classes (inconclusive, not NONE proofs). Binary search continues downward."
 }
