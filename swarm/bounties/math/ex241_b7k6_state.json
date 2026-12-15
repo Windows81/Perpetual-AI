@@ -58,15 +58,20 @@
       "set": null
     },
     {
+      "N": 608,
+      "exists": true,
+      "set": [1, 7, 107, 464, 584, 605]
+    },
+    {
       "N": 625,
       "exists": true,
       "set": [1, 3, 112, 541, 563, 616]
     }
   ],
-  "witness": [1, 3, 112, 541, 563, 616],
+  "witness": [1, 7, 107, 464, 584, 605],
   "exact_jump": null,
-  "hi": 616,
+  "hi": 605,
   "unconditional_lower_bound": 600,
   "conditional_lower_bound": 361,
-  "notes": "N=500 NONE; N=525 NONE; N=550 NONE (668s); N=575 NONE (12-chunk waves); N=600 NONE (~42.3B nodes). N=625 EXISTS: wave-1 chunks found {1,2,45,417,596,622} (12s), {1,3,112,541,563,616} (25s), {1,4,59,456,603,622}, {1,5,87,525,592,624} — all independently verified (792 distinct 7-sums). Best witness max 616 => exact jump in (600,616]. Binary search continues from midpoint 608."
+  "notes": "N=500 NONE; N=525 NONE; N=550 NONE (668s); N=575 NONE (12-chunk waves); N=600 NONE (~42.3B nodes). N=625 EXISTS: wave-1 chunks found {1,2,45,417,596,622} (12s), {1,3,112,541,563,616} (25s), {1,4,59,456,603,622}, {1,5,87,525,592,624} — all independently verified (792 distinct 7-sums). Best witness max 616 then. N=608 EXISTS: {1,6,65,492,535,608} and {1,7,107,464,584,605} (both verified, 792 distinct 7-sums) => exact jump in (600,605]. Binary search continues from midpoint 603."
 }
