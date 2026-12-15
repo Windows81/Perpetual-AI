@@ -279,7 +279,7 @@ The sequence (1, 2, 9, 38, 168) for **standard B₇ sets (repetitions allowed)**
 | 4 | 1 | 2 | 6 | 16 | 42 | 101 | **212** | exact ✓ |
 | 5 | 1 | 2 | 7 | 23 | 73 | **201** | — | exact ✓ |
 | 6 | 1 | 2 | 8 | 29 | 114 | **357** | — | exact ✓ |
-| 7 | 1 | 2 | 9 | 38 | 168 | (600,605] | — | bracketed |
+| 7 | 1 | 2 | 9 | 38 | 168 | (603,605] | — | bracketed |
 | 8 | 1 | 2 | 10 | 46 | 230 | >575 | — | lower bound |
 | 9 | 1 | 2 | 11 | 57 | **313** | — | — | exact ✓ |
 
@@ -287,7 +287,7 @@ All sequences are first documented exact computations for standard B₁ sets (re
 
 B₈ k=6 note: unconditional lower bound is now > 575 (N=575 → NONE, 524s wall, 4-worker parallel with ex241_brfast3).
 
-**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..361) → RUNNING; `./ex241_b7k6_fast check 450 6 7` → NONE (712s, unconditional lower bound > 450); `ex241_par_driver.py 500 6 7 4` → NONE (728s wall, 4 workers); `ex241_par_driver.py 525 6 7 4 ./ex241_brfast3` → NONE (526s wall, 4 workers); `ex241_par_driver.py 550 6 7 4 ./ex241_brfast3` → NONE (668s wall, 4 workers); `./ex241_brfast3 chunk 575 6 7 w 12` for w=0..11 (3 waves of 4 parallel) → all NONE (slowest chunk 361s); `./ex241_brfast3 chunk 600 6 7 w 12` w=0..7 + `chunk 600 6 7 w 24` w=8..11,20..23 → all NONE (~42.3B nodes); `chunk 625 6 7 w 12` w=0..3 → EXISTS {1,3,112,541,563,616} etc. (all verified, 792 distinct 7-sums); exact f₇(6) jump in (600,605] (N=608 EXISTS {1,7,107,464,584,605}, verified); binary search from 603
+**Commands:** `python3 ex241_b7set.py` (N=1..30 for B₇) → ALL VERIFIED; `python3 ex241_b7k4.py` (finds f₇(38)=4) → ALL VERIFIED; `python3 ex241_b7k5.py` (finds f₇(168)=5) → ALL VERIFIED; `python3 ex241_b7k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=169..361) → RUNNING; `./ex241_b7k6_fast check 450 6 7` → NONE (712s, unconditional lower bound > 450); `ex241_par_driver.py 500 6 7 4` → NONE (728s wall, 4 workers); `ex241_par_driver.py 525 6 7 4 ./ex241_brfast3` → NONE (526s wall, 4 workers); `ex241_par_driver.py 550 6 7 4 ./ex241_brfast3` → NONE (668s wall, 4 workers); `./ex241_brfast3 chunk 575 6 7 w 12` for w=0..11 (3 waves of 4 parallel) → all NONE (slowest chunk 361s); `./ex241_brfast3 chunk 600 6 7 w 12` w=0..7 + `chunk 600 6 7 w 24` w=8..11,20..23 → all NONE (~42.3B nodes); `chunk 625 6 7 w 12` w=0..3 → EXISTS {1,3,112,541,563,616} etc. (all verified, 792 distinct 7-sums); exact f₇(6) jump in (603,605] (N=603 NONE all 24 chunks ~46.7B nodes; N=608 EXISTS {1,7,107,464,584,605} verified); binary search from 604
 
 ---
 
