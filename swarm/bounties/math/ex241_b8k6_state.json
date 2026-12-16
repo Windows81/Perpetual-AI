@@ -43,6 +43,11 @@
       "set": null
     },
     {
+      "N": 936,
+      "exists": true,
+      "set": [1, 5, 160, 836, 923, 936]
+    },
+    {
       "N": 940,
       "exists": true,
       "set": [1, 5, 160, 836, 923, 936]
@@ -63,5 +68,5 @@
   "hi": 936,
   "unconditional_lower_bound": 575,
   "conditional_lower_bound": 413,
-  "notes": "Exact jump in (575,936]. N=1100 EXISTS (best witness max 1092). N=950 EXISTS {1,3,112,798,932,943} (verified 1287 distinct 8-sums) => hi=943. N=940 EXISTS {1,5,160,836,923,936} (266.613s, worker 3/24, 2184060905 nodes; verified 1287 distinct 8-sums) => hi=936. Hunts at N=800/833/850/875/900/920/925/935 timed out in tried classes (inconclusive, not NONE proofs). Binary search continues downward."
+  "notes": "Exact jump in (575,936]. N=1100 EXISTS (best witness max 1092). N=950 EXISTS {1,3,112,798,932,943} (verified 1287 distinct 8-sums) => hi=943. N=940 EXISTS {1,5,160,836,923,936} (266.613s, worker 3/24, 2184060905 nodes; verified 1287 distinct 8-sums) => hi=936. N=936 EXISTS {1,5,160,836,923,936} (131.922s, worker 3/24, 2134944886 nodes; verified 1287 distinct 8-sums) confirms hi=936. Hunts at N=800/833/850/875/900/920/925/930/932/935 timed out in tried classes (inconclusive, not NONE proofs). Binary search continues downward."
 }
