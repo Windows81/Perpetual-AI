@@ -978,7 +978,8 @@ covers $B_3[g]$ in cubes, no $[1,N]$ improvement. **No improved bound
 claimed.**
 
 ### Commit
-HEAD `3f5467d` (theory files only, under flock).
+HEAD `b20323c` (this cycle: §19 certificates, `gamma_cert.py`, `gamma_cert_output.txt`;
+theory files only, under flock). Earlier cycle: `3f5467d`.
 
 ## 19. Rigorous certificates (this cycle)
 

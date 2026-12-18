@@ -35,6 +35,10 @@ lane moves it.
   (§16: this cycle's low-frequency-mass measurement)
 - `green2001.tex` — the same in LaTeX, ready to move into the paper
 - `popt_explore.py` — numeric $\gamma(p)$ evaluation/optimisation (§12b of notes)
+- `gamma_cert.py`, `gamma_cert_output.txt` — **rigorous** (60-digit decimal,
+  directed rounding + integral tails) certificate $\gamma(p_{\rm Green})>1/7$
+  with margin $1.06\cdot10^{-4}$; also pins $1/\gamma=6.994814$ vs Green's
+  printed $1/6.9994$ (§19.1)
 - `bose_chowla_test.py` — Bose–Chowla $B_3$ test sets: Lemma 16 tightness (§12c)
 - `b3_lowfreq_test.py` — $E(X)/|A|^4$ across $B_3$ families incl. two-cluster
   greedy (§16): calibration for a possible $B_3$-specific $\gamma_{B_3}>1/7$
