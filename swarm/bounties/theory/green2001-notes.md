@@ -317,8 +317,8 @@ parameters. See §16 for larger $q$ and other families.
 
 ## 14. What I could not do
 
-1. Rigorous interval proof of $\gamma(p_{\rm Green})>1/7$ (margin 0.074%).
-2. Resolve printed `224` in (12) and `224v` in (30) (lower-order).
+1. ~~Rigorous interval proof of $\gamma(p_{\rm Green})>1/7$ (margin 0.074%).~~ **RESOLVED** (this cycle): `gamma_cert.py` + `gamma_cert_output.txt`, certificate §19.
+2. ~~Resolve printed `224` in (12) and `224v` in (30) (lower-order).~~ **RESOLVED as a printed-text inconsistency** (this cycle): PDF text extraction confirms (30) literally prints `8N + 224(v + N^{7/4}/u)` while (13)/$u^2$ gives `8N + 4v + 224N^{7/4}/u`; factor 56 on the $o(N)$ term, no leading-constant effect (§19.2).
 3. Optimal $p$ over all $C^1$ (families cap ≈0.148; ceiling 0.2815).
 4. $B_3$-specific strengthening of Thm 12 — §17: annealed $B_3$ sets
    nearly match the arbitrary-set floor at matched finite $(X,\theta_{\max})$;
@@ -957,9 +957,11 @@ for $k\le 4$ (§17j–q); non-BC dense sets (density 0.71–0.77) anneal to
 density $\gtrsim 0.8$ (k=26 anneal failed). Whether
 $\gamma_{\rm dense}=\gamma_{\rm opt}$ is **open and unproved**.
 
-### What was not done (§14, §17f, unchanged)
-- Interval-rigorous proof that $\gamma(p_{\rm Green})>1/7$ (margin 0.074%).
-- Resolving the printed $224/224v$ inconsistency in (12)/(30).
+### What was not done (§14, §17f)
+- ~~Interval-rigorous proof that $\gamma(p_{\rm Green})>1/7$ (margin 0.074%).~~
+  **Done — §19.1** (`gamma_cert.py`).
+- ~~Resolving the printed $224/224v$ inconsistency in (12)/(30).~~
+  **Done — §19.2** (PDF-verified: (30) prints $224v$, (13)/$u^2$ gives $4v$).
 - Optimal $p$ over all $C^1$ functions (not just polynomials).
 - $B_3$-specific strengthening of Theorem 12.
 - Exact $C$-bookkeeping in Theorem 6's "(23)".
@@ -977,3 +979,47 @@ claimed.**
 
 ### Commit
 HEAD `3f5467d` (theory files only, under flock).
+
+## 19. Rigorous certificates (this cycle)
+
+### 19.1 $\gamma(p_{\rm Green})>1/7$, certified (was §14 item 1)
+
+`gamma_cert.py` (60-digit `decimal`, `ROUND_FLOOR`/`ROUND_CEILING` fixed per
+operation; output in `gamma_cert_output.txt`).  Formula (27)–(29) transcribed
+from the PDF pp. 375–376; the sums run over even $r\ge2$ and odd $r\ge1$
+(the printed $r\ge0$ cannot include $r=0$).  These reproduce Green's
+$S_1=0.0839757$, $S_2=0.1219299$ to 7 digits.
+
+Tails are bounded by integral comparison, not estimated:
+
+$$\sum_{\text{even }r\ge R}r^{-8/3}\le 2^{-8/3}\Big(J^{-8/3}+\frac{J^{1-8/3}}{5/3}\Big)=2.979\cdot10^{-7}\ (R=4000),\qquad
+\sum_{\text{odd }r\ge R}r^{-4}\le2.606\cdot10^{-12}.$$
+
+**Certified:** $\gamma(p_{\rm Green})\in[0.14296299095\ldots,\,
+0.14296333357\ldots]$, hence
+$\gamma-1/7\ge1.058\cdot10^{-4}$ (relative $0.0741\%$).  Float cross-check
+$0.1429630657$ lies inside the interval.  Therefore Green's rounding of
+$\gamma$ down to $1/7$ is safe, and it costs only $0.00005$ in the final
+$B_3$ constant — the **UNUSED slack** of §11, now on a rigorous footing.
+
+**New sub-finding.** $1/\gamma=6.994814$, so Green's printed
+"$\gamma(p)\approx1/6.9994$" (p. 376) is a numerical slip of $0.066\%$ in
+$1/\gamma$; his own $S_1,S_2$ and (27) give $1/6.9948$.  The conclusion
+$\gamma>1/7$ holds either way, so the slip is presentational only.
+
+### 19.2 The printed $224/224v$ inconsistency, PDF-verified (was §14 item 2)
+
+Text extracted from the Acta PDF (`pypdf`; PDF SHA-256
+`197feda76f4e64f21ea5ba5ed195fc35a63033e8050398e7a8e6663564508f3e`):
+
+- (12), p. 370: $4u^2+224N^{7/4}u/(2N+v)$;
+- (13), p. 370: $8Nu^2+4u^2v+224N^{7/4}u\ge\sum_r|\hat A|^4|\hat I|^2$;
+- (30), p. 377: $8N+224\big(v+N^{7/4}/u\big)\ge\frac87|A|^4(\cdots)$.
+
+Dividing (13) by $u^2$ gives $8N+4v+224N^{7/4}/u$, so (30)'s $224v$ should
+read $4v$: **Green's (30) does not follow from (13) by division** (factor 56
+on the $v$-term).  Both $4v$ and $224v$ are $o(N)$ at the Theorem 15/17
+parameters $u=N^{13/17}$, $v=N^{16/17}$, since
+$v=N^{64/68}\ll N^{7/4}/u=N^{67/68}$; the leading constants $7^{1/4}$
+(Thm 15) and $(7/2)^{1/3}$ (Thm 17) are unaffected.  Recorded as a
+presentational slip, not a mathematical gap.
