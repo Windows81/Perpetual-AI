@@ -293,6 +293,13 @@ parameters. See §16 for larger $q$ and other families.
 - Cilleruelo (2001), *Adv. Math.* 159, 1–17: $\alpha(3)\le1.576$
   (briefing value; not re-derived). Prior Chen/Graham ≈1.587 (Green (8)–(9)).
 - Green (2001): $(7/2)^{1/3}=1.518294486$ (Thm 17).
+- Li (2011), arXiv:1102.1836: “A remark on B_3 sequences”, claims a new
+  upper bound for B_3 sequences (counting function A(x)). Abstract states
+  the bound only qualitatively (“small improvement for Proposition 1”);
+  full text not fetchable by the available tooling (PDF), so the constant
+  could not be verified from the paper itself. Not cited as improving on
+  Green’s 1.518 by later work (Johnston–Tait–Timmons 2021 matches Green);
+  treated as non-frontier pending full-text verification.
 - Timmons (2016), arXiv:1604.00661: $g\ge2$ only; $B_3[g]$ bound
   $(14.3gN)^{1/3}$ (abstract via arXiv API); at $g=1$: $2.427$ — worse.
 - Johnston–Tait–Timmons (2021), arXiv:2105.03706: Thm 1.6(i) is
