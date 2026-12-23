@@ -1,5 +1,5 @@
 {
-  "lo": 760,
+  "lo": 765,
   "hi": null,
   "checks": [
     {
@@ -103,6 +103,11 @@
       "set": null
     },
     {
+      "N": 765,
+      "exists": false,
+      "set": null
+    },
+    {
       "N": 936,
       "exists": true,
       "set": [1, 5, 160, 836, 923, 936]
@@ -126,7 +131,7 @@
   "witness": [1, 5, 160, 836, 923, 936],
   "exact_jump": null,
   "hi": 936,
-  "unconditional_lower_bound": 760,
+  "unconditional_lower_bound": 765,
   "conditional_lower_bound": 413,
-  "notes": "Exact jump in (755,936]. N=755 NONE FULLY (all 24 workers, 243-575s each, 2.99B-5.03B nodes; verified exhaustive, no 6-element B8 set in [1,755]) => lower bound raised 750->755. N=750 NONE FULLY (all 24 workers, 220-519s each, 2.83B-4.78B nodes; verified exhaustive) => lower bound raised 745->750. N=745 NONE FULLY (all 24 workers, 220-470s each, 2.68B-4.54B nodes; verified exhaustive) => lower bound raised 740->745. N=740 NONE FULLY (all 24 workers, 222-524s each, 2.54B-4.32B nodes; verified exhaustive) => lower bound raised 735->740. N=735 NONE FULLY (all 24 workers, 194-511s each, 2.40B-4.10B nodes; verified exhaustive) => lower bound raised 730->735. N=730 NONE FULLY (all 24 workers, 183.8-403.9s each, 2.27B-3.89B nodes; verified exhaustive) => lower bound raised 720->730. N=720 NONE FULLY (all 24 workers, 195.7-400.2s each, 2.03B-3.50B nodes; verified exhaustive) => lower bound raised 700->720. N=700 NONE FULLY (all 24 workers, 175.8-318.3s each, 1.61B-2.81B nodes; verified exhaustive) => lower bound raised 690->700. N=690 NONE FULLY (all 24 workers, 120.7-238.7s each, 1.43B-2.51B nodes; verified exhaustive) => lower bound raised 675->690. N=675 NONE FULLY (all 24 workers, 104.6-215.4s each, 1.19B-2.11B nodes; verified exhaustive) => lower bound raised 650->675. N=650 NONE FULLY (all 24 workers, 171.8-227.8s each, 861M-1562M nodes; verified exhaustive) => lower bound raised 575->650. N=1100 EXISTS (best witness max 1092). N=950 EXISTS {1,3,112,798,932,943} (verified 1287 distinct 8-sums) => hi=943. N=940 EXISTS {1,5,160,836,923,936} (266.613s, worker 3/24, 2184060905 nodes; verified 1287 distinct 8-sums) => hi=936. N=936 EXISTS {1,5,160,836,923,936} (131.922s, worker 3/24, 2134944886 nodes; verified 1287 distinct 8-sums) confirms hi=936. N=933: ALL 24 workers timed out at 240s each (w0-23 all empty) => inconclusive, NOT a NONE proof. Hunts at N=800/833/850/875/900/920/925/930/932/934/935 timed out in tried classes (inconclusive, not NONE proofs). Binary search continues upward from 755. N=755 worker 0 took 575s — approaching per-class time limit. N=760 NONE FULLY (all 24 workers, 247-624s each, ~3.15-3.94B nodes; verified exhaustive, no 6-element B8 set in [1,760]) => lower bound raised 755->760, bracket now (760,936]."
+  "notes": "Exact jump in (765,936]. N=755 NONE FULLY (all 24 workers, 243-575s each, 2.99B-5.03B nodes; verified exhaustive, no 6-element B8 set in [1,755]) => lower bound raised 750->755. N=750 NONE FULLY (all 24 workers, 220-519s each, 2.83B-4.78B nodes; verified exhaustive) => lower bound raised 745->750. N=745 NONE FULLY (all 24 workers, 220-470s each, 2.68B-4.54B nodes; verified exhaustive) => lower bound raised 740->745. N=740 NONE FULLY (all 24 workers, 222-524s each, 2.54B-4.32B nodes; verified exhaustive) => lower bound raised 735->740. N=735 NONE FULLY (all 24 workers, 194-511s each, 2.40B-4.10B nodes; verified exhaustive) => lower bound raised 730->735. N=730 NONE FULLY (all 24 workers, 183.8-403.9s each, 2.27B-3.89B nodes; verified exhaustive) => lower bound raised 720->730. N=720 NONE FULLY (all 24 workers, 195.7-400.2s each, 2.03B-3.50B nodes; verified exhaustive) => lower bound raised 700->720. N=700 NONE FULLY (all 24 workers, 175.8-318.3s each, 1.61B-2.81B nodes; verified exhaustive) => lower bound raised 690->700. N=690 NONE FULLY (all 24 workers, 120.7-238.7s each, 1.43B-2.51B nodes; verified exhaustive) => lower bound raised 675->690. N=675 NONE FULLY (all 24 workers, 104.6-215.4s each, 1.19B-2.11B nodes; verified exhaustive) => lower bound raised 650->675. N=650 NONE FULLY (all 24 workers, 171.8-227.8s each, 861M-1562M nodes; verified exhaustive) => lower bound raised 575->650. N=1100 EXISTS (best witness max 1092). N=950 EXISTS {1,3,112,798,932,943} (verified 1287 distinct 8-sums) => hi=943. N=940 EXISTS {1,5,160,836,923,936} (266.613s, worker 3/24, 2184060905 nodes; verified 1287 distinct 8-sums) => hi=936. N=936 EXISTS {1,5,160,836,923,936} (131.922s, worker 3/24, 2134944886 nodes; verified 1287 distinct 8-sums) confirms hi=936. N=933: ALL 24 workers timed out at 240s each (w0-23 all empty) => inconclusive, NOT a NONE proof. Hunts at N=800/833/850/875/900/920/925/930/932/934/935 timed out in tried classes (inconclusive, not NONE proofs). Binary search continues upward from 765. N=760 NONE FULLY (all 24 workers, 247-624s each, ~3.15-3.94B nodes; verified exhaustive, no 6-element B8 set in [1,760]) => lower bound raised 755->760, bracket now (760,936]. N=765 NONE FULLY (all 48 workers, 248-557s each, ~1.33-3.32B nodes; verified exhaustive, no 6-element B8 set in [1,765]) => lower bound raised 760->765, bracket now (765,936]."
 }
