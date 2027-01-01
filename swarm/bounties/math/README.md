@@ -316,6 +316,7 @@ The sequence (1, 2, 10, 46, 230) for **standard B₈ sets (repetitions allowed)*
 
 **Commands:** `python3 ex241_b8set.py` (N=1..30 for B₈) → ALL VERIFIED; `python3 ex241_b8k4.py` (finds f₈(46)=4) → ALL VERIFIED; `python3 ex241_b8k5.py` (optimized subset-sum search, finds f₈(230)=5) → ALL VERIFIED; `python3 ex241_b8k6_cond.py` (prefix [1,2] conditional k=6 search, no 6-set for N=231..413) → RUNNING; `./ex241_b8k6_fast check 231 6 8` → NONE (4s); `check 300 6 8` → NONE (17s); `check 400 6 8` → NONE (103s); `check 413 6 8` → NONE (128s); `check 450 6 8` → NONE (247s); `check 500 6 8` → NONE (789s); `ex241_par_driver.py 525 6 8 4` → NONE (715s wall, 4 workers); `ex241_par_driver.py 550 6 8 4` → NONE (631s wall, 4 workers); `ex241_par_driver.py 575 6 8 4 ./ex241_brfast3` → NONE (524s wall, 4 workers); unconditional f₈ lower bound > 575
 - N=820 NONE FULLY (all 48 workers, 235–519s each, ~2.34–4.60B nodes; verified exhaustive, no 6-element B₈ set in [1,820]) => lower bound raised 815->820, bracket now (820,936]. Command: `./ex241_brfast3 chunk 820 6 8 w 48` for w=0..47 (each NONE), max wall 519s.
+- N=825 NONE FULLY (all 48 workers, 188–618s each, ~2.46–5.73B nodes; verified exhaustive, no 6-element B₈ set in [1,825]) => lower bound raised 820->825, bracket now (825,936]. Command: `./ex241_brfast3 chunk 825 6 8 w 48` for w=0..47 (each NONE), max wall 618s.
 ---
 
 ## Problem #241 (generalized r=9) — Maximum B₉ set in [1, N] — $100 prize (generalization)
